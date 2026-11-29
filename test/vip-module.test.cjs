@@ -12,26 +12,23 @@ function readPage(name) {
   return fs.readFileSync(path.join(ROOT, name), "utf8");
 }
 
-test("la configuration VIP propose trois offres et aucun lien de paiement actif", () => {
+test("la configuration VIP propose deux formules sans acces a vie", () => {
   const sandbox = { window: {} };
   vm.runInNewContext(CONFIG_SOURCE, sandbox);
   const config = sandbox.window.SupaVipConfig;
   assert.ok(config, "SupaVipConfig doit être exposé");
-  assert.equal(config.offers.length, 3);
-  assert.deepEqual(Array.from(config.offers, (offer) => offer.id), ["monthly", "yearly", "lifetime"]);
-  assert.equal(config.offers[0].price, "4,99 € / mois");
-  assert.equal(config.offers[1].price, "34,99 € / an");
-  assert.equal(config.offers[2].price, "60 €");
-  ["monthly", "yearly", "lifetime"].forEach((id) => {
+  assert.equal(config.offers.length, 2);
+  assert.deepEqual(Array.from(config.offers, (offer) => offer.id), ["monthly", "five_years"]);
+  assert.equal(config.offers[0].price, "14,90 € / mois");
+  assert.equal(config.offers[1].price, "249 € / 5 ans");
+  assert.deepEqual(Array.from(config.offers, (offer) => offer.plan), ["vip_monthly", "vip_5years"]);
+  assert.doesNotMatch(CONFIG_SOURCE, /à vie|a vie/i, "aucune formule a vie ne doit etre proposee");
+  ["monthly", "five_years"].forEach((id) => {
     const url = config.checkout[id];
-    assert.match(
-      url,
-      /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+$/,
-      "le lien de paiement " + id + " doit pointer vers un Payment Link Stripe valide",
-    );
+    assert.equal(url, "", "le lien de paiement " + id + " doit rester vide tant que le montant Stripe n'est pas recree");
   });
-  const ids = ["monthly", "yearly", "lifetime"].map((id) => config.checkout[id]);
-  assert.equal(new Set(ids).size, 3, "les trois offres doivent pointer vers des liens distincts");
+  const plans = Array.from(config.offers, (offer) => offer.plan);
+  assert.equal(new Set(plans).size, 2, "les deux offres doivent pointer vers deux plans distincts");
 });
 
 test("le gestionnaire VIP lit le statut sans écrire et n'ouvre aucun paiement sans lien", () => {
@@ -57,7 +54,7 @@ test("les mentions légales signalent les parties à compléter", () => {
   assert.match(legal, /\[A COMPLETER/);
   assert.match(legal, /Conditions générales de vente/);
   assert.match(legal, /RGPD/);
-  assert.match(legal, /4,99 € \/ mois/);
-  assert.match(legal, /34,99 € \/ an/);
-  assert.match(legal, /60 €/);
+  assert.match(legal, /14,90 € \/ mois/);
+  assert.match(legal, /249 € \/ 5 ans/);
+  assert.doesNotMatch(legal, /à vie|a vie/i, "aucune formule a vie ne doit figurer dans les mentions legales");
 });
