@@ -108,7 +108,7 @@
     pay.addEventListener("click", () => {
       const url = config.checkout && config.checkout[selectedOffer];
       if (!url) {
-        status.textContent = "Le paiement n'est pas encore configuré sur cette version du site. Aucune transaction ne peut être lancée pour le moment.";
+        status.textContent = "Paiement bientôt disponible : aucun lien de paiement n'est configuré sur cette version du site.";
         return;
       }
       window.open(url, "_blank", "noopener");

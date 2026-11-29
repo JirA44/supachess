@@ -25,6 +25,21 @@ Everything runs in the browser: games, reviews, lessons and corpus analysis are 
 | [`learn-moves.html`](learn-moves.html) | Material & calculation | Train piece counting and move calculation with guided exercises. |
 | [`learn-progressive.html`](learn-progressive.html) | Progressive path | Anticipate the opponent threat, calculate the best reply, verify before moving. |
 
+## Play page layout (Pro)
+
+The play page (`index.html`) was reorganised on 29/11/2026 into a two-column "Pro" layout: the board
+and its evaluation bar on the left, a 410 px tabbed sidebar on the right. The four tabs are
+**Jouer**, **Routine 45m**, **Analyse & PGN** and **Réglages & Effets** (appearance, tablebase
+finals, explanation legends, analysis preferences). The board is painted immediately while the
+Stockfish WASM engine loads in the background, and the top bar shows the engine preparation
+progress. Tabs follow the ARIA tab pattern (roving tabindex, arrow/Home/End navigation) and the
+board size follows the window height so the action buttons never fall out of screen.
+
+The theme is a slate and emerald palette loaded after `css/style.css` in
+`css/chesscom-pro-theme.css`; the psychedelic board effect is unchanged and now lives in the
+settings tab. The full French documentation is in
+[`docs/UI_PRO_LAYOUT.md`](docs/UI_PRO_LAYOUT.md).
+
 ## Daily routine and anti-blunder shield
 
 Two training tools live on the play page (`index.html`), both computed and stored locally:
@@ -35,7 +50,7 @@ Two training tools live on the play page (`index.html`), both computed and store
 The clock settings also gained a Fischer increment (none, +5 s, +10 s) added after each move played.
 
 ```bash
-npm test                        # 171 automated checks (node:test)
+npm test                        # 180 automated checks (node:test)
 npm run test:routine-browser    # Playwright check of the routine panel and the shield in a real game
 ```
 
@@ -43,7 +58,7 @@ npm run test:routine-browser    # Playwright check of the routine panel and the 
 
 ```bash
 npm install       # chess.js and Playwright (browser download can be skipped)
-npm test          # 138+ automated checks (node:test)
+npm test          # 180 automated checks (node:test)
 npm run test:lessons-alignment   # lesson QCM / expected-move alignment
 ```
 

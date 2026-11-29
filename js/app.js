@@ -646,7 +646,7 @@ function updateOpponentFideEstimate() {
 
 /* ── Init moteur ── */
 async function init() {
-  setStatus("Chargement du moteur…");
+  setStatus("Échiquier prêt — le moteur adverse se prépare.");
   state.engine = new StockfishEngine("vendor/stockfish-19-lite-single.js");
   await state.engine.ready;
   $("engine-dot").className = "status-dot ready";
@@ -2481,6 +2481,7 @@ $("btn-fen").addEventListener("click", () => {
 
 applyLevelDiagnosticLock();
 refreshLevelDiagnosticProgress();
+renderBoard();
 init();
 
 

@@ -144,27 +144,29 @@
   .side-group-heading { font-size: .72rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent); padding: 2px 2px 7px; border-bottom: 1px solid var(--panel-edge); }
     .game-engine-details { display:block; margin-top:3px; color:#d2dcec; font-size:.9em; line-height:1.45; }
 </style>
+<link rel="stylesheet" href="css/chesscom-pro-theme.css?v=pro-layout-20261129-v1">
 </head>
-<body data-analysis-surface="game">
-<header class="topbar">
+<body class="supachess-pro-layout" data-analysis-surface="game">
+<header class="sc-topbar topbar">
   <div class="brand-navigation"><h1 class="brand">♞ Supa<span>Chess</span> <span class="brand-tag">Coach IA</span></h1><a class="topbar-lessons-btn" href="book-lessons.html">Leçons</a><a class="topbar-lessons-btn" href="noboardchess.html">Échecs sans échiquier</a><a class="topbar-lessons-btn" href="champion-metrics.html">Champions</a><a class="topbar-lessons-btn" href="https://jira44.github.io/supachess-web/GENERATEUR_PARTIES_BRILLANTES.html#custom-problems">Problèmes personnalisés</a></div>
   <div class="engine-status">
     <span id="engine-dot" class="status-dot loading"></span>
-    <span id="engine-label">Stockfish NNUE — chargement…</span>
+    <span id="engine-label">Stockfish WASM — préparation</span>
+    <span id="engine-progress" class="sc-engine-progress" role="progressbar" aria-label="Préparation du moteur Stockfish" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10"><span class="sc-engine-progress-fill"></span></span>
   </div>
   <div class="engine-status">
     <span id="supa-dot" class="status-dot"></span>
     <span id="supa-label" title="Service IA local facultatif : il est contacté seulement quand une explication Supa est demandée.">Coach Supa local : à la demande</span>
   </div>
+  <button id="topbar-vip-badge" class="sc-vip-badge" type="button" data-vip-open="champion-metrics" aria-label="Voir les offres SupaChess VIP">VIP</button>
   <a id="topbar-profile-btn" class="topbar-profile-btn" href="#profile" aria-label="Ouvrir mon profil" aria-haspopup="dialog">👤 Profil</a>
 </header>
 
-<main class="layout">
-  <!-- Colonne gauche : échiquier + barre d'évaluation -->
-  <section class="board-zone">
-    <div class="board-col">
-      <div id="status-line" class="status-line">Initialisation…</div>
-<div id="review-exercise-panel" class="review-exercise-panel hidden" aria-live="polite">
+<main class="sc-workspace layout">
+  <section class="sc-board-stage board-zone">
+    <div class="board-col sc-board-col">
+      <div id="status-line" class="status-line sc-status-line">Échiquier prêt — le moteur adverse se prépare.</div>
+      <div id="review-exercise-panel" class="review-exercise-panel hidden" aria-live="polite">
         <strong id="review-exercise-heading"></strong>
         <label class="review-exercise-phase-label" for="review-exercise-phase">Phase
           <select id="review-exercise-phase" class="btn select">
@@ -186,364 +188,432 @@
           <button id="btn-review-exercise-quit" class="btn" type="button">Quitter les exercices</button>
         </div>
       </div>
-            <div class="board-row">
+      <div class="board-row sc-board-wrapper">
         <div id="board" class="board"></div>
-        <div class="evalbar"><div id="evalbar-white" class="evalbar-white"></div></div>
-        <div id="evalbar-label" class="evalbar-label">+0.00</div>
+        <div class="evalbar sc-eval-bar"><div id="evalbar-white" class="evalbar-white sc-eval-fill"></div></div>
+        <div id="evalbar-label" class="evalbar-label sc-eval-label">+0.00</div>
       </div>
-      <section class="player-clocks" aria-label="Pendules de la partie">
-        <div class="player-clock" data-clock-side="w"><span>Blancs</span><strong id="clock-white" aria-live="off">∞</strong></div>
-        <div class="player-clock" data-clock-side="b"><span>Noirs</span><strong id="clock-black" aria-live="off">∞</strong></div>
-        <p id="clock-control-status" class="clock-control-status" aria-live="polite">Temps de réflexion illimité pour chaque joueur.</p>
+      <section class="player-clocks sc-player-bar" aria-label="Pendules de la partie">
+        <div class="player-clock sc-clock" data-clock-side="w"><span>Blancs</span><strong id="clock-white" aria-live="off">∞</strong></div>
+        <div class="player-clock sc-clock" data-clock-side="b"><span>Noirs</span><strong id="clock-black" aria-live="off">∞</strong></div>
+        <p id="clock-control-status" class="clock-control-status sc-clock-control-status" aria-live="polite">Temps de réflexion illimité pour chaque joueur.</p>
       </section>
-      <div id="engine-arrow-legend" class="engine-arrow-legend" role="list" aria-label="Légende des flèches moteur" hidden></div>
+      <div class="sc-utility-bar board-controls">
+        <button id="btn-undo" class="btn" type="button" title="Annuler ton dernier demi-coup">↩ Annuler</button>
+        <button id="btn-flip-board" class="btn" type="button" aria-pressed="false" title="Retourner l’échiquier">↕ Retourner</button>
+        <button id="btn-best-move" class="btn" type="button" title="Jouer le meilleur demi-coup Stockfish ; en relecture, il remplace le coup affiché dans une variante temporaire." disabled>💡 Indice</button>
+        <button id="btn-abandon-game" class="btn danger" type="button" title="Abandonner la partie en cours" disabled>Abandonner</button>
+        <button id="btn-stop-game" class="btn" type="button" title="Arrêter la partie en cours" disabled>Arrêter</button>
+        <button id="btn-pause-game" class="btn" type="button" title="Mettre la partie en pause" disabled aria-pressed="false">Pause</button>
+      </div>
+      <div class="sc-utility-bar board-controls">
+        <button id="btn-anti-blunder-shield" class="btn" type="button" role="switch" aria-checked="false" aria-pressed="false" title="Vérifie ton coup avant de le jouer : alerte si tu laisses une pièce en prise ou si l'adversaire peut mater en un coup. La partie est marquée « avec aides » et ne compte pas pour le classement.">Bouclier Anti-Gaffe : OFF</button>
+        <label class="sc-inline-field">Je joue
+          <select id="sel-color" class="btn select" title="La couleur que tu joues dans la prochaine partie">
+            <option value="w">Je joue les Blancs</option>
+            <option value="b">Je joue les Noirs</option>
+          </select>
+        </label>
+        <label class="sc-inline-field">Blancs
+          <select id="sel-clock-white" class="btn select" aria-label="Temps de réflexion des Blancs" title="Temps de réflexion des Blancs : les réglages prennent effet à la prochaine partie.">
+            <option value="0" selected>Illimité</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option>
+          </select>
+        </label>
+        <label class="sc-inline-field">Noirs
+          <select id="sel-clock-black" class="btn select" aria-label="Temps de réflexion des Noirs" title="Temps de réflexion des Noirs : les réglages prennent effet à la prochaine partie.">
+            <option value="0" selected>Illimité</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option>
+          </select>
+        </label>
+        <label class="sc-inline-field">Incrément
+          <select id="sel-clock-increment" class="btn select" aria-label="Incrément de temps ajouté après chaque coup" title="Incrément ajouté à ton pendule après chaque coup joué (système Fischer).">
+            <option value="0" selected>Sans incrément</option>
+            <option value="5">+5 s par coup</option>
+            <option value="10">+10 s par coup</option>
+          </select>
+        </label>
+      </div>
       <div id="move-feedback" class="move-feedback hidden" role="status" aria-live="polite" aria-atomic="true"></div>
       <div id="accuracy-badge" class="accuracy-badge">Précision — Blancs: — &nbsp;·&nbsp; Noirs: —</div>
-      <details class="appearance-panel" id="appearance-panel">
-  <summary>Apparence</summary>
-  <div class="appearance-content">
-    <section><h3>Échiquier</h3><div id="board-theme-options" class="appearance-choice-grid" role="group" aria-label="Thème de l’échiquier"></div></section>
-    <section><h3>Pièces</h3><div id="piece-theme-options" class="appearance-choice-grid" role="group" aria-label="Style des pièces"></div></section>
-    <section class="psychedelic-mode-section">
-       <h3>Effets psychédéliques</h3>
-       <button id="psychedelic-mode-toggle" class="appearance-choice psychedelic-mode-toggle" type="button" aria-pressed="false"><span class="psychedelic-orb" aria-hidden="true">✺</span><span class="appearance-choice-label">Mode désactivé</span></button>
-       <p class="appearance-help">Dégradés multicolores liquides et animés. Les pièces restent nettes et les mouvements inchangés.</p>
-       <div class="psychedelic-controls">
-         <label for="psychedelic-intensity">Intensité <output id="psychedelic-intensity-value" for="psychedelic-intensity">55 %</output></label>
-         <input id="psychedelic-intensity" type="range" min="0" max="100" step="5" value="55">
-         <label for="psychedelic-speed">Vitesse des effets <output id="psychedelic-speed-value" for="psychedelic-speed">100 %</output></label>
-         <input id="psychedelic-speed" type="range" min="25" max="200" step="25" value="100">
-         <label for="psychedelic-palette">Palette de couleurs</label>
-         <select id="psychedelic-palette">
-           <option value="rainbow">Arc-en-ciel</option>
-           <option value="neon">Néon</option>
-           <option value="pastel">Pastel</option>
-         </select>
-         <div class="psychedelic-palette-preview" role="img" aria-label="Aperçu des couleurs de la palette sélectionnée"><i></i><i></i><i></i><i></i></div>
-         <label for="psychedelic-effect">Style de l’effet</label>
-         <select id="psychedelic-effect">
-           <option value="liquid">Liquide</option>
-           <option value="spiral">Spirale chromatique</option>
-           <option value="waves">Vagues</option>
-           <option value="prism">Prisme</option>
-           <option value="plasma">Plasma</option>
-           <option value="aurora">Aurore</option>
-           <option value="kaleidoscope">Kaléidoscope</option>
-           <option value="tunnel">Tunnel</option>
-           <option value="ripples">Ondulations</option>
-           <option value="pulse">Pulsations</option>
-         </select>
-       </div>
-     </section>
-     <div class="appearance-footer"><button id="appearance-reset" class="btn mini" type="button">Réinitialiser l’apparence</button></div>
-  </div>
-</details>
-<details class="analysis-preferences" id="analysis-preferences">
-  <summary>Analyse</summary>
-  <div class="analysis-preferences-content">
-    <div class="analysis-setting">
-      <div><h3>Perte moyenne en centipions <span class="advanced-badge">Avancé</span></h3><p>Affiche l’ACPL dans le bilan de partie quand les pertes sont mesurables.</p></div>
-      <button class="analysis-toggle" type="button" role="switch" aria-label="Afficher la perte moyenne en centipions" data-setting="showAcpl"><span></span></button>
-    </div>
-    <div class="analysis-setting">
-      <div><h3>Métriques détaillées <span class="advanced-badge">Avancé</span></h3><p>Affiche les explications tactiques, les principes et les détails par demi-coup dans le rapport.</p></div>
-      <button class="analysis-toggle" type="button" role="switch" aria-label="Afficher les métriques détaillées" data-setting="detailedMetrics" data-vip-required="detailed-metrics"><span></span></button>
-    </div>
-    <div class="analysis-setting">
-      <div><h3>Toujours afficher les flèches du moteur <span class="advanced-badge">Avancé</span></h3><p>Superpose les meilleurs coups Multi‑PV à la position courante sur l’échiquier.</p></div>
-      <button class="analysis-toggle" type="button" role="switch" aria-label="Toujours afficher les flèches du moteur" data-setting="showArrows" data-vip-required="engine-arrows"><span></span></button>
-    </div>
-    <div class="analysis-setting multipv-setting">
-      <label for="analysis-multipv"><h3>Lignes du moteur (Multi‑PV)</h3><input id="analysis-multipv" type="range" min="1" max="4" step="1" value="4"><span class="multipv-scale"><span>1</span><span>2</span><span>3</span><strong id="analysis-multipv-value">4</strong></span></label>
-    </div>
-  </div>
-</details>
-<div class="board-controls">
-        <button id="btn-new" class="btn" type="button">Nouvelle partie</button>
-        <button id="btn-self-play" class="btn" type="button" title="Joue les deux camps toi-même, sans aide. Après la partie, analyse les deux couleurs et reprends les moments critiques.">Jouer contre soi-même</button>
-        <button id="btn-supa-vs-supa" class="btn" type="button" title="Lance une partie automatique Supa contre Supa au niveau moteur choisi. Cette partie n’alimente pas ton profil de joueur.">Supa contre Supa</button>
-        <button id="btn-unassisted-game" class="btn" type="button" aria-pressed="false" title="Démarrer une nouvelle partie sans bulles, aides de coups, flèches, évaluation, coach ni annulation.">Jouer une partie sans aide</button>
-        <button id="btn-daily-routine" class="btn" type="button" aria-expanded="false" aria-controls="daily-routine-panel" title="Parcours guidé de 45 minutes : une leçon ciblée, un lot de puzzles tactiques, puis une partie lente analysée.">Routine du Jour (45 min)</button>
-        <button id="btn-anti-blunder-shield" class="btn" type="button" role="switch" aria-checked="false" aria-pressed="false" title="Vérifie ton coup avant de le jouer : alerte si tu laisses une pièce en prise ou si l'adversaire peut mater en un coup. La partie est marquée « avec aides » et ne compte pas pour le classement.">Bouclier Anti-Gaffe : OFF</button>
-        <button id="btn-undo" class="btn" type="button">Annuler mon demi-coup</button>
-        <button id="btn-flip-board" class="btn" type="button" aria-pressed="false">Retourner l’échiquier</button>
-        <button id="btn-best-move" class="btn" type="button" title="Jouer le meilleur demi-coup Stockfish ; en relecture, il remplace le coup affiché dans une variante temporaire." disabled>Jouer le meilleur demi-coup</button>
-        <button id="btn-abandon-game" class="btn danger" type="button" disabled>Abandonner la partie</button>
-        <button id="btn-stop-game" class="btn" type="button" disabled>Arrêter la partie</button>
-        <button id="btn-pause-game" class="btn" type="button" disabled aria-pressed="false">Mettre en pause</button>
-        <button id="btn-dots" class="btn" type="button" aria-pressed="true">Bulles candidates : ON</button>
-        <button id="btn-move-dots" class="btn" type="button" aria-pressed="true">Points chauds/froids : ON</button>
-        <button id="btn-evalbar-toggle" class="btn" type="button" aria-pressed="true">Barre d’évaluation : ON</button>
-        <p id="level-diagnostic-banner" class="level-diagnostic-banner" role="status" aria-live="polite">Diagnostic de niveau activé par défaut : analyse 10 parties avec Stockfish. Bulles candidates et points de coups désactivés pendant le bilan.</p>
-        <p id="legal-move-dot-legend" class="legal-move-dot-legend"><span class="legal-dot-swatch legal-dot-unknown" aria-hidden="true"></span> Gris : coup légal non évalué dans cette position, qualité inconnue. <span class="legal-dot-swatch legal-dot-rated" aria-hidden="true"></span> Couleur : qualité déjà évaluée par Stockfish.</p>
-        <button id="btn-abandon-diagnostic" class="btn" type="button" aria-pressed="true" hidden>Désactiver le diagnostic</button>
-        <select id="sel-color" class="btn select">
-          <option value="w">Je joue les Blancs</option>
-          <option value="b">Je joue les Noirs</option>
-        </select>
-        <button id="btn-fen" class="btn">Importer FEN</button>
-        <button id="btn-pgn" class="btn">⬇ PGN</button>
-        <button id="btn-analyze-pgn" class="btn">Analyser un PGN (Supa)</button>
-      </div>
-      <section id="daily-routine-panel" class="routine-panel" hidden aria-labelledby="daily-routine-title">
-        <div class="routine-header">
-          <h2 id="daily-routine-title">Routine du Jour (45 min)</h2>
-          <span id="daily-routine-streak" class="routine-streak">Série : 0 jour</span>
+      <div id="engine-arrow-legend" class="engine-arrow-legend" role="list" aria-label="Légende des flèches moteur" hidden></div>
+      <div id="coach-panel" class="panel coach-panel hidden">
+        <h2 id="coach-title">Coach</h2>
+        <p id="coach-message" class="coach-message"></p>
+        <div id="coach-ranking" class="coach-ranking"></div>
+        <div class="coach-actions">
+          <button id="btn-force" class="btn danger">Jouer quand même</button>
+          <button id="btn-cancel" class="btn">Annuler</button>
         </div>
-        <p id="daily-routine-summary" class="routine-summary">Étape en cours : Leçon ciblée · 3 étapes de 15 minutes.</p>
-        <ol class="routine-steps">
-          <li class="routine-step" data-routine-step="lesson">
-            <div class="routine-step-head">
-              <strong>1. Leçon ciblée</strong>
-              <span class="routine-timer" data-routine-timer="lesson">15:00</span>
-            </div>
-            <p class="routine-detail" data-routine-detail="lesson">Leçon du jour : chargement…</p>
-            <div class="routine-actions">
-              <button class="btn mini" type="button" data-routine-action="lesson-open">Ouvrir la leçon</button>
-              <button class="btn mini" type="button" data-routine-action="lesson-skip">Passer cette étape</button>
-            </div>
-          </li>
-          <li class="routine-step" data-routine-step="woodpecker">
-            <div class="routine-step-head">
-              <strong>2. Woodpecker tactique</strong>
-              <span class="routine-timer" data-routine-timer="woodpecker">15:00</span>
-            </div>
-            <p class="routine-detail" data-routine-detail="woodpecker">Lot de 50 puzzles : chargement…</p>
-            <div class="routine-actions">
-              <button class="btn mini" type="button" data-routine-action="woodpecker-open">Ouvrir le puzzle</button>
-              <button class="btn mini" type="button" data-routine-action="woodpecker-next">Puzzle suivant</button>
-              <button class="btn mini" type="button" data-routine-action="woodpecker-skip">Passer cette étape</button>
-            </div>
-          </li>
-          <li class="routine-step" data-routine-step="slowgame">
-            <div class="routine-step-head">
-              <strong>3. Partie lente</strong>
-              <span class="routine-timer" data-routine-timer="slowgame">15:00</span>
-            </div>
-            <p class="routine-detail" data-routine-detail="slowgame">Partie lente contre Stockfish : chargement…</p>
-            <div class="routine-actions">
-              <label class="routine-control" for="routine-slowgame-control">Cadence
-                <select id="routine-slowgame-control" class="btn select">
-                  <option value="10+5">10 min + 5 s</option>
-                  <option value="15+10">15 min + 10 s</option>
+      </div>
+      <div id="anti-blunder-alert" class="panel anti-blunder-alert" role="alertdialog" aria-modal="false" aria-labelledby="anti-blunder-alert-title" aria-hidden="true" hidden>
+        <h2 id="anti-blunder-alert-title">Bouclier Anti-Gaffe</h2>
+        <p id="anti-blunder-alert-message" class="anti-blunder-alert-message"></p>
+        <p id="anti-blunder-alert-detail" class="anti-blunder-alert-detail"></p>
+        <div class="coach-actions">
+          <button id="anti-blunder-replay" class="btn" type="button">Revérifier et rejouer</button>
+          <button id="anti-blunder-play-anyway" class="btn danger" type="button">Jouer quand même</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="sc-sidebar side-zone">
+    <div class="sc-tabs" role="tablist" aria-label="Panneaux SupaChess">
+      <button id="sc-tab-play-btn" class="sc-tab-btn active" type="button" role="tab" data-sc-tab="play" aria-selected="true" aria-controls="sc-panel-play">Jouer</button>
+      <button id="sc-tab-routine-btn" class="sc-tab-btn" type="button" role="tab" data-sc-tab="routine" aria-selected="false" aria-controls="sc-panel-routine" tabindex="-1">Routine 45m</button>
+      <button id="sc-tab-analysis-btn" class="sc-tab-btn" type="button" role="tab" data-sc-tab="analysis" aria-selected="false" aria-controls="sc-panel-analysis" tabindex="-1">Analyse & PGN</button>
+      <button id="sc-tab-settings-btn" class="sc-tab-btn" type="button" role="tab" data-sc-tab="settings" aria-selected="false" aria-controls="sc-panel-settings" tabindex="-1">Réglages & Effets</button>
+    </div>
+    <div class="sc-tab-content">
+
+      <div id="sc-panel-play" class="sc-tab-panel" data-sc-tab-panel="play" role="tabpanel" aria-labelledby="sc-tab-play-btn">
+        <div class="sc-action-stack">
+          <button id="btn-new" class="btn sc-btn-primary" type="button" title="Démarrer une nouvelle partie contre le moteur">▶ Jouer maintenant</button>
+          <button id="btn-daily-routine" class="btn sc-btn-gold" type="button" aria-expanded="false" aria-controls="daily-routine-panel" title="Parcours guidé de 45 minutes : une leçon ciblée, un lot de puzzles tactiques, puis une partie lente analysée.">🎯 Routine du Jour (45 min)</button>
+          <button id="btn-vip-5years" class="btn sc-btn-vip" type="button" title="Pass VIP 5 ans (249 €), renouvelable : accès complet à SupaChess.">🏆 Pass VIP 5 Ans (249 €)</button>
+          <p id="vip-checkout-status" class="sc-status-note" role="status" aria-live="polite"></p>
+        </div>
+
+        <section class="panel">
+          <h2>Mode de jeu</h2>
+          <div class="sc-button-row">
+            <button id="btn-self-play" class="btn" type="button" title="Joue les deux camps toi-même, sans aide. Après la partie, analyse les deux couleurs et reprends les moments critiques.">Jouer contre soi-même</button>
+            <button id="btn-supa-vs-supa" class="btn" type="button" title="Lance une partie automatique Supa contre Supa au niveau moteur choisi. Cette partie n’alimente pas ton profil de joueur.">Supa contre Supa</button>
+            <button id="btn-unassisted-game" class="btn" type="button" aria-pressed="false" title="Démarrer une nouvelle partie sans bulles, aides de coups, flèches, évaluation, coach ni annulation.">Jouer une partie sans aide</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Aides visuelles</h2>
+          <div class="sc-button-row">
+            <button id="btn-dots" class="btn" type="button" aria-pressed="true">Bulles candidates : ON</button>
+            <button id="btn-move-dots" class="btn" type="button" aria-pressed="true">Points chauds/froids : ON</button>
+            <button id="btn-evalbar-toggle" class="btn" type="button" aria-pressed="true">Barre d’évaluation : ON</button>
+          </div>
+          <details class="sc-details">
+            <summary>Comprendre les pastilles de l’échiquier</summary>
+            <p id="legal-move-dot-legend" class="legal-move-dot-legend"><span class="legal-dot-swatch legal-dot-unknown" aria-hidden="true"></span> Gris : coup légal non évalué dans cette position, qualité inconnue. <span class="legal-dot-swatch legal-dot-rated" aria-hidden="true"></span> Couleur : qualité déjà évaluée par Stockfish.</p>
+          </details>
+        </section>
+
+        <section class="panel">
+          <h2>Adversaire et réflexion</h2>
+          <label class="sc-field" for="sel-engine">Moteur adverse
+            <select id="sel-engine" class="btn select" aria-describedby="engine-choice-note">
+              <option value="stockfish" selected>Stockfish 19 · Elo réglable</option>
+              <option value="berserk">Berserk 14 · pleine force native</option>
+            </select>
+          </label>
+          <small id="engine-choice-note" class="setting-hint">Choix appliqué à la prochaine partie. Stockfish sert aussi à évaluer les coups. Berserk 14 est un moteur indépendant en WebAssembly, chargé au premier usage; son réglage Elo ne peut pas être limité.</small>
+          <label class="sc-field" for="sel-elo">Adversaire
+            <select id="sel-elo" class="btn select">
+              <option value="1320">Elo moteur UCI 1320</option>
+              <option value="1400">Elo moteur UCI 1400</option>
+              <option value="1500">Elo moteur UCI 1500</option>
+              <option value="1600" selected>Elo moteur UCI 1600</option>
+              <option value="1700">Elo moteur UCI 1700</option>
+              <option value="1800">Elo moteur UCI 1800</option>
+              <option value="1900">Elo moteur UCI 1900</option>
+              <option value="2000">Elo moteur UCI 2000</option>
+              <option value="2100">Elo moteur UCI 2100</option>
+              <option value="2200">Elo moteur UCI 2200</option>
+              <option value="2300">Elo moteur UCI 2300</option>
+              <option value="2400">Niveau ≈ 2 400 Elo FIDE-like</option>
+              <option value="2450">Niveau ≈ 2 450 Elo FIDE-like</option>
+              <option value="2500">Niveau ≈ 2 500 Elo FIDE-like</option>
+              <option value="2550">Niveau ≈ 2 550 Elo FIDE-like</option>
+              <option value="2600">Niveau ≈ 2 600 Elo FIDE-like</option>
+              <option value="2650">Niveau ≈ 2 650 Elo FIDE-like</option>
+              <option value="2700">Niveau ≈ 2 700 Elo FIDE-like</option>
+              <option value="2750">Niveau ≈ 2 750 Elo FIDE-like</option>
+              <option value="2800">Niveau ≈ 2 800 Elo FIDE-like</option>
+              <option value="2850">Niveau ≈ 2 850 Elo FIDE-like</option>
+              <option value="2900">Niveau ≈ 2 900 Elo FIDE-like</option>
+              <option value="2950">Niveau ≈ 2 950 Elo FIDE-like</option>
+              <option value="3000">Niveau ≈ 3 000 Elo FIDE-like</option>
+              <option value="3050">Niveau ≈ 3 050 Elo FIDE-like</option>
+              <option value="3100">Niveau ≈ 3 100 Elo FIDE-like</option>
+              <option value="3150">Niveau ≈ 3 150 Elo FIDE-like</option>
+              <option value="3200">Niveau ≈ 3 200 Elo FIDE-like</option>
+              <option value="3250">Niveau ≈ 3 250 Elo FIDE-like</option>
+              <option value="3300">Niveau ≈ 3 300 Elo FIDE-like</option>
+              <option value="3350">Niveau ≈ 3 350 Elo FIDE-like</option>
+              <option value="3400">Niveau ≈ 3 400 Elo FIDE-like</option>
+              <option value="3450">Niveau ≈ 3 450 Elo FIDE-like</option>
+              <option value="0">Pleine puissance — Stockfish 19</option>
+              <option value="manual">Manuel (auto-entraînement)</option>
+            </select>
+          </label>
+          <div class="opponent-estimate-details">
+            <small id="opponent-fide-estimate" class="opponent-fide-estimate" role="status" aria-live="polite"></small>
+            <small id="opponent-accuracy-estimate" class="opponent-fide-estimate" role="status" aria-live="polite"></small>
+          </div>
+          <details class="sc-details">
+            <summary>Ce que disent les niveaux et les estimations</summary>
+            <p class="opponent-fide-note">Aucune précision future n’est prédite. Le repère sous le menu résume uniquement les parties terminées avec le même réglage et le même temps de réflexion; la plage observée ne garantit pas les résultats futurs. Les niveaux proposés de 2 400 à 3 450 progressent par pas de 50. Estimation FIDE-like indicative, pas un classement officiel. Le réglage Elo UCI de Stockfish est plafonné à 3 190; au-dessus, l’estimation ne correspond pas à un réglage UCI distinct. Pleine puissance : Stockfish 19, estimé ≈ 3 500 à 3 s. Berserk joue à sa force native et n’a pas de niveau Elo FIDE-like mesuré ici.</p>
+          </details>
+          <label class="sc-field" for="sel-threshold">Tolérance
+            <select id="sel-threshold" class="btn select" title="Tolérance du coach : plus elle est basse, plus le coach interrompt tes coups.">
+              <option value="0.15">Strict (0.15)</option>
+              <option value="0.30" selected>Normal (0.30)</option>
+              <option value="0.60">Souple (0.60)</option>
+            </select>
+          </label>
+          <label class="sc-field" for="sel-movetime">Analyse
+            <select id="sel-movetime" class="btn select" title="Temps de réflexion par demi-coup : il s’applique aussi à l’adversaire.">
+              <option value="800">Rapide (0.8s)</option>
+              <option value="1500" selected>Normale (1.5s)</option>
+              <option value="3000">Profonde (3s)</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="panel">
+          <h2>Diagnostic de niveau</h2>
+          <p id="level-diagnostic-banner" class="level-diagnostic-banner" role="status" aria-live="polite">Diagnostic de niveau activé par défaut : analyse 10 parties avec Stockfish. Bulles candidates et points de coups désactivés pendant le bilan.</p>
+          <button id="btn-abandon-diagnostic" class="btn" type="button" aria-pressed="true" hidden>Désactiver le diagnostic</button>
+        </section>
+
+        <div id="candidates-panel" class="panel">
+          <h2>Coups candidats</h2>
+          <div id="candidates-list" class="candidates-list"><em>En attente d’analyse…</em></div>
+        </div>
+      </div>
+
+      <div id="sc-panel-routine" class="sc-tab-panel" data-sc-tab-panel="routine" role="tabpanel" aria-labelledby="sc-tab-routine-btn" hidden>
+        <details class="sc-details">
+          <summary>Comment fonctionne la routine de 45 minutes</summary>
+          <p>Trois étapes de 15 minutes : une leçon ciblée tirée du curriculum, un lot de 50 puzzles tactiques Woodpecker, puis une partie lente analysée. La routine avance automatiquement à chaque changement de jour et la série est sauvegardée sur cet appareil.</p>
+        </details>
+        <section id="daily-routine-panel" class="routine-panel" hidden aria-labelledby="daily-routine-title">
+          <div class="routine-header">
+            <h2 id="daily-routine-title">Routine du Jour (45 min)</h2>
+            <span id="daily-routine-streak" class="routine-streak">Série : 0 jour</span>
+          </div>
+          <p id="daily-routine-summary" class="routine-summary">Étape en cours : Leçon ciblée · 3 étapes de 15 minutes.</p>
+          <ol class="routine-steps">
+            <li class="routine-step" data-routine-step="lesson">
+              <div class="routine-step-head">
+                <strong>1. Leçon ciblée</strong>
+                <span class="routine-timer" data-routine-timer="lesson">15:00</span>
+              </div>
+              <p class="routine-detail" data-routine-detail="lesson">Leçon du jour : —</p>
+              <div class="routine-actions">
+                <button class="btn mini" type="button" data-routine-action="lesson-open">Ouvrir la leçon</button>
+                <button class="btn mini" type="button" data-routine-action="lesson-skip">Passer cette étape</button>
+              </div>
+            </li>
+            <li class="routine-step" data-routine-step="woodpecker">
+              <div class="routine-step-head">
+                <strong>2. Woodpecker tactique</strong>
+                <span class="routine-timer" data-routine-timer="woodpecker">15:00</span>
+              </div>
+              <p class="routine-detail" data-routine-detail="woodpecker">Lot de 50 puzzles : —</p>
+              <div class="routine-actions">
+                <button class="btn mini" type="button" data-routine-action="woodpecker-open">Ouvrir le puzzle</button>
+                <button class="btn mini" type="button" data-routine-action="woodpecker-next">Puzzle suivant</button>
+                <button class="btn mini" type="button" data-routine-action="woodpecker-skip">Passer cette étape</button>
+              </div>
+            </li>
+            <li class="routine-step" data-routine-step="slowgame">
+              <div class="routine-step-head">
+                <strong>3. Partie lente</strong>
+                <span class="routine-timer" data-routine-timer="slowgame">15:00</span>
+              </div>
+              <p class="routine-detail" data-routine-detail="slowgame">Partie lente contre Stockfish : —</p>
+              <div class="routine-actions">
+                <label class="routine-control" for="routine-slowgame-control">Cadence
+                  <select id="routine-slowgame-control" class="btn select">
+                    <option value="10+5">10 min + 5 s</option>
+                    <option value="15+10">15 min + 10 s</option>
+                  </select>
+                </label>
+                <button class="btn mini" type="button" data-routine-action="slowgame-start">Lancer la partie lente</button>
+                <button class="btn mini" type="button" data-routine-action="slowgame-analysis" disabled>Ouvrir l’analyse</button>
+                <button class="btn mini" type="button" data-routine-action="slowgame-skip">Passer cette étape</button>
+              </div>
+            </li>
+          </ol>
+          <div class="routine-actions">
+            <button class="btn mini" type="button" data-routine-action="start">Démarrer / reprendre l’étape</button>
+            <button class="btn mini" type="button" data-routine-action="pause">Pause</button>
+            <button class="btn mini" type="button" data-routine-action="reset">Réinitialiser la routine du jour</button>
+          </div>
+          <p id="daily-routine-status" class="routine-status" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+
+      <div id="sc-panel-analysis" class="sc-tab-panel" data-sc-tab-panel="analysis" role="tabpanel" aria-labelledby="sc-tab-analysis-btn" hidden>
+        <div id="move-grade-panel" class="panel">
+          <h2>Coups joués · qualité à cette position</h2>
+          <p class="move-grade-context">Décompte cumulatif jusqu’à la position affichée · chaque demi-coup est compté séparément. Les colonnes indiquent les comptes des Blancs et des Noirs; clique un compte pour rejoindre sa première occurrence.</p>
+          <div id="move-grade-summary" class="move-grade-summary" aria-live="polite"></div>
+        </div>
+
+        <div id="review-panel" class="panel hidden">
+          <h2>Analyse de partie</h2>
+          <div id="review-progress" class="review-progress"></div>
+          <div id="review-report" class="review-report"></div>
+          <div class="coach-actions">
+            <button id="btn-replay-game" class="btn hidden">Rejouer cette partie</button>
+          </div>
+        </div>
+
+        <div id="replay-bar" class="board-controls" aria-label="Navigation dans la partie">
+          <button id="btn-replay-start" class="btn" type="button" aria-label="Revenir au début de la partie" title="Afficher la position de départ" disabled>⏮ Début</button>
+          <button id="btn-replay-prev" class="btn" type="button" aria-label="Coup précédent" disabled>◀</button>
+          <span id="replay-label" aria-live="polite">Importez ou analysez une partie pour la parcourir</span>
+          <button id="btn-replay-next" class="btn" type="button" aria-label="Coup suivant" disabled>▶</button>
+          <button id="btn-replay-best-move" class="btn hidden" type="button" title="Jouer le meilleur demi-coup Stockfish dans une variante temporaire." aria-label="Jouer le meilleur demi-coup à la place du coup de la partie">Jouer le meilleur demi-coup</button>
+          <button id="btn-replay-quit" class="btn hidden" type="button">Quitter la relecture</button>
+        </div>
+
+        <section class="panel">
+          <h2>Historique</h2>
+          <div id="move-history" class="move-history sc-move-list"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Stats de session</h2>
+          <table class="stats-table">
+            <tbody>
+              <tr><td>Précision moyenne</td><td id="stat-accuracy">—</td></tr>
+              <tr><td>Coups joués</td><td id="stat-moves">0</td></tr>
+              <tr><td>% top-1 Stockfish</td><td id="stat-top1">—</td></tr>
+              <tr><td>% top-3 Stockfish</td><td id="stat-top3">—</td></tr>
+              <tr><td>% top-5 Stockfish</td><td id="stat-top5">—</td></tr>
+              <tr><td>% top-10 Stockfish</td><td id="stat-top10">—</td></tr>
+              <tr><td>% top-25 Stockfish</td><td id="stat-top25">—</td></tr>
+              <tr><td>% top-50 Stockfish</td><td id="stat-top50">—</td></tr>
+              <tr><td>Demi-coups avec précision > 60 %</td><td id="stat-accuracy-60">—</td></tr>
+              <tr><td>Demi-coups avec précision > 75 %</td><td id="stat-accuracy-75">—</td></tr>
+              <tr><td>Demi-coups avec précision > 90 %</td><td id="stat-accuracy-90">—</td></tr>
+              <tr><td>Interceptions (erreurs évitées)</td><td id="stat-intercepts">0</td></tr>
+              <tr><td>Coups forcés malgré le coach</td><td id="stat-forced">0</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <h2 class="side-group-heading">Revoir et retrouver</h2>
+
+        <section class="panel">
+          <h2>Parties</h2>
+          <div id="games-list" class="games-list"><em>Aucune partie enregistrée.</em></div>
+          <button id="btn-export-all" class="btn" style="margin-top:6px">Tout exporter (.pgn)</button>
+          <h3 style="margin:14px 0 4px">PGN analysés</h3>
+          <div id="review-history-status" class="review-history-status" aria-live="polite"></div>
+          <div id="review-history-list" class="review-history-list"><em>Aucun PGN analysé.</em></div>
+        </section>
+
+        <section class="panel">
+          <h2>Import et export</h2>
+          <div class="sc-button-row">
+            <button id="btn-fen" class="btn" title="Importer une position au format FEN">Importer FEN</button>
+            <button id="btn-analyze-pgn" class="btn" title="Coller un PGN pour l’analyser avec Supa">Analyser un PGN (Supa)</button>
+            <button id="btn-pgn" class="btn" title="Exporter la partie en cours au format PGN">⬇ PGN</button>
+          </div>
+        </section>
+      </div>
+
+      <div id="sc-panel-settings" class="sc-tab-panel" data-sc-tab-panel="settings" role="tabpanel" aria-labelledby="sc-tab-settings-btn" hidden>
+        <details class="appearance-panel sc-details" id="appearance-panel">
+          <summary>Apparence</summary>
+          <div class="appearance-content">
+            <section><h3>Échiquier</h3><div id="board-theme-options" class="appearance-choice-grid" role="group" aria-label="Thème de l’échiquier"></div></section>
+            <section><h3>Pièces</h3><div id="piece-theme-options" class="appearance-choice-grid" role="group" aria-label="Style des pièces"></div></section>
+            <section class="psychedelic-mode-section">
+              <h3>Effets psychédéliques</h3>
+              <button id="psychedelic-mode-toggle" class="appearance-choice psychedelic-mode-toggle" type="button" aria-pressed="false" title="Dégradés multicolores liquides et animés. Les pièces restent nettes et les mouvements inchangés."><span class="psychedelic-orb" aria-hidden="true">✺</span><span class="appearance-choice-label">Mode désactivé</span></button>
+              <div class="psychedelic-controls">
+                <label for="psychedelic-intensity">Intensité <output id="psychedelic-intensity-value" for="psychedelic-intensity">55 %</output></label>
+                <input id="psychedelic-intensity" type="range" min="0" max="100" step="5" value="55">
+                <label for="psychedelic-speed">Vitesse des effets <output id="psychedelic-speed-value" for="psychedelic-speed">100 %</output></label>
+                <input id="psychedelic-speed" type="range" min="25" max="200" step="25" value="100">
+                <label for="psychedelic-palette">Palette de couleurs</label>
+                <select id="psychedelic-palette">
+                  <option value="rainbow">Arc-en-ciel</option>
+                  <option value="neon">Néon</option>
+                  <option value="pastel">Pastel</option>
                 </select>
-              </label>
-              <button class="btn mini" type="button" data-routine-action="slowgame-start">Lancer la partie lente</button>
-              <button class="btn mini" type="button" data-routine-action="slowgame-analysis" disabled>Ouvrir l’analyse</button>
-              <button class="btn mini" type="button" data-routine-action="slowgame-skip">Passer cette étape</button>
+                <div class="psychedelic-palette-preview" role="img" aria-label="Aperçu des couleurs de la palette sélectionnée"><i></i><i></i><i></i><i></i></div>
+                <label for="psychedelic-effect">Style de l’effet</label>
+                <select id="psychedelic-effect">
+                  <option value="liquid">Liquide</option>
+                  <option value="spiral">Spirale chromatique</option>
+                  <option value="waves">Vagues</option>
+                  <option value="prism">Prisme</option>
+                  <option value="plasma">Plasma</option>
+                  <option value="aurora">Aurore</option>
+                  <option value="kaleidoscope">Kaléidoscope</option>
+                  <option value="tunnel">Tunnel</option>
+                  <option value="ripples">Ondulations</option>
+                  <option value="pulse">Pulsations</option>
+                </select>
+              </div>
+            </section>
+            <div class="appearance-footer"><button id="appearance-reset" class="btn mini" type="button">Réinitialiser l’apparence</button></div>
+          </div>
+        </details>
+
+        <details class="analysis-preferences sc-details" id="analysis-preferences">
+          <summary>Analyse</summary>
+          <div class="analysis-preferences-content">
+            <div class="analysis-setting">
+              <div><h3 title="Affiche l’ACPL dans le bilan de partie quand les pertes sont mesurables.">Perte moyenne en centipions <span class="advanced-badge">Avancé</span></h3></div>
+              <button class="analysis-toggle" type="button" role="switch" aria-label="Afficher la perte moyenne en centipions : affiche l’ACPL dans le bilan de partie quand les pertes sont mesurables" data-setting="showAcpl"><span></span></button>
             </div>
-          </li>
-        </ol>
-        <div class="routine-actions">
-          <button class="btn mini" type="button" data-routine-action="start">Démarrer / reprendre l’étape</button>
-          <button class="btn mini" type="button" data-routine-action="pause">Pause</button>
-          <button class="btn mini" type="button" data-routine-action="reset">Réinitialiser la routine du jour</button>
+            <div class="analysis-setting">
+              <div><h3 title="Affiche les explications tactiques, les principes et les détails par demi-coup dans le rapport.">Métriques détaillées <span class="advanced-badge">Avancé</span></h3></div>
+              <button class="analysis-toggle" type="button" role="switch" aria-label="Afficher les métriques détaillées : explications tactiques, principes et détails par demi-coup dans le rapport" data-setting="detailedMetrics" data-vip-required="detailed-metrics"><span></span></button>
+            </div>
+            <div class="analysis-setting">
+              <div><h3 title="Superpose les meilleurs coups Multi-PV à la position courante sur l’échiquier.">Toujours afficher les flèches du moteur <span class="advanced-badge">Avancé</span></h3></div>
+              <button class="analysis-toggle" type="button" role="switch" aria-label="Toujours afficher les flèches du moteur : superpose les meilleurs coups Multi-PV à la position courante" data-setting="showArrows" data-vip-required="engine-arrows"><span></span></button>
+            </div>
+            <div class="analysis-setting multipv-setting">
+              <label for="analysis-multipv"><h3>Lignes du moteur (Multi‑PV)</h3><input id="analysis-multipv" type="range" min="1" max="4" step="1" value="4"><span class="multipv-scale"><span>1</span><span>2</span><span>3</span><strong id="analysis-multipv-value">4</strong></span></label>
+            </div>
+          </div>
+        </details>
+
+        <div id="tablebase-panel" class="panel tablebase-panel">
+          <h2>Finales résolues par tablebase</h2>
+          <details class="sc-details">
+            <summary>Ce que couvre la tablebase Syzygy</summary>
+            <p>Syzygy couvre complètement les positions légales de 7 pièces ou moins, sans droit au roque ni prise en passant. Pour certaines finales à 8 pièces, l’API peut aussi fournir des données OP1 partielles; certaines positions à 9 pièces peuvent y accéder après un coup. Cette couverture ne garantit pas de résultat pour toutes ces positions. Les catégories tiennent compte des limites liées aux 50 coups et aux arrondis DTZ.</p>
+          </details>
+          <button id="tablebase-check" class="btn" type="button">Vérifier cette position</button>
+          <p class="tablebase-source-note">La FEN est envoyée à la tablebase Lichess; l’historique de répétition n’y figure pas. Les évaluations DTC d’OP1 sont partielles et ignorent la règle des 50 coups. <a href="https://lichess.org/%40/lichess/blog/7-piece-syzygy-tablebases-are-complete/W3WeMyQA" target="_blank" rel="noopener">À propos des tables Syzygy</a> · <a href="https://github.com/lichess-org/op1" target="_blank" rel="noopener">Couverture OP1</a>.</p>
+          <p id="tablebase-status" class="tablebase-status" role="status" aria-live="polite">La tablebase complète couvre les finales jusqu’à 7 pièces.</p>
+          <div id="tablebase-result" class="tablebase-result" hidden>
+            <strong id="tablebase-summary"></strong>
+            <ul id="tablebase-moves" class="tablebase-moves"></ul>
+          </div>
         </div>
-        <p id="daily-routine-status" class="routine-status" role="status" aria-live="polite"></p>
-      </section>
-      <details id="self-play-learning-guide" class="panel">
-        <summary>Leçon : apprendre en jouant les deux camps</summary>
-        <p>Avant chaque demi-coup, formule ton plan et le meilleur coup candidat. En changeant de camp, cherche la réponse la plus forte contre ton idée : menace, défense, échange ou ressource tactique.</p>
-        <ol>
-          <li><strong>Avant le coup :</strong> note l’objectif, deux candidats et la meilleure réponse adverse prévue.</li>
-          <li><strong>En changeant de camp :</strong> essaie d’abord de réfuter ton propre coup, puis choisis la réponse la plus exigeante.</li>
-          <li><strong>Après la partie :</strong> ouvre « Analyser » dans la liste des parties, compare les deux camps, puis utilise « Corriger » sur les moments critiques.</li>
-          <li><strong>Pour vérifier l’apprentissage :</strong> rejoue une position critique avec une autre idée et explique le plan des deux côtés sans regarder les candidats.</li>
-        </ol>
-        <p><strong>Comparer plusieurs temps de calcul :</strong> dans « Analyse », choisis Rapide (0,8 s), Normale (1,5 s) ou Profonde (3 s), puis lance « Supa contre Supa ». Recommence à chaque cadence pour observer l’effet du temps de recherche. Cela compare des réglages du même moteur; les parties seules ne réentraînent pas Stockfish et ne modifient pas ses poids. Elles restent exclues du profil personnel.</p>
-      </details>
-      <div id="replay-bar" class="board-controls" aria-label="Navigation dans la partie">
-        <button id="btn-replay-start" class="btn" type="button" aria-label="Revenir au début de la partie" title="Afficher la position de départ" disabled>⏮ Début</button>
-        <button id="btn-replay-prev" class="btn" type="button" aria-label="Coup précédent" disabled>◀</button>
-        <span id="replay-label" aria-live="polite">Importez ou analysez une partie pour la parcourir</span>
-        <button id="btn-replay-next" class="btn" type="button" aria-label="Coup suivant" disabled>▶</button>
-        <button id="btn-replay-best-move" class="btn hidden" type="button" title="Jouer le meilleur demi-coup Stockfish dans une variante temporaire." aria-label="Jouer le meilleur demi-coup à la place du coup de la partie">Jouer le meilleur demi-coup</button>
-        <button id="btn-replay-quit" class="btn hidden" type="button">Quitter la relecture</button>
-      </div>
-      
-      <div class="board-controls settings">
-        <label>Tolérance
-          <select id="sel-threshold" class="btn select">
-            <option value="0.15">Strict (0.15)</option>
-            <option value="0.30" selected>Normal (0.30)</option>
-            <option value="0.60">Souple (0.60)</option>
-          </select>
-        </label>
-        <label>Analyse
-          <select id="sel-movetime" class="btn select">
-            <option value="800">Rapide (0.8s)</option>
-            <option value="1500" selected>Normale (1.5s)</option>
-            <option value="3000">Profonde (3s)</option>
-          </select>
-          <small class="setting-hint">Le temps choisi s’applique aussi à la réflexion de l’adversaire.</small>
-        </label>
-        <label>Temps Blancs
-          <select id="sel-clock-white" class="btn select" aria-label="Temps de réflexion des Blancs">
-            <option value="0" selected>Illimité</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option>
-          </select>
-        </label>
-        <label>Temps Noirs
-          <select id="sel-clock-black" class="btn select" aria-label="Temps de réflexion des Noirs">
-            <option value="0" selected>Illimité</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option>
-          </select>
-        </label>
-        <label>Incrément
-          <select id="sel-clock-increment" class="btn select" aria-label="Incrément de temps ajouté après chaque coup">
-            <option value="0" selected>Sans incrément</option><option value="5">+5 s par coup</option><option value="10">+10 s par coup</option>
-          </select>
-        </label>
-        <small class="setting-hint">Chaque pendule est indépendante. Les réglages prennent effet à la prochaine partie. L’incrément est ajouté à ton pendule après chaque coup joué (système Fischer).</small>
-        <label for="sel-engine">Moteur adverse</label>
-        <select id="sel-engine" class="btn select" aria-describedby="engine-choice-note">
-          <option value="stockfish" selected>Stockfish 19 · Elo réglable</option>
-          <option value="berserk">Berserk 14 · pleine force native</option>
-        </select>
-        <small id="engine-choice-note" class="setting-hint">Choix appliqué à la prochaine partie. Stockfish sert aussi à évaluer les coups. Berserk 14 est un moteur indépendant en WebAssembly, chargé au premier usage; son réglage Elo ne peut pas être limité.</small>
-        <label for="sel-elo">Adversaire</label>
-        <select id="sel-elo" class="btn select">
-            <option value="1320">Elo moteur UCI 1320</option>
-            <option value="1400">Elo moteur UCI 1400</option>
-            <option value="1500">Elo moteur UCI 1500</option>
-            <option value="1600" selected>Elo moteur UCI 1600</option>
-            <option value="1700">Elo moteur UCI 1700</option>
-            <option value="1800">Elo moteur UCI 1800</option>
-            <option value="1900">Elo moteur UCI 1900</option>
-            <option value="2000">Elo moteur UCI 2000</option>
-            <option value="2100">Elo moteur UCI 2100</option>
-            <option value="2200">Elo moteur UCI 2200</option>
-            <option value="2300">Elo moteur UCI 2300</option>
-            <option value="2400">Niveau ≈ 2 400 Elo FIDE-like</option>
-            <option value="2450">Niveau ≈ 2 450 Elo FIDE-like</option>
-            <option value="2500">Niveau ≈ 2 500 Elo FIDE-like</option>
-            <option value="2550">Niveau ≈ 2 550 Elo FIDE-like</option>
-            <option value="2600">Niveau ≈ 2 600 Elo FIDE-like</option>
-            <option value="2650">Niveau ≈ 2 650 Elo FIDE-like</option>
-            <option value="2700">Niveau ≈ 2 700 Elo FIDE-like</option>
-            <option value="2750">Niveau ≈ 2 750 Elo FIDE-like</option>
-            <option value="2800">Niveau ≈ 2 800 Elo FIDE-like</option>
-            <option value="2850">Niveau ≈ 2 850 Elo FIDE-like</option>
-            <option value="2900">Niveau ≈ 2 900 Elo FIDE-like</option>
-            <option value="2950">Niveau ≈ 2 950 Elo FIDE-like</option>
-            <option value="3000">Niveau ≈ 3 000 Elo FIDE-like</option>
-            <option value="3050">Niveau ≈ 3 050 Elo FIDE-like</option>
-            <option value="3100">Niveau ≈ 3 100 Elo FIDE-like</option>
-            <option value="3150">Niveau ≈ 3 150 Elo FIDE-like</option>
-            <option value="3200">Niveau ≈ 3 200 Elo FIDE-like</option>
-            <option value="3250">Niveau ≈ 3 250 Elo FIDE-like</option>
-            <option value="3300">Niveau ≈ 3 300 Elo FIDE-like</option>
-            <option value="3350">Niveau ≈ 3 350 Elo FIDE-like</option>
-            <option value="3400">Niveau ≈ 3 400 Elo FIDE-like</option>
-            <option value="3450">Niveau ≈ 3 450 Elo FIDE-like</option>
-            <option value="0">Pleine puissance — Stockfish 19</option>
-            <option value="manual">Manuel (auto-entraînement)</option>
-          </select>
-        <div class="opponent-estimate-details">
-          <small id="opponent-fide-estimate" class="opponent-fide-estimate" role="status" aria-live="polite"></small>
-          <small id="opponent-accuracy-estimate" class="opponent-fide-estimate" role="status" aria-live="polite"></small>
-          <small class="opponent-fide-note">Aucune précision future n’est prédite. Le repère sous le menu résume uniquement les parties terminées avec le même réglage et le même temps de réflexion; la plage observée ne garantit pas les résultats futurs. Les niveaux proposés de 2 400 à 3 450 progressent par pas de 50. Estimation FIDE-like indicative, pas un classement officiel. Le réglage Elo UCI de Stockfish est plafonné à 3 190; au-dessus, l’estimation ne correspond pas à un réglage UCI distinct. Pleine puissance : Stockfish 19, estimé ≈ 3 500 à 3 s. Berserk joue à sa force native et n’a pas de niveau Elo FIDE-like mesuré ici.</small>
+
+        <div id="move-grade-legend-panel" class="panel">
+          <h2>Légende des qualités de demi-coup</h2>
+          <details class="sc-details">
+            <summary>Comment lire les qualités de demi-coup</summary>
+            <p class="move-grade-context">Décompte cumulatif jusqu’à la position affichée. Les seuils indiquent la perte par rapport au meilleur coup Stockfish (cp = centipions), pas l’évaluation absolue de la position.</p>
+          </details>
+          <div id="move-grade-legend" class="move-grade-legend" aria-live="polite"></div>
         </div>
+
+        <details id="self-play-learning-guide" class="panel sc-details">
+          <summary>Leçon : apprendre en jouant les deux camps</summary>
+          <p>Avant chaque demi-coup, formule ton plan et le meilleur coup candidat. En changeant de camp, cherche la réponse la plus forte contre ton idée : menace, défense, échange ou ressource tactique.</p>
+          <ol>
+            <li><strong>Avant le coup :</strong> note l’objectif, deux candidats et la meilleure réponse adverse prévue.</li>
+            <li><strong>En changeant de camp :</strong> essaie d’abord de réfuter ton propre coup, puis choisis la réponse la plus exigeante.</li>
+            <li><strong>Après la partie :</strong> ouvre « Analyser » dans la liste des parties, compare les deux camps, puis utilise « Corriger » sur les moments critiques.</li>
+            <li><strong>Pour vérifier l’apprentissage :</strong> rejoue une position critique avec une autre idée et explique le plan des deux côtés sans regarder les candidats.</li>
+          </ol>
+          <p><strong>Comparer plusieurs temps de calcul :</strong> dans « Analyse », choisis Rapide (0,8 s), Normale (1,5 s) ou Profonde (3 s), puis lance « Supa contre Supa ». Recommence à chaque cadence pour observer l’effet du temps de recherche. Cela compare des réglages du même moteur; les parties seules ne réentraînent pas Stockfish et ne modifient pas ses poids. Elles restent exclues du profil personnel.</p>
+        </details>
       </div>
-    <div id="tablebase-panel" class="panel tablebase-panel">
-      <h2>Finales résolues par tablebase</h2>
-      <p>Syzygy couvre complètement les positions légales de 7 pièces ou moins, sans droit au roque ni prise en passant. Pour certaines finales à 8 pièces, l’API peut aussi fournir des données OP1 partielles; certaines positions à 9 pièces peuvent y accéder après un coup. Cette couverture ne garantit pas de résultat pour toutes ces positions. Les catégories tiennent compte des limites liées aux 50 coups et aux arrondis DTZ.</p>
-      <button id="tablebase-check" class="btn" type="button">Vérifier cette position</button>
-      <p class="tablebase-source-note">La FEN est envoyée à la tablebase Lichess; l’historique de répétition n’y figure pas. Les évaluations DTC d’OP1 sont partielles et ignorent la règle des 50 coups. <a href="https://lichess.org/%40/lichess/blog/7-piece-syzygy-tablebases-are-complete/W3WeMyQA" target="_blank" rel="noopener">À propos des tables Syzygy</a> · <a href="https://github.com/lichess-org/op1" target="_blank" rel="noopener">Couverture OP1</a>.</p>
-      <p id="tablebase-status" class="tablebase-status" role="status" aria-live="polite">La tablebase complète couvre les finales jusqu’à 7 pièces.</p>
-      <div id="tablebase-result" class="tablebase-result" hidden>
-        <strong id="tablebase-summary"></strong>
-        <ul id="tablebase-moves" class="tablebase-moves"></ul>
-      </div>
+
     </div>
-
-    <div id="move-grade-legend-panel" class="panel">
-      <h2>Légende des qualités de demi-coup</h2>
-      <p class="move-grade-context">Décompte cumulatif jusqu’à la position affichée. Les seuils indiquent la perte par rapport au meilleur coup Stockfish (cp = centipions), pas l’évaluation absolue de la position.</p>
-      <div id="move-grade-legend" class="move-grade-legend" aria-live="polite"></div>
-    </div>
-    </div>
-  </section>
-
-  <!-- Colonne droite : coach + historique + stats -->
-  <section class="side-zone">
-    <div id="move-grade-panel" class="panel">
-      <h2>Coups joués · qualité à cette position</h2>
-      <p class="move-grade-context">Décompte cumulatif jusqu’à la position affichée · chaque demi-coup est compté séparément. Les colonnes indiquent les comptes des Blancs et des Noirs; clique un compte pour rejoindre sa première occurrence.</p>
-      <div id="move-grade-summary" class="move-grade-summary" aria-live="polite"></div>
-    </div>
-
-    <div id="candidates-panel" class="panel">
-      <h2>Coups candidats</h2>
-      <div id="candidates-list" class="candidates-list"><em>En attente d'analyse…</em></div>
-    </div>
-
-    <div id="coach-panel" class="panel coach-panel hidden">
-      <h2 id="coach-title">Coach</h2>
-      <p id="coach-message" class="coach-message"></p>
-      <div id="coach-ranking" class="coach-ranking"></div>
-      <div class="coach-actions">
-        <button id="btn-force" class="btn danger">Jouer quand même</button>
-        <button id="btn-cancel" class="btn">Annuler</button>
-      </div>
-    </div>
-
-
-
-    <div id="anti-blunder-alert" class="panel anti-blunder-alert" role="alertdialog" aria-modal="false" aria-labelledby="anti-blunder-alert-title" aria-hidden="true" hidden>
-      <h2 id="anti-blunder-alert-title">Bouclier Anti-Gaffe</h2>
-      <p id="anti-blunder-alert-message" class="anti-blunder-alert-message"></p>
-      <p id="anti-blunder-alert-detail" class="anti-blunder-alert-detail"></p>
-      <div class="coach-actions">
-        <button id="anti-blunder-replay" class="btn" type="button">Revérifier et rejouer</button>
-        <button id="anti-blunder-play-anyway" class="btn danger" type="button">Jouer quand même</button>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h2>Historique</h2>
-      <div id="move-history" class="move-history"></div>
-    </div>
-
-    <div class="panel">
-      <h2>Stats de session</h2>
-      <table class="stats-table">
-        <tbody>
-          <tr><td>Précision moyenne</td><td id="stat-accuracy">—</td></tr>
-          <tr><td>Coups joués</td><td id="stat-moves">0</td></tr>
-          <tr><td>% top-1 Stockfish</td><td id="stat-top1">—</td></tr>
-          <tr><td>% top-3 Stockfish</td><td id="stat-top3">—</td></tr>
-          <tr><td>% top-5 Stockfish</td><td id="stat-top5">—</td></tr>
-          <tr><td>% top-10 Stockfish</td><td id="stat-top10">—</td></tr>
-          <tr><td>% top-25 Stockfish</td><td id="stat-top25">—</td></tr>
-          <tr><td>% top-50 Stockfish</td><td id="stat-top50">—</td></tr>
-          <tr><td>Demi-coups avec précision &gt; 60 %</td><td id="stat-accuracy-60">—</td></tr>
-          <tr><td>Demi-coups avec précision &gt; 75 %</td><td id="stat-accuracy-75">—</td></tr>
-          <tr><td>Demi-coups avec précision &gt; 90 %</td><td id="stat-accuracy-90">—</td></tr>
-          <tr><td>Interceptions (erreurs évitées)</td><td id="stat-intercepts">0</td></tr>
-          <tr><td>Coups forcés malgré le coach</td><td id="stat-forced">0</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h2 class="side-group-heading">Revoir et retrouver</h2>
-
-    <div id="review-panel" class="panel hidden">
-      <h2>Analyse de partie</h2>
-      <div id="review-progress" class="review-progress"></div>
-      <div id="review-report" class="review-report"></div>
-      <div class="coach-actions">
-        <button id="btn-replay-game" class="btn hidden">Rejouer cette partie</button>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h2>Parties</h2>
-      <div id="games-list" class="games-list"><em>Aucune partie enregistrée.</em></div>
-      <button id="btn-export-all" class="btn" style="margin-top:6px">Tout exporter (.pgn)</button>
-      <h3 style="margin:14px 0 4px">PGN analysés</h3>
-      <div id="review-history-status" class="review-history-status" aria-live="polite"></div>
-      <div id="review-history-list" class="review-history-list"><em>Aucun PGN analysé.</em></div>
-    </div>
-  </section>
+  </aside>
 </main>
 
 <div id="pgn-modal" class="pgn-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pgn-modal-title">
@@ -551,7 +621,7 @@
     <h2 id="pgn-modal-title">Analyser un PGN avec Supa</h2>
     <p style="font-size:.85em;opacity:.85">Collez un PGN (le vôtre ou d'ailleurs) : chaque position est analysée par Stockfish, puis Supa génère un bilan pédagogique.</p>
     <label for="pgn-input">Colle la partie au format PGN</label>
-    <textarea id="pgn-input" rows="10" placeholder="[Event &quot;...&quot;]&#10;&#10;1. e4 e5 2. Nf3 ..."></textarea>
+    <textarea id="pgn-input" rows="10" placeholder="[Event &#34;...&#34;]&#10;&#10;1. e4 e5 2. Nf3 ..."></textarea>
     <div class="coach-actions">
       <button id="btn-run-review" class="btn">Analyser</button>
       <button id="btn-close-pgn" class="btn">Fermer</button>
@@ -565,8 +635,8 @@
   <a href="learn-moves.html" class="hub-link">🎓 Apprendre à compter & calculer les coups</a>
   <a href="https://jira44.github.io/supachess-web/" target="_blank" rel="noopener" class="hub-link">♞ Hub SupaChess</a>
   <div class="site-counters" aria-live="polite" aria-label="Statistiques du site">
-  <span id="registered-members-count" class="registered-members-count">Comptes inscrits : chargement…</span>
-  <span id="unique-visitors-count" class="unique-visitors-count">Visiteurs uniques estimés : chargement…</span>
+  <span id="registered-members-count" class="registered-members-count">Comptes inscrits : —</span>
+  <span id="unique-visitors-count" class="unique-visitors-count">Visiteurs uniques estimés : —</span>
 </div>
   <span class="site-version" aria-label="Version de SupaChess">Version SupaChess : 1.13.14922</span>
   <nav class="site-footer-nav" aria-label="Autres pages SupaChess">
@@ -581,7 +651,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
 <script src="js/site-stats.js?v=unique-visitors-20261029"></script>
-<script src="js/profile.js?v=exclude-self-play-20261115-v1&acpl-per-game-20261105-v1&activity=profile-activity-last365-20261105-v1&accuracy-point-labels=20261106-v1&acpl-point-labels=20261106-v1&acpl-mate-filter=20261108-v1&diagnostic-unaided-count=20261110-v1&leaderboard-stat-types=20261120-v1"></script>
+<script src="js/profile.js?v=exclude-self-play-20261115-v1&acpl-per-game-20261105-v1&activity=profile-activity-last365-20261105-v1&accuracy-point-labels=20261106-v1&acpl-point-labels-20261106-v1&acpl-mate-filter-20261108-v1&diagnostic-unaided-count-20261110-v1&leaderboard-stat-types-20261120-v1"></script>
 <script src="js/sounds.js?v=profile-sounds-20261104"></script>
 <script src="vendor/chess.js"></script>
 <script src="js/engine.js?v=berserk14-integration-20261116-v1"></script>
@@ -589,22 +659,25 @@
 <script src="js/supa.js?v=supa-brilliant-feed-20261103-v1"></script>
 <script src="js/board.js?v=checkmate-king-fall-20261105-v1"></script>
 <script src="js/appearance.js?v=appearance-options-20261102-v1&psychedelic-liquid-20261109-v1&psychedelic-default-on-20261109-v1&psychedelic-controls-20261109-v6"></script>
-<script src="js/analysis-settings.js?v=diagnostic-arrows-effective-state-20261105-v2&new-game-aids=20261107-v1"></script>
+<script src="js/analysis-settings.js?v=diagnostic-arrows-effective-state-20261105-v2&new-game-aids-20261107-v1"></script>
 <script src="js/vip-config.js?v=vip-20261127-v1"></script>
 <script src="js/vip-manager.js?v=vip-20261127-v1"></script>
+<script src="js/supacore-sdk.js?v=supacore-20261129-v1"></script>
+<script src="js/vip-checkout.js?v=supacore-20261129-v1"></script>
+<script src="js/ui-shell.js?v=pro-layout-20261129-v1"></script>
 <script src="js/move-feedback.js?v=supa-brilliant-indicator-20261103-v1"></script>
-<script src="js/app.js?v=berserk14-integration-20261116-v1&evalbar-side-score-20261116-v1&supa-vs-supa-live-grades-20261117-v2&new-game-clears-review-20261116-v1&self-play-modes-20261115-v1&stop-engine-20261105-v1&clock=explicit-start-20261105-v1&review-clocks=20261105-v1&accuracy-player-colors=20261105-v2&checkmate=king-fall-20261105-v1&precision-gap=20261106-v1&precision-gap-every-game=20261106-v1&diagnostic-only-play-mode=20261106-v2&profile-name=20261106-v1&game-number=20261106-v1&diagnostic-no-aid-label=20261108-v1&precision-gap-percent=20261106-v1&pause-controls=20261107-v1&diagnostic-toggle=20261107-v1&diagnostic-no-aid-mode=20261108-v1&acpl-mate-guard=20261108-v1&best-move-replay=20261108-v3&review-display-move-history=20261108-v1&unassisted-aids-review-unlocked=20261120-v2"></script>
+<script src="js/app.js?v=berserk14-integration-20261116-v1&evalbar-side-score-20261116-v1&supa-vs-supa-live-grades-20261117-v2&new-game-clears-review-20261116-v1&self-play-modes-20261115-v1&stop-engine-20261105-v1&clock=explicit-start-20261105-v1&review-clocks-20261105-v1&accuracy-player-colors-20261105-v2&checkmate=king-fall-20261105-v1&precision-gap=20261106-v1&precision-gap-every-game-20261106-v1&diagnostic-only-play-mode-20261106-v2&profile-name-20261106-v1&game-number-20261106-v1&diagnostic-no-aid-label-20261108-v1&precision-gap-percent-20261106-v1&pause-controls-20261107-v1&diagnostic-toggle-20261107-v1&diagnostic-no-aid-mode-20261108-v1&acpl-mate-guard-20261108-v1&best-move-replay-20261108-v3&review-display-move-history-20261108-v1&unassisted-aids-review-unlocked-20261120-v2"></script>
 <script src="js/diagnostic-undo-lock.js?v=correction-unlock-20261105-v1"></script>
 <script src="js/anti-blunder-shield.js?v=routine-20261127-v1"></script>
 <script src="js/curriculum.js?v=routine-20261127-v1"></script>
 <script src="js/daily-routine.js?v=routine-20261127-v1"></script>
-<script src="js/games.js?v=berserk14-metadata-20261116-v1&self-play-metadata-20261115-v1&timed-games-20261104-v1&precision-gap-every-game-20261106-v1&acpl-gap=20261106-v1&profile-name=20261106-v1&game-number=20261106-v1&precision-gap-percent=20261106-v1"></script>
+<script src="js/games.js?v=berserk14-metadata-20261116-v1&self-play-metadata-20261115-v1&timed-games-20261104-v1&precision-gap-every-game-20261106-v1&acpl-gap-20261106-v1&profile-name-20261106-v1&game-number-20261106-v1&precision-gap-percent-20261106-v1"></script>
 <script src="js/tablebase.js?v=op1-partial-tablebase-20261027"></script>
 <script src="js/blindspots.js?v=pressure-defender-causes-20261030"></script>
   <script src="js/learning-loop.js"></script>
   <script src="js/centipawn-explanations.js?v=chess-cause-library-20261030"></script>
   <script src="js/keyboard-shortcut-settings.js?v=auto-keyboard-layout-detection-20261101"></script>
-  <script src="js/review.js?v=review-exit-reset-20261105-v1&clocks=20261105-v1&precision-gap=20261106-v1&acpl-gap=20261106-v1&precision-gap-percent=20261106-v1&best-move-review-20261108-v3&review-player-labels-20261108-v2&opponent-best-reply-refutation-20261109-v2&replay-start-20261116-v1&new-game-clears-review-20261116-v1&replay-next-end-20261116-v1&diagnostic-review-aids-20261120-v1"></script>
+  <script src="js/review.js?v=review-exit-reset-20261105-v1&clocks=20261105-v1&precision-gap-20261106-v1&acpl-gap-20261106-v1&precision-gap-percent-20261106-v1&best-move-review-20261108-v3&review-player-labels-20261108-v2&opponent-best-reply-refutation-20261109-v2&replay-start-20261116-v1&new-game-clears-review-20261116-v1&replay-next-end-20261116-v1&diagnostic-review-aids-20261120-v1"></script>
 
 <script src="js/move-grade-navigation.js?v=cumulative-move-counts-20261108-v2&selected-grade-chip-20261108-v1"></script>
 <script src="js/review-insights.js?v=learning-baseline-20261027-level-diagnostic-lock-20261027"></script>
