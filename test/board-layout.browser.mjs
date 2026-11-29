@@ -153,16 +153,13 @@ try {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
     await evalPage.setViewportSize(viewport);
     await evalPage.waitForTimeout(250);
-    await evalPage.evaluate(() => {
+    const evalMetrics = await evalPage.evaluate(() => {
       const bar = document.querySelector(".sc-eval-bar");
       const label = document.getElementById("evalbar-label");
-      if (bar) bar.hidden = false;
-      if (label) label.hidden = false;
-    });
-    await evalPage.waitForTimeout(100);
-    const evalMetrics = await evalPage.evaluate(() => {
+      if (bar) { bar.removeAttribute("hidden"); bar.style.display = "flex"; }
+      if (label) { label.removeAttribute("hidden"); label.style.display = "block"; }
       const boardBox = document.querySelector("#board").getBoundingClientRect();
-      const barBox = document.querySelector(".sc-eval-bar").getBoundingClientRect();
+      const barBox = bar.getBoundingClientRect();
       const fillBox = document.querySelector(".sc-eval-fill").getBoundingClientRect();
       return {
         viewport: window.innerWidth,
