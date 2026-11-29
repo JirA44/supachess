@@ -133,6 +133,55 @@ try {
   assert.ok(mobile.board.width >= mobile.viewport.width * 0.90,
     `l'échiquier mobile doit occuper au moins 90 % de la largeur (${mobile.board.width} px pour ${mobile.viewport.width} px)`);
   assert.ok(desktop.board.width >= 480, `l'échiquier desktop doit rester large (${desktop.board.width} px)`);
+
+  const evalContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const evalPage = await evalContext.newPage();
+  if (!targetUrl) {
+    await evalPage.route("**/*", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin === new URL(baseUrl).origin) return route.continue();
+      if (/\.(js|mjs)(\?|$)/i.test(url.href)) return route.fulfill({ status: 200, contentType: "application/javascript", body: "" });
+      return route.abort();
+    });
+    await evalPage.route("**/js/engine.js*", (route) => route.fulfill({
+      status: 200, contentType: "application/javascript", body: engineStub(),
+    }));
+  }
+  await evalPage.goto(baseUrl, { waitUntil: "domcontentloaded" });
+  await evalPage.waitForFunction(() => document.querySelectorAll("#board .sq").length === 64, { timeout: 20000 });
+
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
+    await evalPage.setViewportSize(viewport);
+    await evalPage.waitForTimeout(250);
+    await evalPage.evaluate(() => {
+      const bar = document.querySelector(".sc-eval-bar");
+      const label = document.getElementById("evalbar-label");
+      if (bar) bar.hidden = false;
+      if (label) label.hidden = false;
+    });
+    await evalPage.waitForTimeout(100);
+    const evalMetrics = await evalPage.evaluate(() => {
+      const boardBox = document.querySelector("#board").getBoundingClientRect();
+      const barBox = document.querySelector(".sc-eval-bar").getBoundingClientRect();
+      const fillBox = document.querySelector(".sc-eval-fill").getBoundingClientRect();
+      return {
+        viewport: window.innerWidth,
+        documentScrollWidth: document.documentElement.scrollWidth,
+        board: { width: Math.round(boardBox.width), height: Math.round(boardBox.height) },
+        bar: { width: Math.round(barBox.width), height: Math.round(barBox.height) },
+        fill: { width: Math.round(fillBox.width), height: Math.round(fillBox.height) },
+      };
+    });
+    report.evalBar = report.evalBar || [];
+    report.evalBar.push({ ...viewport, ...evalMetrics });
+    const ratio = Math.abs(evalMetrics.board.width - evalMetrics.board.height) / evalMetrics.board.width;
+    assert.ok(ratio <= 0.02, `l'échiquier doit rester carré avec la barre d'évaluation (${evalMetrics.board.width}×${evalMetrics.board.height})`);
+    assert.ok(evalMetrics.documentScrollWidth <= evalMetrics.viewport + 1,
+      `pas de débordement horizontal avec la barre d'évaluation à ${evalMetrics.viewport} px`);
+    assert.ok(evalMetrics.bar.width > 0 && evalMetrics.bar.height > 0, "la barre d'évaluation doit être visible");
+    assert.ok(evalMetrics.fill.width <= evalMetrics.bar.width + 1, "le remplissage ne doit pas dépasser la barre");
+  }
+  await evalContext.close();
 } finally {
   await browser.close();
   if (server) await new Promise((resolve) => server.close(resolve));
