@@ -71,15 +71,23 @@ body {
 /* Board */
 .board {
   position: relative;
-  display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr));
   aspect-ratio: 1 / 1; width: 100%; max-width: 640px;
+  min-width: 0; min-height: 0;
   border: 3px solid #3a4060; border-radius: 8px; overflow: hidden; user-select: none;
   box-shadow: 0 12px 40px rgba(0,0,0,.45);
 }
-.sq { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: none; }
+.sq {
+  position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: none;
+  width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; box-sizing: border-box;
+}
 .sq.light { background: var(--sq-light); }
 .sq.dark { background: var(--sq-dark); }
 .sq .piece {
+  position: absolute;
+  left: 9%; top: 9%;
+  width: 82%; height: 82%;
+  display: flex; align-items: center; justify-content: center;
   font-family: "DejaVu Sans", "Segoe UI Symbol", serif;
   font-variant-emoji: text; font-size: clamp(25px, 9vw, 58px);
   line-height: 1; z-index: 2; paint-order: stroke fill; pointer-events: none; -webkit-user-drag: none;
@@ -145,6 +153,15 @@ body {
 .candidate-move-tooltip { position: fixed; z-index: 1000; max-width: min(220px, calc(100vw - 16px)); padding: 8px 11px; border: 1px solid var(--accent); border-radius: 8px; background: #171a24; color: #fff; font-size: .95rem; font-weight: 800; line-height: 1.25; white-space: nowrap; box-shadow: 0 5px 18px rgba(0,0,0,.65); pointer-events: none; }
 .candidate-move-tooltip[hidden] { display: none; }
 .played-move-bubble { bottom: 2px; left: 2px; }
+.sq .preview-move-bubble {
+  position: absolute; top: 2px; left: 2px;
+  width: auto; min-width: 0; max-width: calc(100% - 4px);
+  display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: flex-start;
+  padding: 1px 3px; border-radius: 5px; border-color: rgba(255,255,255,.35);
+  background: rgba(14,17,25,.82); color: #eef2f8;
+  font-size: clamp(6px, 1.1vw, 10px); font-weight: 900; line-height: 1.05;
+  white-space: nowrap; overflow: hidden; pointer-events: none;
+}
 .board-bubble-grade { font-size: 1em; }
 .grade-ok .board-bubble-grade { font-size: 1.35em; line-height: .95; }
 .board-bubble-eval { font-size: .82em; font-weight: 750; opacity: .88; }
@@ -654,7 +671,7 @@ body:not(.user-is-vip) [data-vip-locked="true"] .analysis-toggle { background:#4
 :root[data-detailed-metrics="false"] #review-report .analysis-detail { display:none; }
 .board { position:relative; }
 .engine-arrow-overlay { position:absolute; inset:0; z-index:2; width:100%; height:100%; overflow:visible; pointer-events:none; }
-.sq .piece { position:relative; z-index:3; }
+
 .sq .coord { z-index:5; }
 .sq .cdot-stack,.sq .played-move-bubble,.sq .preview-move-bubble,.sq .bad-move-marker { z-index:6; }
 @media (max-width:560px) { .analysis-setting { gap:10px; } .analysis-setting p { font-size:.82rem; } }

@@ -194,8 +194,20 @@ test("sans rails, les repères restent limités aux cases de bordure", () => {
 
 test("la grille du plateau est un carré parfait de 8×8", () => {
   assert.match(STYLE, /\.board\s*\{[^}]*aspect-ratio:\s*1\s*\/\s*1/);
-  assert.match(STYLE, /\.board\s*\{[^}]*grid-template-columns:\s*repeat\(8,\s*1fr\)/);
-  assert.match(STYLE, /\.board\s*\{[^}]*grid-template-rows:\s*repeat\(8,\s*1fr\)/);
+  assert.match(STYLE, /\.board\s*\{[^}]*grid-template-columns:\s*repeat\(8,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(STYLE, /\.board\s*\{[^}]*grid-template-rows:\s*repeat\(8,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(STYLE, /\.board\s*\{[^}]*min-width:\s*0/);
+  assert.match(STYLE, /\.board\s*\{[^}]*min-height:\s*0/);
+  assert.match(STYLE, /\.sq\s*\{[^}]*width:\s*100%/);
+  assert.match(STYLE, /\.sq\s*\{[^}]*height:\s*100%/);
+  assert.match(STYLE, /\.sq\s*\{[^}]*min-width:\s*0/);
+  assert.match(STYLE, /\.sq\s*\{[^}]*min-height:\s*0/);
+  assert.match(STYLE, /\.sq\s*\{[^}]*overflow:\s*hidden/);
+  assert.match(STYLE, /\.sq\s*\{[^}]*box-sizing:\s*border-box/);
+  assert.match(STYLE, /\.sq \.piece\s*\{[^}]*position:\s*absolute/);
+  assert.match(STYLE, /\.sq \.piece\s*\{[^}]*width:\s*82%/);
+  assert.match(STYLE, /\.sq \.piece\s*\{[^}]*height:\s*82%/);
+  assert.match(STYLE, /\.sq \.preview-move-bubble\s*\{[^}]*position:\s*absolute/);
   assert.match(THEME, /\.sc-board-frame\s*\{[^}]*grid-template-columns:[^}]*var\(--sc-board-rail\)[^}]*minmax\(0,\s*1fr\)[^}]*auto/);
   assert.match(THEME, /\.sc-rank-rail\s*\{[^}]*grid-template-rows:\s*repeat\(8,\s*1fr\)/);
   assert.match(THEME, /\.sc-file-rail\s*\{[^}]*grid-template-columns:\s*repeat\(8,\s*1fr\)/);
