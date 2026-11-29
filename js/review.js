@@ -1386,6 +1386,7 @@ function reviewBeginReplay() {
       lastMove: boardUI.lastMove ? { ...boardUI.lastMove } : null },
     status: document.getElementById("status-line").textContent,
     evalHeight: document.getElementById("evalbar-white").style.height,
+    evalPct: document.getElementById("evalbar-white").style.getPropertyValue("--eval-pct"),
     evalLabel: document.getElementById("evalbar-label").textContent,
     feedbackClass: feedback.className,
     feedbackHtml: feedback.innerHTML,
@@ -1414,6 +1415,7 @@ function reviewRestoreAfterReplay() {
   Object.assign(boardUI, saved.boardUI);
   document.getElementById("status-line").textContent = saved.status;
   document.getElementById("evalbar-white").style.height = saved.evalHeight;
+  if (saved.evalPct) document.getElementById("evalbar-white").style.setProperty("--eval-pct", saved.evalPct);
   document.getElementById("evalbar-label").textContent = saved.evalLabel;
   const feedback = document.getElementById("move-feedback");
   feedback.className = saved.feedbackClass;

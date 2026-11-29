@@ -223,9 +223,54 @@ class BoardUI {
     if (this.el.classList && typeof this.el.classList.remove === "function") this.el.classList.remove("is-dragging");
   }
 
+  /* ── Repères de coordonnées ─────────────────────────────────────── */
+  _coordinateRails() {
+    if (!this.el || typeof this.el.closest !== "function") return null;
+    const frame = this.el.closest(".sc-board-frame");
+    if (!frame || typeof frame.querySelector !== "function") return null;
+    const rankRail = frame.querySelector(".sc-rank-rail");
+    const fileRail = frame.querySelector(".sc-file-rail");
+    if (!rankRail || !fileRail) return null;
+    return { rankRail: rankRail, fileRail: fileRail };
+  }
+
+  _ensureRailLabels(rail, className) {
+    const labels = [];
+    for (let index = 0; index < 8; index += 1) {
+      let label = rail.children ? rail.children[index] : null;
+      if (!label) {
+        label = document.createElement("span");
+        label.className = className;
+        if (typeof rail.appendChild === "function") rail.appendChild(label);
+      }
+      labels.push(label);
+    }
+    while (rail.children && rail.children.length > 8 && typeof rail.removeChild === "function") {
+      rail.removeChild(rail.children[rail.children.length - 1]);
+    }
+    return labels;
+  }
+
+  /* Les repères vivent dans les rails dédiés (style Chess.com) : 8 rangs + 8 colonnes,
+     jamais sur les cases. Sans rails, les libellés restent sur les cases de bordure. */
+  _syncCoordinates() {
+    const rails = this._coordinateRails();
+    if (!rails) return false;
+    const rankLabels = this._ensureRailLabels(rails.rankRail, "coord coord-rank");
+    const fileLabels = this._ensureRailLabels(rails.fileRail, "coord coord-file");
+    for (let index = 0; index < 8; index += 1) {
+      const rank = this.flipped ? index + 1 : 8 - index;
+      const file = String.fromCharCode(97 + (this.flipped ? 7 - index : index));
+      rankLabels[index].textContent = String(rank);
+      fileLabels[index].textContent = file;
+    }
+    return true;
+  }
+
   /* ── Structure persistante ───────────────────────────────────────── */
   _ensureCells() {
     if (this.cells.size === BOARD_SQUARES.length) return;
+    const useRails = Boolean(this._coordinateRails());
     for (const sq of BOARD_SQUARES) {
       const file = sq.charCodeAt(0) - 97;
       const rank = Number(sq[1]);
@@ -257,14 +302,20 @@ class BoardUI {
       const playedEval = document.createElement("span");
       playedEval.className = "board-bubble-eval";
       played.append(playedGrade, playedEval);
-      const coordRank = document.createElement("span");
-      coordRank.className = "coord rank";
-      coordRank.textContent = String(rank);
-      const coordFile = document.createElement("span");
-      coordFile.className = "coord file";
-      coordFile.textContent = String.fromCharCode(97 + file);
+      let coordRank = null;
+      let coordFile = null;
+      if (!useRails) {
+        coordRank = document.createElement("span");
+        coordRank.className = "coord rank";
+        coordRank.textContent = String(rank);
+        coordFile = document.createElement("span");
+        coordFile.className = "coord file";
+        coordFile.textContent = String.fromCharCode(97 + file);
+      }
 
-      cell.append(piece, legalHint, badMarker, stack, preview, played, coordRank, coordFile);
+      const children = [piece, legalHint, badMarker, stack, preview, played];
+      if (coordRank) children.push(coordRank, coordFile);
+      cell.append(...children);
       cell.addEventListener("click", (event) => {
         if (this.suppressPointerClick) {
           this.suppressPointerClick = false;
@@ -282,7 +333,7 @@ class BoardUI {
       this.cells.set(sq, {
         cell, piece, legalHint, badMarker, stack, preview, previewGrade, previewEval,
         played, playedGrade, playedEval, coordRank, coordFile,
-        light, rankHost: null, fileHost: null,
+        light, rankHost: coordRank ? cell : null, fileHost: coordFile ? cell : null,
       });
     }
     this._syncLayout();
@@ -290,12 +341,14 @@ class BoardUI {
 
   /* Position visuelle (retournement) + coordonnées : mise à jour sans recréer les cases. */
   _syncLayout() {
+    const rails = this._coordinateRails();
     for (const [sq, state] of this.cells) {
       const file = sq.charCodeAt(0) - 97;
       const rank = Number(sq[1]);
       const visualRow = this.flipped ? rank - 1 : 8 - rank;
       const visualCol = this.flipped ? 7 - file : file;
       if (state.cell.style) state.cell.style.order = String(visualRow * 8 + visualCol);
+      if (rails) continue;
       const showRank = visualCol === 7;
       const showFile = visualRow === 7;
       if (showRank) {
@@ -319,6 +372,7 @@ class BoardUI {
         state.fileHost = null;
       }
     }
+    if (rails) this._syncCoordinates();
   }
 
   render(chess) {

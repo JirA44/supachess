@@ -72,7 +72,7 @@ body {
 .board {
   position: relative;
   display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
-  aspect-ratio: 1; width: 100%; max-width: 640px;
+  aspect-ratio: 1 / 1; width: 100%; max-width: 640px;
   border: 3px solid #3a4060; border-radius: 8px; overflow: hidden; user-select: none;
   box-shadow: 0 12px 40px rgba(0,0,0,.45);
 }

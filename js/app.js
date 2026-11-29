@@ -2260,7 +2260,9 @@ function updateEvalBar(bestLine) {
   }
   state.evalWhiteCp = cp;
   const pct = 100 / (1 + Math.exp(-cp / 250)); // sigmoïde, vue du camp blanc
-  $("evalbar-white").style.height = pct.toFixed(1) + "%";
+  const evalFill = $("evalbar-white");
+  evalFill.style.height = pct.toFixed(1) + "%";
+  evalFill.style.setProperty("--eval-pct", pct.toFixed(1) + "%");
   const side = cp > 0 ? "Blancs" : cp < 0 ? "Noirs" : "Égalité";
   const label = $("evalbar-label");
   label.textContent = hasMate

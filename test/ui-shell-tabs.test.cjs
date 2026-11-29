@@ -34,7 +34,8 @@ test("le thème pro fixe les variables ardoise et émeraude", () => {
 
 test("le thème pro impose la disposition échiquier + barre d'évaluation + sidebar", () => {
   assert.match(THEME, /\.sc-workspace\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+410px/);
-  assert.match(THEME, /\.sc-board-wrapper\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+22px/);
+  assert.match(THEME, /\.sc-board-wrapper\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*;/);
+  assert.match(THEME, /\.sc-board-frame\s*\{[^}]*grid-template-columns:[^}]*var\(--sc-board-rail\)[^}]*minmax\(0,\s*1fr\)[^}]*auto/);
   assert.match(THEME, /\.sc-topbar\s*\{[^}]*height:\s*52px/);
   assert.match(THEME, /@media\s*\(max-width:\s*960px\)/);
   assert.match(THEME, /body\.supachess-pro-layout\s*\{[^}]*height:\s*100vh[^}]*overflow:\s*hidden/);
