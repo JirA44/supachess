@@ -17,7 +17,7 @@
   <meta name="twitter:title" content="SupaChess Académie — Leçons d'échecs guidées par Stockfish">
   <meta name="twitter:description" content="Des leçons d'échecs guidées pas à pas : principe à retenir, coup à trouver, réplique adverse expliquée et comparaison Stockfish. Progression enregistrée dans ton navigateur.">
   <link rel="stylesheet" href="css/style.css?v=piece-pointer-drag-20261105-v2&piece-outline-20261107-v1">
-  <link rel="stylesheet" href="css/book-lessons.css?v=branch-pruning-20261121-v1">
+  <link rel="stylesheet" href="css/book-lessons.css?v=board-no-overlap-20261130-v1">
   <link rel="stylesheet" href="css/lesson-concepts.css?v=concept-curriculum-80-20261105-v1">
   <link rel="stylesheet" href="css/method-paths.css?v=methods-player-lessons-20261028">
 <style>.lesson-settings-shortcuts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.lesson-settings-shortcuts .btn{font-size:.9rem}@media(max-width:600px){.lesson-topbar{flex-wrap:wrap}.lesson-settings-shortcuts{order:3;width:100%;justify-content:center}}</style>
@@ -403,6 +403,7 @@
             <span class="lesson-eval-label" id="lesson-eval-label" aria-live="polite">À analyser</span>
           </div>
         </div>
+        <p class="lesson-board-hint" id="lesson-board-hint" hidden>Réponds d’abord à la question</p>
         <div class="lesson-board-actions">
           <button class="btn" id="lesson-eval-toggle" type="button" aria-pressed="false">Barre d’évaluation : Off</button>
           <button class="btn" id="lesson-anticipate" type="button" aria-pressed="false">Prévoir la réponse adverse</button><button class="btn" id="lesson-flip" type="button" aria-pressed="false">Retourner l’échiquier</button>

@@ -4905,6 +4905,8 @@ const SELF_EVALUATION_PROGRAM = "Auto-évaluation · méthode Hikaru";
   }
 
   function lockLessonBoard(locked) {
+    const hint = $("lesson-board-hint");
+    if (hint) hint.hidden = !locked;
     if (!boardUI || typeof boardUI.setLocked !== "function") return;
     boardUI.setLocked(locked);
     const stage = $("lesson-board-stage") || $("lesson-board");
@@ -6169,6 +6171,9 @@ const SELF_EVALUATION_PROGRAM = "Auto-évaluation · méthode Hikaru";
   const requestedNext = searchParams.get("next") === "1";
   const firstIncomplete = LESSONS.findIndex((lesson) => !(progress[lesson.id] && progress[lesson.id].completed));
   loadLesson(requestedLessonIndex >= 0 ? requestedLessonIndex : (requestedNext && firstIncomplete >= 0 ? firstIncomplete : 0));
+  if (requestedLessonIndex >= 0) {
+    document.querySelector(".lesson-workspace")?.scrollIntoView({ behavior: "auto", block: "start" });
+  }
   renderPersonalizedPgnPath();
 })(typeof window !== "undefined" ? window : globalThis);
 

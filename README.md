@@ -40,6 +40,25 @@ The theme is a slate and emerald palette loaded after `css/style.css` in
 settings tab. The full French documentation is in
 [`docs/UI_PRO_LAYOUT.md`](docs/UI_PRO_LAYOUT.md).
 
+## Lesson workshop layout (book-lessons.html)
+
+The lesson workshop (`book-lessons.html`) was fixed on 30/11/2026 after measuring the live page in
+1440 × 900, 1280 × 720 and 375 × 812:
+
+- The "Réponds d'abord à la question" reminder is no longer painted by an absolutely positioned
+  `::after` pseudo-element on top of the board (7 070 px² of overlap measured at 1440 × 900). It is
+  now a real `.lesson-board-hint` element in the flow, shown only while the board is locked.
+- The left column is a vertical flex flow and the board is bounded by the window height, so the
+  action bar (Indice, Recommencer…) is never cut off — 37.38 px were clipped at 1280 × 720.
+- The quiz question is pinned to the top of the window, so scrolling the long lesson card can no
+  longer cut it off.
+- Opening a lesson directly (`book-lessons.html?lesson=<id>`, as the daily routine does) now brings
+  the workshop into view instead of leaving the reader at the top of a 40 000 px catalogue.
+
+```bash
+npm run test:board-no-overlap   # Playwright measurement of the workshop in six viewport sizes
+```
+
 ## Daily routine and anti-blunder shield
 
 Two training tools live on the play page (`index.html`), both computed and stored locally:
@@ -50,7 +69,7 @@ Two training tools live on the play page (`index.html`), both computed and store
 The clock settings also gained a Fischer increment (none, +5 s, +10 s) added after each move played.
 
 ```bash
-npm test                        # 180 automated checks (node:test)
+npm test                        # 201 automated checks (node:test)
 npm run test:routine-browser    # Playwright check of the routine panel and the shield in a real game
 ```
 
