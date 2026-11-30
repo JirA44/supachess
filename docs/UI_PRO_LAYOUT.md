@@ -105,7 +105,7 @@ annonce une « préparation lente (l'échiquier reste jouable) ».
 3. en l'absence de service SupaCore joignable ou de lien, l'interface affiche
    « Paiement bientôt disponible » — jamais de message d'erreur, jamais de paiement inventé.
 
-Le libellé du bouton est synchronisé avec le prix de la configuration (actuellement 249 € / 5 ans).
+Le libellé du bouton est synchronisé avec le prix de la configuration (actuellement 149 € / 5 ans).
 
 ## 8. Tests
 

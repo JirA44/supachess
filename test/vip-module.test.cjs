@@ -19,8 +19,8 @@ test("la configuration VIP propose deux formules sans acces a vie", () => {
   assert.ok(config, "SupaVipConfig doit être exposé");
   assert.equal(config.offers.length, 2);
   assert.deepEqual(Array.from(config.offers, (offer) => offer.id), ["monthly", "five_years"]);
-  assert.equal(config.offers[0].price, "14,90 € / mois");
-  assert.equal(config.offers[1].price, "249 € / 5 ans");
+  assert.equal(config.offers[0].price, "4,99 € / mois");
+  assert.equal(config.offers[1].price, "149 € / 5 ans");
   assert.deepEqual(Array.from(config.offers, (offer) => offer.plan), ["vip_monthly", "vip_5years"]);
   assert.doesNotMatch(CONFIG_SOURCE, /à vie|a vie/i, "aucune formule a vie ne doit etre proposee");
   ["monthly", "five_years"].forEach((id) => {
@@ -54,7 +54,7 @@ test("les mentions légales signalent les parties à compléter", () => {
   assert.match(legal, /\[A COMPLETER/);
   assert.match(legal, /Conditions générales de vente/);
   assert.match(legal, /RGPD/);
-  assert.match(legal, /14,90 € \/ mois/);
-  assert.match(legal, /249 € \/ 5 ans/);
+  assert.match(legal, /4,99 € \/ mois/);
+  assert.match(legal, /149 € \/ 5 ans/);
   assert.doesNotMatch(legal, /à vie|a vie/i, "aucune formule a vie ne doit figurer dans les mentions legales");
 });
