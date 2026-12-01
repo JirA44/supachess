@@ -13,23 +13,38 @@ function readPage(name) {
   return fs.readFileSync(path.join(ROOT, name), "utf8");
 }
 
-test("la configuration VIP propose deux formules sans acces a vie", () => {
+test("la configuration VIP propose trois formules sans acces a vie", () => {
   const sandbox = { window: {} };
   vm.runInNewContext(CONFIG_SOURCE, sandbox);
   const config = sandbox.window.SupaVipConfig;
   assert.ok(config, "SupaVipConfig doit être exposé");
-  assert.equal(config.offers.length, 2);
-  assert.deepEqual(Array.from(config.offers, (offer) => offer.id), ["monthly", "five_years"]);
+  assert.equal(config.offers.length, 3);
+  assert.deepEqual(Array.from(config.offers, (offer) => offer.id), ["monthly", "one_year", "two_years"]);
   assert.equal(config.offers[0].price, "4,99 € / mois");
-  assert.equal(config.offers[1].price, "149 € / 5 ans");
-  assert.deepEqual(Array.from(config.offers, (offer) => offer.plan), ["vip_monthly", "vip_5years"]);
+  assert.equal(config.offers[1].price, "39,90 € / an");
+  assert.equal(config.offers[2].price, "59 € / 2 ans");
+  assert.deepEqual(Array.from(config.offers, (offer) => offer.plan), ["vip_monthly", "vip_1year", "vip_2years"]);
   assert.doesNotMatch(CONFIG_SOURCE, /à vie|a vie/i, "aucune formule a vie ne doit etre proposee");
-  ["monthly", "five_years"].forEach((id) => {
+  assert.doesNotMatch(
+    Array.from(config.offers, (offer) => offer.price + " " + offer.label).join(" "),
+    /5 ans|5 Ans|149/,
+    "le pass a cinq ans est retire de la grille",
+  );
+  ["monthly", "one_year", "two_years"].forEach((id) => {
     const url = config.checkout[id];
     assert.equal(url, "", "le lien de paiement " + id + " doit rester vide : un Payment Link ne transporte pas l'uid, l VIP ne serait jamais attribue");
   });
   const plans = Array.from(config.offers, (offer) => offer.plan);
-  assert.equal(new Set(plans).size, 2, "les deux offres doivent pointer vers deux plans distincts");
+  assert.equal(new Set(plans).size, 3, "les trois offres doivent pointer vers trois plans distincts");
+});
+
+test("l identite physique est modulaire : la tenue se change sans toucher au visage", () => {
+  const sandbox = { window: {} };
+  vm.runInNewContext(CONFIG_SOURCE, sandbox);
+  const config = sandbox.window.SupaVipConfig;
+  config.offers.forEach((offer) => {
+    assert.ok(offer.plan.startsWith("vip_"), "chaque offre doit pointer vers un plan de la grille");
+  });
 });
 
 test("la configuration VIP documente les liens Stripe canoniques et leurs montants", () => {
@@ -40,11 +55,15 @@ test("la configuration VIP documente les liens Stripe canoniques et leurs montan
   assert.equal(liens.vip_monthly.url, "https://buy.stripe.com/3cIeVf2AUgpddYJeeS6sw00");
   assert.equal(liens.vip_monthly.amountEur, 4.99);
   assert.equal(liens.vip_monthly.recurring, true);
-  assert.equal(liens.vip_5years.url, "https://buy.stripe.com/14A7sN2AU4GvbQB7Qu6sw03");
-  assert.equal(liens.vip_5years.amountEur, 149);
-  assert.equal(liens.vip_5years.recurring, false);
+  assert.equal(liens.vip_1year.url, "https://buy.stripe.com/9B6fZjfnGgpdf2N4Ei6sw04");
+  assert.equal(liens.vip_1year.amountEur, 39.9);
+  assert.equal(liens.vip_1year.recurring, false);
+  assert.equal(liens.vip_2years.url, "https://buy.stripe.com/28EcN78Zigpd5sd5Im6sw05");
+  assert.equal(liens.vip_2years.amountEur, 59);
+  assert.equal(liens.vip_2years.recurring, false);
   assert.equal(config.retiredCheckout.yearly, "https://buy.stripe.com/7sYeVfcbugpdf2N0o26sw01");
   assert.equal(config.retiredCheckout.lifetime, "https://buy.stripe.com/8x28wRdfyb4T4o9fiW6sw02");
+  assert.equal(config.retiredCheckout.five_years, "https://buy.stripe.com/14A7sN2AU4GvbQB7Qu6sw03");
   assert.ok(!("monthly" in config.retiredCheckout), "le lien mensuel n'est plus une formule retiree");
 });
 
@@ -56,8 +75,8 @@ test("le gestionnaire VIP passe par SupaCore avec l'uid quand aucun lien statiqu
   const sandbox = { window: {} };
   vm.runInNewContext(CONFIG_SOURCE, sandbox);
   const config = sandbox.window.SupaVipConfig;
-  const offre = config.offers.find((item) => item.id === "five_years");
-  assert.equal(offre.plan, "vip_5years", "le plan du passage 5 ans doit etre resolu pour l'API");
+  const offre = config.offers.find((item) => item.id === "two_years");
+  assert.equal(offre.plan, "vip_2years", "le plan du passage 2 ans doit etre resolu pour l'API");
 });
 
 test("l'endpoint SupaCore public est configure en HTTPS avant le SDK", () => {
@@ -116,6 +135,7 @@ test("les mentions légales signalent les parties à compléter", () => {
   assert.match(legal, /Conditions générales de vente/);
   assert.match(legal, /RGPD/);
   assert.match(legal, /4,99 € \/ mois/);
-  assert.match(legal, /149 € \/ 5 ans/);
+  assert.match(legal, /39,90 € \/ an/);
+  assert.match(legal, /59 € \/ 2 ans/);
   assert.doesNotMatch(legal, /à vie|a vie/i, "aucune formule a vie ne doit figurer dans les mentions legales");
 });

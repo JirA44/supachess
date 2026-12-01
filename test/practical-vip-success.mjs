@@ -40,14 +40,14 @@ const corps = JSON.stringify({
   data: {
     object: {
       id: "cs_harness_success",
-      amount_total: 14900,
+      amount_total: 5900,
       currency: "eur",
       payment_status: "paid",
       metadata: {
         uid: UID_TEST,
         projectId: "supachess",
         tier: "ALL_ACCESS_VIP",
-        planId: "vip_5years",
+        planId: "vip_2years",
       },
     },
   },

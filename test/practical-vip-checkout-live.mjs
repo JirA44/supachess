@@ -3,7 +3,7 @@
  * Verifie, depuis la vraie origine GitHub Pages :
  *   1. l'endpoint public SupaCore est configure en HTTPS
  *   2. l'API repond depuis le navigateur (CORS)
- *   3. la modale VIP propose les deux offres de la grille
+ *   3. la modale VIP propose les trois offres de la grille
  *   4. le bouton de paiement aboutit a une session Stripe reelle
  *
  * Le paiement n'est jamais valide : le test s'arrete sur la page Stripe.
@@ -16,7 +16,7 @@ import { chromium } from "playwright";
 const argument = process.argv.find((item) => item.startsWith("--url="));
 const URL_SITE = argument ? argument.slice("--url=".length) : "https://jira44.github.io/supachess/";
 const argumentOffre = process.argv.find((item) => item.startsWith("--offer="));
-const OFFRE = argumentOffre ? argumentOffre.slice("--offer=".length) : "five_years";
+const OFFRE = argumentOffre ? argumentOffre.slice("--offer=".length) : "two_years";
 
 function ligne(nom, valeur) {
   console.log(`${nom}: ${valeur}`);

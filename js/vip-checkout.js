@@ -1,22 +1,22 @@
 (function () {
   "use strict";
 
-  const PLAN = "vip_5years";
+  const PLAN = "vip_2years";
   const config = window.SupaVipConfig || { checkout: {}, offers: [] };
-  const button = document.getElementById("btn-vip-5years");
+  const button = document.getElementById("btn-vip-best");
   const status = document.getElementById("vip-checkout-status");
 
   function currentOffer() {
     const offers = Array.prototype.slice.call(config.offers || []);
     for (let index = 0; index < offers.length; index += 1) {
-      if (offers[index].plan === PLAN || offers[index].id === "five_years") return offers[index];
+      if (offers[index].plan === PLAN || offers[index].id === "two_years") return offers[index];
     }
     return null;
   }
 
   function checkoutLink() {
     const checkout = config.checkout || {};
-    return checkout[PLAN] || checkout.five_years || checkout.vip_5years || "";
+    return checkout[PLAN] || checkout.two_years || checkout.vip_2years || "";
   }
 
   function setStatus(text) {
@@ -27,17 +27,17 @@
     const offer = currentOffer();
     const price = offer && offer.price ? String(offer.price) : "";
     if (!price) return "";
-    return price.replace(/\s*\/\s*5\s*ans\s*$/i, "").replace(/\s*\/\s*mois\s*$/i, "").trim();
+    return price.replace(/\s*\/\s*(2\s*ans|an|mois)\s*$/i, "").trim();
   }
 
   function syncLabel() {
     if (!button) return;
     const amount = shortPrice();
-    const label = amount ? "🏆 Pass VIP 5 Ans (" + amount + ")" : "🏆 Pass VIP 5 Ans";
+    const label = amount ? "🏆 Pass VIP 2 Ans (" + amount + ")" : "🏆 Pass VIP 2 Ans";
     if (button.textContent !== label) button.textContent = label;
     button.setAttribute("title", amount
-      ? "Pass VIP 5 ans (" + amount + "), renouvelable : accès complet à SupaChess."
-      : "Pass VIP 5 ans, renouvelable : accès complet à SupaChess.");
+      ? "Pass VIP 2 ans (" + amount + ") : accès complet à SupaChess et aux autres projets SupaCore."
+      : "Pass VIP 2 ans : accès complet à SupaChess et aux autres projets SupaCore.");
   }
 
   function ensureUid() {

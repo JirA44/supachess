@@ -206,6 +206,14 @@
       </section>
       <div class="sc-utility-bar board-controls">
         <button id="btn-undo" class="btn" type="button" title="Annuler ton dernier demi-coup">↩ Annuler</button>
+        <div id="nav-ply-bar" class="nav-ply-bar" role="toolbar" aria-label="Navigation par demi-coup">
+          <button id="btn-nav-start" class="btn" type="button" aria-label="Début de la partie" title="Début de partie (Flèche Haut / Début)">⏮</button>
+          <button id="btn-nav-prev" class="btn" type="button" aria-label="Demi-coup précédent" title="Demi-coup précédent (Flèche Gauche ←)">◀</button>
+          <button id="btn-nav-next" class="btn" type="button" aria-label="Demi-coup suivant" title="Demi-coup suivant (Flèche Droite →)">▶</button>
+          <button id="btn-nav-end" class="btn" type="button" aria-label="Position finale" title="Position finale (Flèche Bas / Fin)">⏭</button>
+          <span class="nav-ply-position" data-nav-ply>—</span>
+          <span class="nav-ply-help" data-nav-help></span>
+        </div>
         <button id="btn-flip-board" class="btn" type="button" aria-pressed="false" title="Retourner l’échiquier">↕ Retourner</button>
         <button id="btn-best-move" class="btn" type="button" title="Jouer le meilleur demi-coup Stockfish ; en relecture, il remplace le coup affiché dans une variante temporaire." disabled>💡 Indice</button>
         <button id="btn-abandon-game" class="btn danger" type="button" title="Abandonner la partie en cours" disabled>Abandonner</button>
@@ -275,7 +283,7 @@
         <div class="sc-action-stack">
           <button id="btn-new" class="btn sc-btn-primary" type="button" title="Démarrer une nouvelle partie contre le moteur">▶ Jouer maintenant</button>
           <button id="btn-daily-routine" class="btn sc-btn-gold" type="button" aria-expanded="false" aria-controls="daily-routine-panel" title="Parcours guidé de 45 minutes : une leçon ciblée, un lot de puzzles tactiques, puis une partie lente analysée.">🎯 Routine du Jour (45 min)</button>
-          <button id="btn-vip-5years" class="btn sc-btn-vip" type="button" title="Pass VIP 5 ans (149 €), renouvelable : accès complet à SupaChess.">🏆 Pass VIP 5 Ans (149 €)</button>
+          <button id="btn-vip-best" class="btn sc-btn-vip" type="button" title="Pass VIP 2 ans (59 €) : accès complet à SupaChess et aux autres projets SupaCore.">🏆 Pass VIP 2 Ans (59 €)</button>
           <p id="vip-checkout-status" class="sc-status-note" role="status" aria-live="polite"></p>
         </div>
 
@@ -666,11 +674,11 @@
 <script src="js/board.js?v=checkmate-king-fall-20261105-v1&chesscom-coords-20261129-v1"></script>
 <script src="js/appearance.js?v=appearance-options-20261102-v1&psychedelic-liquid-20261109-v1&psychedelic-default-on-20261109-v1&psychedelic-controls-20261109-v6"></script>
 <script src="js/analysis-settings.js?v=diagnostic-arrows-effective-state-20261105-v2&new-game-aids-20261107-v1"></script>
-<script src="js/vip-config.js?v=vip-20261127-v1"></script>
-<script src="js/vip-manager.js?v=vip-20261127-v1"></script>
+<script src="js/vip-config.js?v=vip-20261201-v1"></script>
+<script src="js/vip-manager.js?v=vip-20261201-v1"></script>
 <script src="js/supacore-endpoint.js?v=endpoint-20261201-v1"></script>
 <script src="js/supacore-sdk.js?v=supacore-20261129-v1"></script>
-<script src="js/vip-checkout.js?v=supacore-20261129-v1"></script>
+<script src="js/vip-checkout.js?v=supacore-20261201-v1"></script>
 <script src="js/ui-shell.js?v=pro-layout-20261129-v1"></script>
 <script src="js/move-feedback.js?v=supa-brilliant-indicator-20261103-v1"></script>
 <script src="js/app.js?v=berserk14-integration-20261116-v1&evalbar-side-score-20261116-v1&supa-vs-supa-live-grades-20261117-v2&new-game-clears-review-20261116-v1&self-play-modes-20261115-v1&stop-engine-20261105-v1&clock=explicit-start-20261105-v1&review-clocks-20261105-v1&accuracy-player-colors-20261105-v2&checkmate=king-fall-20261105-v1&precision-gap=20261106-v1&precision-gap-every-game-20261106-v1&diagnostic-only-play-mode-20261106-v2&profile-name-20261106-v1&game-number-20261106-v1&diagnostic-no-aid-label-20261108-v1&precision-gap-percent-20261106-v1&pause-controls-20261107-v1&diagnostic-toggle-20261107-v1&diagnostic-no-aid-mode-20261108-v1&acpl-mate-guard-20261108-v1&best-move-replay-20261108-v3&review-display-move-history-20261108-v1&unassisted-aids-review-unlocked-20261120-v2&evalbar-mobile-20261129-v1"></script>
@@ -683,10 +691,11 @@
 <script src="js/blindspots.js?v=pressure-defender-causes-20261030"></script>
   <script src="js/learning-loop.js"></script>
   <script src="js/centipawn-explanations.js?v=chess-cause-library-20261030"></script>
-  <script src="js/keyboard-shortcut-settings.js?v=auto-keyboard-layout-detection-20261101"></script>
-  <script src="js/review.js?v=review-exit-reset-20261105-v1&clocks=20261105-v1&precision-gap-20261106-v1&acpl-gap-20261106-v1&precision-gap-percent-20261106-v1&best-move-review-20261108-v3&review-player-labels-20261108-v2&opponent-best-reply-refutation-20261109-v2&replay-start-20261116-v1&new-game-clears-review-20261116-v1&replay-next-end-20261116-v1&diagnostic-review-aids-20261120-v1&evalbar-mobile-20261129-v1"></script>
+<script src="js/keyboard-shortcut-settings.js?v=auto-keyboard-layout-detection-20261101"></script>
+<script src="js/review.js?v=review-exit-reset-20261105-v1&clocks=20261105-v1&precision-gap-20261106-v1&acpl-gap-20261106-v1&precision-gap-percent-20261106-v1&best-move-review-20261108-v3&review-player-labels-20261108-v2&opponent-best-reply-refutation-20261109-v2&replay-start-20261116-v1&new-game-clears-review-20261116-v1&replay-next-end-20261116-v1&diagnostic-review-aids-20261120-v1&evalbar-mobile-20261129-v1"></script>
 
 <script src="js/move-grade-navigation.js?v=cumulative-move-counts-20261108-v2&selected-grade-chip-20261108-v1"></script>
+<script src="js/keyboard-nav.js?v=nav-ply-20261130-v2"></script>
 <script src="js/review-insights.js?v=learning-baseline-20261027-level-diagnostic-lock-20261027"></script>
 <script src="js/profile-analysis-batch.js?v=profile-batch-stockfish-20261108-v3"></script>
 <script src="js/profile-page.js?v=profile-shortcut-close-20261101"></script>

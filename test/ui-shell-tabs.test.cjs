@@ -80,11 +80,11 @@ test("l'échiquier est rendu avant l'initialisation du moteur", () => {
   assert.match(INDEX, /id="status-line"[^>]*>Échiquier prêt/);
 });
 
-test("le checkout VIP 5 ans passe par SupaCore et annonce l'indisponibilité", () => {
-  assert.match(INDEX, /id="btn-vip-5years"/);
-  assert.match(INDEX, /Pass VIP 5 Ans/);
+test("le checkout VIP 2 ans passe par SupaCore et annonce l'indisponibilité", () => {
+  assert.match(INDEX, /id="btn-vip-best"/);
+  assert.match(INDEX, /Pass VIP 2 Ans/);
   assert.match(VIP_CHECKOUT, /window\.SupaCore\.checkout\(PLAN, "stripe"\)/);
-  assert.match(VIP_CHECKOUT, /const PLAN = "vip_5years"/);
+  assert.match(VIP_CHECKOUT, /const PLAN = "vip_2years"/);
   assert.match(VIP_CHECKOUT, /Paiement bientôt disponible/);
   assert.match(SUPACORE, /return "supachess";/);
   assert.match(VIP_MANAGER, /"Paiement bientôt disponible/);
