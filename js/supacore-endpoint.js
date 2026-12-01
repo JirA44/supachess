@@ -11,6 +11,6 @@
 (function () {
   "use strict";
 
-  window.SUPACORE_API_URL = "https://fruit-columbus-copper-shelter.trycloudflare.com";
+  window.SUPACORE_API_URL = "https://venture-seemed-negotiation-behalf.trycloudflare.com";
   window.SUPACORE_PROJECT_ID = "supachess";
 })();
