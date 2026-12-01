@@ -22,6 +22,22 @@
     return feature && feature.label ? feature.label : key;
   }
 
+  /* Le checkout doit porter un identifiant stable : c'est lui que le webhook
+   * Stripe renvoie pour attribuer le VIP. On reutilise le compte Firebase
+   * quand il existe, sinon on cree un identifiant local conserve au stockage
+   * du navigateur. */
+  function ensureUid() {
+    if (!window.SupaCore || typeof window.SupaCore.setUid !== "function") return;
+    if (window.SupaCore.userId()) return;
+    const accounts = window.SupaAccounts;
+    const user = accounts && accounts.auth ? accounts.auth.currentUser : null;
+    if (user && user.uid) {
+      window.SupaCore.setUid(user.uid);
+      return;
+    }
+    window.SupaCore.setUid("web_" + Math.random().toString(36).slice(2, 10));
+  }
+
   function setVip(value) {
     vip = value === true;
     checked = true;
@@ -105,13 +121,29 @@
       if (terms.checked) status.textContent = "";
     });
 
-    pay.addEventListener("click", () => {
+    pay.addEventListener("click", async () => {
       const url = config.checkout && config.checkout[selectedOffer];
-      if (!url) {
+      if (url) {
+        window.open(url, "_blank", "noopener");
+        return;
+      }
+      if (!window.SupaCore || typeof window.SupaCore.checkout !== "function") {
         status.textContent = "Paiement bientôt disponible : aucun lien de paiement n'est configuré sur cette version du site.";
         return;
       }
-      window.open(url, "_blank", "noopener");
+      const offre = (config.offers || []).find((item) => item.id === selectedOffer);
+      const plan = offre && offre.plan ? offre.plan : selectedOffer;
+      ensureUid();
+      pay.disabled = true;
+      status.textContent = "Ouverture du paiement en cours…";
+      try {
+        await window.SupaCore.checkout(plan, "stripe");
+        status.textContent = "Redirection vers le paiement…";
+      } catch (_error) {
+        status.textContent = "Paiement bientôt disponible : le service de paiement est momentanément inaccessible.";
+      } finally {
+        pay.disabled = false;
+      }
     });
 
     overlay.querySelector("[data-vip-close]").addEventListener("click", () => { overlay.hidden = true; });
