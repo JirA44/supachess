@@ -21,7 +21,7 @@
   --yellow: var(--accent-gold);
   --sc-board-rail: 18px;
   --sc-board-eval: 22px;
-  --sc-board-max: 620px;
+  --sc-board-max: 760px;
 }
 
 body.supachess-pro-layout {
@@ -201,7 +201,7 @@ body.supachess-pro-layout::before { content: none; }
 }
 
 .sc-board-wrapper {
-  width: min(100%, calc(var(--sc-board-max) + var(--sc-board-rail) + var(--sc-board-eval)), calc(100vh - 330px));
+  width: min(100%, calc(var(--sc-board-max) + var(--sc-board-rail)), calc(100vh - 230px));
   margin: 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);

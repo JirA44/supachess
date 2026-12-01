@@ -110,9 +110,10 @@ Le libellé du bouton est synchronisé avec le prix de la configuration (actuell
 ## 8. Tests
 
 ```bash
-npm test                        # 201 contrôles (node:test), dont 9 sur le shell d'interface
+npm test                        # 212 contrôles (node:test), dont 9 sur le shell d'interface
 npm run test:routine-browser    # 7 contrôles Playwright : routine, bouclier, cadences, persistance
 npm run test:board-no-overlap   # 6 tailles Playwright : atelier des leçons (plateau, actions, question)
+npm run test:nav-bar            # parcours Playwright : navigation par demi-coup (boutons + clavier)
 ```
 
 Le fichier `test/ui-shell-tabs.test.cjs` verrouille : ordre de chargement des feuilles de style,
@@ -120,7 +121,49 @@ variables du thème, grille de disposition, présence et attributs ARIA des quat
 clavier, `role="progressbar"`, rendu de l'échiquier avant `init()`, checkout VIP, et présence des
 réglages psychédéliques et tablebase dans l'onglet « Réglages & Effets ».
 
-## 9. Atelier des leçons (`book-lessons.html`)
+## 9. Navigation par demi-coup (`js/keyboard-nav.js`)
+
+Ajoutée le 30/11/2026. Une barre de navigation est placée dans la barre d'utilitaires, juste sous
+l'échiquier, entre « Annuler » et « Retourner » : `⏮ Début`, `◀ Précédent`, `▶ Suivant`, `⏭ Fin`,
+suivis du compteur `coup courant / total`.
+
+**À quoi ça sert.** Revenir en arrière sur une partie déjà jouée sans la détruire. Hors relecture,
+« Précédent » et « Début » ouvrent la relecture de la partie en cours (le même chemin que la
+navigation par qualité de coup) ; la relecture se quitte avec « Quitter la relecture ».
+
+**Raccourcis clavier** (globaux, jamais dans un champ de saisie) :
+
+| Touche | Action |
+| --- | --- |
+| `←` | demi-coup précédent |
+| `→` | demi-coup suivant |
+| `↑` / `Début` | première position |
+| `↓` / `Fin` | position finale |
+| `F` | retourner l'échiquier |
+| `H` | demander un indice |
+
+En relecture, `←` et `→` restent la responsabilité de `js/review.js` : le module les ignore pour
+éviter une double interception. Les raccourcis sont neutralisés tant qu'une analyse moteur est en
+cours (`reviewState.running`).
+
+**Comment c'est branché.** Le module lit les variables globales de l'application (`state`,
+`reviewState`) et appelle `replayGoto()` ; il n'invente pas d'API parallèle. `prepareCurrentGameReplay()`
+était privé à `js/move-grade-navigation.js` : il est désormais exporté
+(`root.prepareCurrentGameReplay`) pour être réutilisé. La barre se rafraîchit en enveloppant
+`window.renderAll` — le même procédé que `window.renderMoveGradeSummary` — et en observant la classe
+du `#replay-bar`. Un cache d'état évite les rafraîchissements inutiles.
+
+**Taille du plateau.** Le plateau passe à 760 px maximum (`--sc-board-max`) et les pièces à 74 % de
+leur case. La règle `width: 100 %` + `max-width: 760px` garantit que le plateau ne dépasse jamais
+son conteneur : c'est ce qui évite de casser l'atelier des leçons, dont le plateau est borné par la
+hauteur de fenêtre.
+
+Contrôles associés : `test/keyboard-nav.test.cjs` (11 contrôles contractuels) et
+`test/nav-ply-bar.browser.mjs` (parcours Playwright : barre visible, plateau agrandi et carré,
+pièces à 74 %, coup joué à la souris, aller-retour par boutons puis par clavier, aucune erreur
+JavaScript).
+
+## 10. Atelier des leçons (`book-lessons.html`)
 
 Mise en page corrigée le 30/11/2026, après mesure sur la page live en 1440 × 900, 1280 × 720 et
 375 × 812 :
@@ -144,12 +187,17 @@ Contrôles associés : `test/board-no-overlap.test.cjs` (6 contrôles contractue
 plateau/contrôles, barre d'actions entière dans la fenêtre, question jamais rognée, aucune erreur
 console inattendue).
 
-## 10. Limites connues
+## 11. Limites connues
 
 - Le chargement du moteur WASM dépend du navigateur et du cache ; sur une connexion lente, l'échiquier
   reste jouable mais l'adversaire n'est pas disponible immédiatement.
-- La taille de l'échiquier est bornée par la hauteur de la fenêtre (`calc(100vh - 330px)`) : sur un
-  écran très bas, la colonne de gauche défile légèrement.
+- La taille de l'échiquier est bornée par la hauteur de la fenêtre (`calc(100vh - 230px)`) et par
+  760 px : sur un écran très bas, la colonne de gauche défile légèrement. Mesures relevées :
+  760 × 760 px en 1440 × 1080, 652 × 652 px en 1440 × 900, 552 × 552 px en 1280 × 800,
+  351 × 351 px en 375 × 812.
+- La barre de navigation par demi-coup est dans la barre d'utilitaires, sous les pendules : en
+  dessous de 1080 px de hauteur, elle demande un défilement interne de la colonne de gauche, au
+  même endroit que « Annuler », « Retourner » et « Indice ».
 - Le checkout VIP dépend du service SupaCore local (`127.0.0.1:8787` par défaut) ; sans service,
   l'interface affiche « Paiement bientôt disponible ».
 - La refonte porte sur `index.html` : les autres pages conservent la feuille `css/style.css` seule.

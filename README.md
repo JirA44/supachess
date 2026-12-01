@@ -59,6 +59,27 @@ The lesson workshop (`book-lessons.html`) was fixed on 30/11/2026 after measurin
 npm run test:board-no-overlap   # Playwright measurement of the workshop in six viewport sizes
 ```
 
+## Half-move navigation (keyboard-nav.js)
+
+Added on 30/11/2026. A navigation group (`⏮ Start`, `◀ Previous`, `▶ Next`, `⏭ End` plus the
+`current / total` counter) sits in the utility bar under the board, between “Undo” and “Flip”. It
+walks a finished game backwards without destroying it: outside replay, “Previous” and “Start” open
+the replay of the current game (the same path as the move-grade navigation) and the replay is left
+with “Quitter la relecture”.
+
+Keyboard: `←` / `→` previous and next half-move, `↑` / `Home` first position, `↓` / `End` last
+position, `F` flip the board, `H` ask for a hint. The shortcuts never fire inside a text field and
+are disabled while an engine analysis is running. In replay mode `←` and `→` stay owned by
+`js/review.js` so the board is never driven twice.
+
+The board was enlarged to 760 px max with pieces at 74 % of their square. The board stays bounded by
+its container (`width: 100 %`, `max-width: 760px`), which is what keeps the lesson workshop layout
+intact. Full French documentation: [`docs/UI_PRO_LAYOUT.md`](docs/UI_PRO_LAYOUT.md).
+
+```bash
+npm run test:nav-bar            # Playwright: navigation bar, enlarged board, keyboard and button paths
+```
+
 ## Daily routine and anti-blunder shield
 
 Two training tools live on the play page (`index.html`), both computed and stored locally:
@@ -69,7 +90,7 @@ Two training tools live on the play page (`index.html`), both computed and store
 The clock settings also gained a Fischer increment (none, +5 s, +10 s) added after each move played.
 
 ```bash
-npm test                        # 201 automated checks (node:test)
+npm test                        # 212 automated checks (node:test)
 npm run test:routine-browser    # Playwright check of the routine panel and the shield in a real game
 ```
 

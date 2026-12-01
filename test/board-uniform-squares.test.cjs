@@ -84,14 +84,24 @@ test("chaque case est bornée : 100 % de largeur et hauteur, min 0, débordement
   assert.ok(square, "les cases doivent être bornées dans le CSS chargé");
 });
 
-test("les pièces sont absolues et bornées à 82 % de leur case", () => {
+test("le plateau chargé est en grand format (760 px maximum, borne par son conteneur)", () => {
+  const board = ruleWith(".board", [
+    "aspect-ratio: 1 / 1",
+    "width: 100%",
+    "max-width: 760px",
+    "margin: 0 auto",
+  ]);
+  assert.ok(board, "le plateau doit rester borne a 760 px sans depasser son conteneur dans le CSS charge");
+});
+
+test("les pièces sont absolues et bornées à 74 % de leur case", () => {
   const piece = ruleWith(".sq .piece", [
     "position: absolute",
-    "width: 82%",
-    "height: 82%",
+    "width: 74%",
+    "height: 74%",
     "pointer-events: none",
   ]);
-  assert.ok(piece, "les pièces doivent être absolues et bornées à 82 % dans le CSS chargé");
+  assert.ok(piece, "les pièces doivent être absolues et bornées à 74 % dans le CSS chargé");
 });
 
 test("aucune feuille chargée ne remet la pièce en flux", () => {

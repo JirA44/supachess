@@ -193,4 +193,5 @@
     if (typeof root.renderMoveGradeSummary === "function") root.renderMoveGradeSummary();
   });
   root.moveGradeNavigate = moveGradeNavigate;
+  root.prepareCurrentGameReplay = prepareCurrentGameReplay;
 })(typeof window !== "undefined" ? window : globalThis);
