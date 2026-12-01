@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paiement confirme - SupaChess VIP</title>
+<meta name="description" content="Confirmation du paiement de l'abonnement SupaChess VIP.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/chesscom-pro-theme.css">
+<style>
+  .vip-success-wrap {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: #161512;
+    color: #f2f2ef;
+  }
+  .vip-success-card {
+    max-width: 560px;
+    width: 100%;
+    background: #1f1e1a;
+    border: 1px solid #33312b;
+    border-radius: 14px;
+    padding: 32px 28px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+  }
+  .vip-success-card h1 {
+    margin: 0 0 6px;
+    font-size: 1.5rem;
+    color: #81b64c;
+  }
+  .vip-success-status {
+    margin: 18px 0 6px;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+  .vip-success-detail {
+    margin: 0 0 22px;
+    color: #c9c7bd;
+    line-height: 1.55;
+  }
+  .vip-success-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .vip-success-actions a,
+  .vip-success-actions button {
+    font: inherit;
+    cursor: pointer;
+    border-radius: 8px;
+    padding: 10px 18px;
+    text-decoration: none;
+  }
+  .vip-success-primary {
+    background: #81b64c;
+    color: #14200c;
+    border: 1px solid #81b64c;
+    font-weight: 700;
+  }
+  .vip-success-secondary {
+    background: transparent;
+    color: #e9e7dd;
+    border: 1px solid #4a473f;
+  }
+</style>
+</head>
+<body class="supachess-pro-layout">
+<div class="vip-success-wrap">
+  <main class="vip-success-card">
+    <h1>Paiement SupaChess VIP</h1>
+    <p class="vip-success-status" id="vip-success-status" role="status" aria-live="polite">Verification de votre paiement...</p>
+    <p class="vip-success-detail" id="vip-success-detail"></p>
+    <div class="vip-success-actions">
+      <a id="vip-success-back" class="vip-success-primary" href="../index.html#vip">Retour a l'echiquier</a>
+      <button id="vip-success-retry" class="vip-success-secondary" type="button" hidden>Verifier a nouveau</button>
+    </div>
+  </main>
+</div>
+<script src="../js/supacore-endpoint.js?v=endpoint-20261201-v1"></script>
+<script src="../js/vip-success.js?v=vip-success-20261201-v1"></script>
+</body>
+</html>

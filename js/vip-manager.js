@@ -47,6 +47,21 @@
     return vip;
   }
 
+  /* Le serveur fait foi pour les paiements : interroge SupaCore et applique
+   * son verdict. Sans cela, un utilisateur qui vient de payer ne voit pas son
+   * acces tant que l'etat d'authentification n'a pas change. */
+  async function refreshFromServer() {
+    if (!window.SupaCore || typeof window.SupaCore.me !== "function") return;
+    ensureUid();
+    if (!window.SupaCore.userId()) return;
+    try {
+      const donnees = await window.SupaCore.me();
+      if (donnees && typeof donnees.isVip === "boolean") setVip(donnees.isVip);
+    } catch (_erreur) {
+      /* Echec silencieux : la lecture Firestore reste la reference de secours. */
+    }
+  }
+
   function lockedElements() {
     return Array.prototype.slice.call(document.querySelectorAll("[data-vip-required]"));
   }
@@ -224,10 +239,19 @@
       return;
     }
     try {
-      auth.onAuthStateChanged((user) => readVipStatus(user));
+      auth.onAuthStateChanged((user) => {
+        readVipStatus(user);
+        refreshFromServer();
+      });
     } catch (_) {
       setVip(false);
     }
+    refreshFromServer();
+  }
+
+  function openModalFromHash() {
+    if (String(window.location.hash || "") !== "#vip") return;
+    openModal("champion-metrics");
   }
 
   window.isUserVip = false;
@@ -246,10 +270,22 @@
     openModal(trigger.getAttribute("data-vip-open") || "champion-metrics");
   });
 
+  /* Retour de la page de paiement Stripe : le statut peut avoir change. */
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshFromServer();
+  });
+
+  window.addEventListener("hashchange", openModalFromHash);
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => { bindLockedFeatures(); start(); });
+    document.addEventListener("DOMContentLoaded", () => {
+      bindLockedFeatures();
+      start();
+      openModalFromHash();
+    });
   } else {
     bindLockedFeatures();
     start();
+    openModalFromHash();
   }
 })();

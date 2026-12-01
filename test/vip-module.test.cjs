@@ -75,6 +75,23 @@ test("l'endpoint SupaCore public est configure en HTTPS avant le SDK", () => {
   assert.ok(positionEndpoint < positionSdk, "l'endpoint doit etre charge avant le SDK SupaCore");
 });
 
+test("une page de confirmation existe pour le retour apres paiement", () => {
+  const page = readPage(path.join("vip", "success.html"));
+  assert.match(page, /id="vip-success-status"/, "la page doit afficher un statut");
+  assert.match(page, /js\/supacore-endpoint\.js/, "la page doit charger l'endpoint public");
+  assert.match(page, /js\/vip-success\.js/, "la page doit charger la logique de confirmation");
+  const logique = fs.readFileSync(path.join(ROOT, "js", "vip-success.js"), "utf8");
+  assert.match(logique, /\/api\/me/, "la page doit interroger SupaCore pour le statut VIP");
+  assert.match(logique, /x-user-id/, "la page doit envoyer l'uid qui a porte le paiement");
+});
+
+test("le gestionnaire VIP rafraichit le statut depuis le serveur", () => {
+  assert.match(MANAGER_SOURCE, /refreshFromServer\(\)/, "un rafraichissement serveur doit exister");
+  assert.match(MANAGER_SOURCE, /window\.SupaCore\.me\(/, "le gestionnaire doit interroger SupaCore");
+  assert.match(MANAGER_SOURCE, /visibilitychange/, "le retour de l'onglet doit rafraichir le statut");
+  assert.match(MANAGER_SOURCE, /#vip/, "le fragment #vip doit ouvrir la modale d'offre");
+});
+
 test("le gestionnaire VIP lit le statut sans écrire et n'ouvre aucun paiement sans lien", () => {
   assert.match(MANAGER_SOURCE, /db\.collection\("users"\)\.doc\(user\.uid\)\.get\(\)/);
   assert.doesNotMatch(MANAGER_SOURCE, /\.set\(|\.update\(|\.add\(/, "le navigateur ne doit jamais écrire le statut VIP");
