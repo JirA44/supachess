@@ -11,6 +11,6 @@
 (function () {
   "use strict";
 
-  window.SUPACORE_API_URL = "https://insight-assumes-downloading-loads.trycloudflare.com";
+  window.SUPACORE_API_URL = "https://relocation-part-lowest-relates.trycloudflare.com";
   window.SUPACORE_PROJECT_ID = "supachess";
 })();
