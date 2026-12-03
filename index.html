@@ -258,7 +258,7 @@
           <button id="btn-cancel" class="btn">Annuler</button>
         </div>
       </div>
-      <div id="anti-blunder-alert" class="panel anti-blunder-alert" role="alertdialog" aria-modal="false" aria-labelledby="anti-blunder-alert-title" aria-hidden="true" hidden>
+      <div id="anti-blunder-alert" class="panel anti-blunder-alert hidden" role="alertdialog" aria-modal="false" aria-labelledby="anti-blunder-alert-title" aria-hidden="true" hidden>
         <h2 id="anti-blunder-alert-title">Bouclier Anti-Gaffe</h2>
         <p id="anti-blunder-alert-message" class="anti-blunder-alert-message"></p>
         <p id="anti-blunder-alert-detail" class="anti-blunder-alert-detail"></p>
@@ -347,12 +347,7 @@
               <option value="3050">Niveau ≈ 3 050 Elo FIDE-like</option>
               <option value="3100">Niveau ≈ 3 100 Elo FIDE-like</option>
               <option value="3150">Niveau ≈ 3 150 Elo FIDE-like</option>
-              <option value="3200">Niveau ≈ 3 200 Elo FIDE-like</option>
-              <option value="3250">Niveau ≈ 3 250 Elo FIDE-like</option>
-              <option value="3300">Niveau ≈ 3 300 Elo FIDE-like</option>
-              <option value="3350">Niveau ≈ 3 350 Elo FIDE-like</option>
-              <option value="3400">Niveau ≈ 3 400 Elo FIDE-like</option>
-              <option value="3450">Niveau ≈ 3 450 Elo FIDE-like</option>
+<option value="3190">Niveau ~ 3 190 Elo FIDE-like (plafond UCI)</option>
               <option value="0">Pleine puissance — Stockfish 19</option>
               <option value="manual">Manuel (auto-entraînement)</option>
             </select>
@@ -383,7 +378,7 @@
 
         <section class="panel">
           <h2>Diagnostic de niveau</h2>
-          <p id="level-diagnostic-banner" class="level-diagnostic-banner" role="status" aria-live="polite">Diagnostic de niveau activé par défaut : analyse 10 parties avec Stockfish. Bulles candidates et points de coups désactivés pendant le bilan.</p>
+          <p id="level-diagnostic-banner" class="level-diagnostic-banner" role="status" aria-live="polite">Diagnostic de niveau activé par défaut : analyse 10 parties avec Stockfish. Bulles candidates et points de coups suspendus automatiquement pendant le bilan.</p>
           <button id="btn-abandon-diagnostic" class="btn" type="button" aria-pressed="true" hidden>Désactiver le diagnostic</button>
         </section>
 
@@ -412,7 +407,7 @@
               </div>
               <p class="routine-detail" data-routine-detail="lesson">Leçon du jour : —</p>
               <div class="routine-actions">
-                <button class="btn mini" type="button" data-routine-action="lesson-open">Ouvrir la leçon</button>
+                <button class="btn mini" type="button" data-routine-action="lesson-open" disabled>Ouvrir la leçon</button>
                 <button class="btn mini" type="button" data-routine-action="lesson-skip">Passer cette étape</button>
               </div>
             </li>
@@ -423,7 +418,7 @@
               </div>
               <p class="routine-detail" data-routine-detail="woodpecker">Lot de 50 puzzles : —</p>
               <div class="routine-actions">
-                <button class="btn mini" type="button" data-routine-action="woodpecker-open">Ouvrir le puzzle</button>
+                <button class="btn mini" type="button" data-routine-action="woodpecker-open" disabled>Ouvrir le puzzle</button>
                 <button class="btn mini" type="button" data-routine-action="woodpecker-next">Puzzle suivant</button>
                 <button class="btn mini" type="button" data-routine-action="woodpecker-skip">Passer cette étape</button>
               </div>
