@@ -11,6 +11,6 @@
 (function () {
   "use strict";
 
-  window.SUPACORE_API_URL = "https://pubmed-sometimes-verbal-henry.trycloudflare.com";
+  window.SUPACORE_API_URL = "https://boys-pig-cir-executive.trycloudflare.com";
   window.SUPACORE_PROJECT_ID = "supachess";
 })();
