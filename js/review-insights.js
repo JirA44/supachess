@@ -11,6 +11,8 @@
   const PHASES = ["opening", "middlegame", "endgame"];
   const LEVEL_DIAGNOSTIC_KEY = "supachess-level-diagnostic";
   const LEVEL_DIAGNOSTIC_MIN_GAMES = 10;
+  const LESSON_PROGRESS_KEY = "supachess-book-lessons-v1";
+  const LESSON_EFFICACY_PLAYER_KEY = "supachess-learning-efficacy-player-v1";
 
   function phaseOf(fen, moveNumber) {
     if (Number(moveNumber) <= 10) return "opening";
@@ -141,10 +143,15 @@
           profile.performanceGames.push({ opponentElo, score, date: String(item.date || item.analyzedAt || ""), event: String(item.event || "") });
         }
         profile.gameHistory.push({
+          id: String(item.id || item.sourceGameId || item.pgn || ""),
           date: String(item.date || item.analyzedAt || ""),
           timeControl: String(item.timeControl || ""),
           ratedMoves: Number(player.ratedMoves) || 0,
           grades: Object.fromEntries(GRADE_IDS.map((id) => [id, Number(player.grades && player.grades[id]) || 0])),
+          phases: Object.fromEntries(PHASES.map((id) => [id, {
+            moves: Number(player.phases && player.phases[id] && player.phases[id].moves) || 0,
+            issues: Number(player.phases && player.phases[id] && player.phases[id].issues) || 0,
+          }])),
         });
         profile.moves += Number(player.moves) || 0;
         profile.ratedMoves += Number(player.ratedMoves) || 0;
@@ -293,6 +300,83 @@
     };
   }
 
+  function parseLearningDate(value) {
+    const text = String(value || "").trim();
+    const pgnDate = text.match(/^(\d{4})\.(\d{2})\.(\d{2})$/);
+    const time = Date.parse(pgnDate ? pgnDate[1] + "-" + pgnDate[2] + "-" + pgnDate[3] + "T12:00:00Z" : text);
+    return Number.isFinite(time) ? time : null;
+  }
+
+  function learningPeriodForGame(value, cutoff) {
+    const text = String(value || "").trim();
+    const dateOnly = text.match(/^(\d{4})[.-](\d{2})[.-](\d{2})$/);
+    if (dateOnly) {
+      const day = dateOnly[1] + "-" + dateOnly[2] + "-" + dateOnly[3];
+      const cutoffDate = new Date(cutoff);
+      const cutoffDay = [cutoffDate.getFullYear(), String(cutoffDate.getMonth() + 1).padStart(2, "0"), String(cutoffDate.getDate()).padStart(2, "0")].join("-");
+      return day < cutoffDay ? "before" : day > cutoffDay ? "after" : "same-day";
+    }
+    const time = parseLearningDate(text);
+    return time === null ? null : time < cutoff ? "before" : "after";
+  }
+
+  function compareLessonTransfer(gameHistory, lessonProgress) {
+    const markers = Object.fromEntries(PHASES.map((phase) => [phase, { completedAt: null, lessons: 0 }]));
+    for (const [id, record] of Object.entries(lessonProgress || {})) {
+      if (!record || !record.completed) continue;
+      const phase = PHASES.find((candidate) => candidate === record.learningPhase);
+      const completedAt = parseLearningDate(record.completedAt);
+      if (!phase || completedAt === null) continue;
+      markers[phase].lessons++;
+      markers[phase].completedAt = Math.max(markers[phase].completedAt || 0, completedAt);
+    }
+    return Object.fromEntries(PHASES.filter((phase) => markers[phase].completedAt !== null).map((phase) => {
+      const marker = markers[phase];
+      const byTimeControl = new Map();
+      for (const game of Array.isArray(gameHistory) ? gameHistory : []) {
+        const date = parseLearningDate(game && game.date);
+        const phaseStats = game && game.phases && game.phases[phase];
+        if (date === null || !phaseStats || !(Number(phaseStats.moves) > 0) || !game.timeControl) continue;
+        const id = String(game.id || date + "-" + byTimeControl.size);
+        if (!byTimeControl.has(id)) byTimeControl.set(id, {
+          id, date, period: learningPeriodForGame(game.date, marker.completedAt), timeControl: String(game.timeControl),
+          moves: Number(phaseStats.moves) || 0, issues: Number(phaseStats.issues) || 0,
+        });
+      }
+      const beforeAll = [...byTimeControl.values()].filter((game) => game.period === "before");
+      const afterAll = [...byTimeControl.values()].filter((game) => game.period === "after");
+      const commonControls = new Map();
+      for (const game of beforeAll) {
+        const counts = commonControls.get(game.timeControl) || { before: 0, after: 0 };
+        counts.before++;
+        commonControls.set(game.timeControl, counts);
+      }
+      for (const game of afterAll) {
+        const counts = commonControls.get(game.timeControl) || { before: 0, after: 0 };
+        counts.after++;
+        commonControls.set(game.timeControl, counts);
+      }
+      const selectedControl = [...commonControls.entries()]
+        .filter(([, counts]) => counts.before >= 3 && counts.after >= 3)
+        .sort((a, b) => (b[1].before + b[1].after) - (a[1].before + a[1].after))[0];
+      const before = selectedControl ? beforeAll.filter((game) => game.timeControl === selectedControl[0]) : [];
+      const after = selectedControl ? afterAll.filter((game) => game.timeControl === selectedControl[0]) : [];
+      const total = (list) => list.reduce((sum, game) => ({ moves: sum.moves + game.moves, issues: sum.issues + game.issues }), { moves: 0, issues: 0 });
+      const prior = total(before), later = total(after);
+      const enough = Boolean(selectedControl) && prior.moves >= 20 && later.moves >= 20;
+      return [phase, {
+        status: enough ? "measured_observation" : "need_more_games",
+        lessons: marker.lessons,
+        completedAt: new Date(marker.completedAt).toISOString(),
+        timeControl: selectedControl ? selectedControl[0] : "",
+        beforeGames: before.length, afterGames: after.length,
+        beforeMoves: prior.moves, afterMoves: later.moves,
+        beforeRate: prior.moves ? 100 * prior.issues / prior.moves : null,
+        afterRate: later.moves ? 100 * later.issues / later.moves : null,
+      }];
+    }));
+  }
+
   function personalizedPath(profile) {
     if (!profile) return [];
     const smallSample = profile.games < 3 || profile.ratedMoves < 30;
@@ -363,6 +447,9 @@
       ".review-insights-player h4{margin:0 0 6px}.review-insights-note{font-size:.78em;opacity:.8}" +
       ".review-history-insights-select{margin-right:6px;flex:0 0 auto}" +
       ".review-path-step{padding:8px;margin:6px 0;border-left:3px solid #3c9b63;background:rgba(60,155,99,.1)}" +
+      ".lesson-transfer-panel{margin:12px 0;padding:12px;border:1px solid rgba(123,211,148,.45);border-radius:8px;background:rgba(60,155,99,.07)}" +
+      ".lesson-transfer-panel h4,.lesson-transfer-phase h5{margin:4px 0 6px}.lesson-transfer-phase{padding:8px 0;border-top:1px dashed rgba(128,128,128,.35)}" +
+      ".lesson-transfer-player{max-width:100%;margin:6px 0;padding:6px}.lesson-transfer-metric{font-weight:700;color:#9bf0b4}" +
       ".review-path-action{margin-top:6px}";
     doc.head.appendChild(style);
 
@@ -471,6 +558,76 @@
       return node;
     }
 
+    function renderLessonTransferPanel(profiles) {
+      const panel = doc.createElement("section");
+      panel.className = "lesson-transfer-panel";
+      panel.setAttribute("aria-labelledby", "lesson-transfer-title");
+      const title = addText(panel, "h4", "Résultats observés après les leçons");
+      title.id = "lesson-transfer-title";
+      addText(panel, "p", "Comparaison des erreurs Stockfish dans tes parties, avant et après la dernière leçon terminée pour chaque phase. Les données restent sur cet appareil. Cette évolution observée ne prouve pas à elle seule que les leçons en sont la cause.", "review-insights-note");
+      if (!profiles.length) return panel;
+
+      let savedName = "";
+      let lessonProgress = {};
+      try {
+        savedName = root.localStorage.getItem(LESSON_EFFICACY_PLAYER_KEY) || "";
+        const parsed = JSON.parse(root.localStorage.getItem(LESSON_PROGRESS_KEY) || "{}");
+        lessonProgress = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+      } catch (_) {}
+      const select = doc.createElement("select");
+      select.className = "lesson-transfer-player";
+      select.setAttribute("aria-label", "Choisir le joueur qui a suivi les leçons");
+      for (const profile of profiles) {
+        const option = doc.createElement("option");
+        option.value = profile.name;
+        option.textContent = profile.name;
+        select.appendChild(option);
+      }
+      select.value = profiles.some((profile) => profile.name === savedName) ? savedName : profiles[0].name;
+      const label = doc.createElement("label");
+      label.appendChild(doc.createTextNode("Joueur : "));
+      label.appendChild(select);
+      panel.appendChild(label);
+
+      const results = doc.createElement("div");
+      panel.appendChild(results);
+      function renderSelected() {
+        results.replaceChildren();
+        const profile = profiles.find((candidate) => candidate.name === select.value) || profiles[0];
+        try { root.localStorage.setItem(LESSON_EFFICACY_PLAYER_KEY, profile.name); } catch (_) {}
+        const comparisons = compareLessonTransfer(profile.gameHistory, lessonProgress);
+        const phases = Object.keys(comparisons);
+        if (!phases.length) {
+          addText(results, "p", "Termine une leçon d’un parcours Ouverture, Milieu de jeu ou Finale. Les leçons déjà terminées avec une date seront aussi reconnues sur cet appareil.", "review-insights-note");
+          return;
+        }
+        const names = { opening: "Ouverture", middlegame: "Milieu de jeu", endgame: "Finale" };
+        for (const phase of phases) {
+          const item = comparisons[phase];
+          const block = doc.createElement("div");
+          block.className = "lesson-transfer-phase";
+          results.appendChild(block);
+          addText(block, "h5", names[phase] + " · " + item.lessons + " leçon(s) terminée(s)");
+          if (item.status !== "measured_observation") {
+            addText(block, "p", "Échantillon encore insuffisant : " + item.beforeGames + " partie(s) avant et " + item.afterGames + " après sur une même cadence. Il faut au moins 3 parties et 20 demi-coups évalués par période, avec la cadence PGN renseignée. Les parties de la période après doivent avoir été jouées après la date de la leçon.", "review-insights-note");
+            continue;
+          }
+          const delta = item.afterRate - item.beforeRate;
+          const change = delta < -0.05 ? "baisse observée de " + Math.abs(delta).toFixed(1)
+            : delta > 0.05 ? "hausse observée de " + delta.toFixed(1) : "taux stable";
+          addText(block, "p", "Erreurs, imprécisions ou gaffes par 100 demi-coups dans la phase : " +
+            item.beforeRate.toFixed(1) + " avant → " + item.afterRate.toFixed(1) + " après · " + change +
+            " · cadence " + item.timeControl + ".", "lesson-transfer-metric");
+          addText(block, "p", item.beforeGames + " parties / " + item.beforeMoves + " demi-coups avant; " +
+            item.afterGames + " parties / " + item.afterMoves + " demi-coups après la dernière leçon terminée le " +
+            new Date(item.completedAt).toLocaleDateString("fr-FR") + ".", "review-insights-note");
+        }
+      }
+      select.addEventListener("change", renderSelected);
+      renderSelected();
+      return panel;
+    }
+
     function renderReport() {
       const selected = loadItems().filter((item) => selectedIds.has(item.id));
       const result = aggregate(selected);
@@ -483,6 +640,7 @@
       }
       addText(report, "p", "Bilan calculé sur " + result.analyzedGames + " partie(s) analysée(s). " +
         "Les joueurs sont regroupés par leur nom dans l’en-tête PGN.");
+      report.appendChild(renderLessonTransferPanel(result.profiles));
       for (const profile of result.profiles) {
         const section = doc.createElement("section");
         section.className = "review-insights-player";
@@ -686,6 +844,6 @@
     if (typeof root.gamesRenderPanel === "function") root.gamesRenderPanel();
   }
 
-  return { buildGameSummary, aggregate, personalizedPath, splitPgnCollection, validatePgnCollection, phaseOf, attachUI, fideLikePerformance, stockfishPerformanceEstimate, compareProgress, levelDiagnosticProgress, LEVEL_DIAGNOSTIC_KEY, LEVEL_DIAGNOSTIC_MIN_GAMES, STOCKFISH_PERFORMANCE_MIN_GAMES, STOCKFISH_PERFORMANCE_TARGET_GAMES, STOCKFISH_RATING_SOURCE, GRADE_IDS, ISSUE_IDS, PHASES };
+  return { buildGameSummary, aggregate, personalizedPath, splitPgnCollection, validatePgnCollection, phaseOf, attachUI, fideLikePerformance, stockfishPerformanceEstimate, compareProgress, compareLessonTransfer, levelDiagnosticProgress, LEVEL_DIAGNOSTIC_KEY, LEVEL_DIAGNOSTIC_MIN_GAMES, STOCKFISH_PERFORMANCE_MIN_GAMES, STOCKFISH_PERFORMANCE_TARGET_GAMES, STOCKFISH_RATING_SOURCE, GRADE_IDS, ISSUE_IDS, PHASES };
 });
 

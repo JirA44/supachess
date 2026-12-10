@@ -4431,6 +4431,24 @@ const SELF_EVALUATION_PROGRAM = "Auto-évaluation · méthode Hikaru";
   let flipped = false;
   let bookReplyTimer = null;
   let progress = readProgress();
+  function learningPhaseForLesson(lesson) {
+    const label = String(lesson && (lesson.phaseLabel || lesson.program || lesson.category) || "");
+    if (/ouverture/i.test(label)) return "opening";
+    if (/milieu de jeu/i.test(label)) return "middlegame";
+    if (/finale/i.test(label)) return "endgame";
+    return null;
+  }
+  function migrateLearningProgressMetadata() {
+    let changed = false;
+    for (const lesson of LESSONS) {
+      const record = progress[lesson.id];
+      const phase = learningPhaseForLesson(lesson);
+      if (!phase || !record || !record.completed || !record.completedAt || record.learningPhase) continue;
+      progress[lesson.id] = { ...record, learningPhase: phase };
+      changed = true;
+    }
+    if (changed) saveProgress();
+  }
   let reviewSession = null;
   let lessonCompetencyFilter = "";
   let reviewJustFinished = false;
@@ -4538,6 +4556,7 @@ const SELF_EVALUATION_PROGRAM = "Auto-évaluation · méthode Hikaru";
       return false;
     }
   }
+  migrateLearningProgressMetadata();
 
   function completionCount(record) {
     const savedCount = Number(record && record.completions);
@@ -5179,7 +5198,10 @@ const SELF_EVALUATION_PROGRAM = "Auto-évaluation · méthode Hikaru";
       saveSucceeded = saveProgress();
     } else {
       const previous = progress[lesson.id] || {};
-      progress[lesson.id] = createCompletedLessonRecord(previous, attempts, hintsUsed, new Date().toISOString());
+      progress[lesson.id] = {
+        ...createCompletedLessonRecord(previous, attempts, hintsUsed, new Date().toISOString()),
+        learningPhase: learningPhaseForLesson(lesson) || previous.learningPhase || null,
+      };
       reviewJustFinished = false;
       saveSucceeded = saveProgress();
     }
