@@ -855,6 +855,18 @@ function renderPracticeEnginePanel(profile){
     gameHistory.push({id:id,date:game.date||item.date||item.analyzedAt||'',timeControl:item.timeControl||'',phases:p.phases||{}});
   });
   var rate=totals.moves?100*totals.issues/totals.moves:null;
+  var phaseTotals={opening:{moves:0,issues:0},middlegame:{moves:0,issues:0},endgame:{moves:0,issues:0}};
+  gameHistory.forEach(function(game){Object.keys(phaseTotals).forEach(function(phase){
+    var stats=game.phases&&game.phases[phase]||{};
+    phaseTotals[phase].moves+=Number(stats.moves)||0;
+    phaseTotals[phase].issues+=Number(stats.issues)||0;
+  });});
+  var phaseLesson={opening:'phase-opening-01-center',middlegame:'phase-middlegame-01-plan',endgame:'phase-endgame-01-king'};
+  var weakestPhase=Object.keys(phaseTotals).filter(function(phase){return phaseTotals[phase].moves>=3;}).sort(function(a,b){
+    return phaseTotals[b].issues/phaseTotals[b].moves-phaseTotals[a].issues/phaseTotals[a].moves;
+  })[0];
+  var lessonLink=function(phase){return 'https://jira44.github.io/supachess/book-lessons.html?lesson='+encodeURIComponent(phaseLesson[phase]);};
+  var weakestHtml=weakestPhase?'<p>Phase à travailler selon les parties analysées : <strong>'+({opening:'ouverture',middlegame:'milieu de jeu',endgame:'finale'})[weakestPhase]+'</strong> · '+(100*phaseTotals[weakestPhase].issues/phaseTotals[weakestPhase].moves).toFixed(1)+' erreur(s) pour 100 demi-coups. <a href="'+lessonLink(weakestPhase)+'" style="color:#9be3b1">Ouvrir une leçon ciblée</a>.</p>':'';
   var comparison=window.ReviewInsights&&typeof window.ReviewInsights.compareLessonTransfer==='function'
     ?window.ReviewInsights.compareLessonTransfer(gameHistory,lessons):{};
   var phases=Object.keys(comparison);
@@ -862,7 +874,7 @@ function renderPracticeEnginePanel(profile){
   var measured=phases.filter(function(key){return comparison[key].status==='measured_observation';});
   var resultHtml=measured.length?'<ul style="margin:8px 0;padding-left:22px">'+measured.map(function(key){
     var result=comparison[key];
-    return '<li><strong>'+phaseLabel[key]+':</strong> '+result.beforeRate.toFixed(1)+' → '+result.afterRate.toFixed(1)+' erreur(s) pour 100 demi-coups · '+result.beforeGames+' partie(s) avant, '+result.afterGames+' après.</li>';
+    return '<li><strong>'+phaseLabel[key]+':</strong> '+result.beforeRate.toFixed(1)+' → '+result.afterRate.toFixed(1)+' erreur(s) pour 100 demi-coups · '+result.beforeGames+' partie(s) avant, '+result.afterGames+' après · <a href="'+lessonLink(key)+'" style="color:#9be3b1">Revoir une leçon</a>.</li>';
   }).join('')+'</ul>':phases.length
     ?'<p>Aucune comparaison n’atteint encore le seuil. Pour chaque période, il faut au moins 3 parties et 20 demi-coups évalués à la même cadence.</p>'
     :'<p>Termine une leçon d’ouverture, de milieu de jeu ou de finale pour suivre ensuite l’évolution observée dans tes parties.</p>';
@@ -870,6 +882,7 @@ function renderPracticeEnginePanel(profile){
   return '<section aria-labelledby="profile-practice-engine-title" style="margin:14px 0;padding:14px;border:1px solid #65d6a6;border-radius:12px;background:#172b25;color:#f4f7fb">'+
     '<h4 id="profile-practice-engine-title" style="margin:0 0 6px">Moteur pratique · résultats dans tes parties</h4>'+
     '<p style="margin:4px 0">'+totals.games+' partie(s) analysée(s) automatiquement avec Stockfish · '+totals.moves+' demi-coups évalués'+(rate===null?'':' · '+rate.toFixed(1)+' erreur(s), imprécision(s) ou gaffe(s) pour 100 demi-coups')+'.</p>'+
+    weakestHtml+
     (pending.length?'<p>'+pending.length+' partie(s) terminée(s) en attente d’analyse. L’analyse démarre automatiquement à l’ouverture du profil joueur.</p>':'')+
     '<p><strong>Après les leçons :</strong></p>'+resultHtml+
     '<a href="'+href+'" style="display:inline-block;margin-top:6px;padding:8px 12px;border-radius:8px;background:#214b38;color:#fff;font-weight:700;text-decoration:none">'+(pending.length?'Analyser automatiquement les parties':'Voir le profil de pratique')+'</a>'+
