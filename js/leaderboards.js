@@ -6,6 +6,7 @@
     ["classic1m", "⚡ 1 minute"],
     ["classic3m", "⏱️ 3 minutes"],
     ["classic5m", "♟ 5 minutes"],
+    ["classic10m", "⏱️ 10 minutes"],
     ["classicUnlimited", "∞ Sans limite"],
     ["puzzleSprint3m", "🚀 Sprint puzzles · 3 min"],
     ["puzzleSprint5m", "🚀 Sprint puzzles · 5 min"],
@@ -23,6 +24,7 @@
   const status = document.getElementById("leaderboard-status");
   const heading = document.getElementById("leaderboard-title");
   const retryButton = document.getElementById("leaderboard-retry");
+  const playShortcut = document.getElementById("leaderboard-play-shortcut");
   const offlineNote = document.getElementById("leaderboard-offline");
   let selected = "puzzle";
   let requestId = 0;
@@ -177,6 +179,18 @@
     const token = ++requestId;
     tabs.querySelectorAll("button[data-type]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.type === type)));
     heading.textContent = labelFor(type);
+    if (playShortcut) {
+      const clocks = { classic1m: 1, classic3m: 3, classic5m: 5, classic10m: 10, classicUnlimited: 0 };
+      const puzzle = { puzzle: "Ouvrir les puzzles classés", puzzleSprint3m: "Ouvrir les défis · sprint 3 min", puzzleSprint5m: "Ouvrir les défis · sprint 5 min", puzzleSurvival: "Ouvrir les défis · survie", puzzleBattle: "Ouvrir les défis · bataille" };
+      if (Object.prototype.hasOwnProperty.call(clocks, type)) {
+        playShortcut.href = "index.html?clock=" + clocks[type];
+        playShortcut.textContent = "▶ Jouer en " + (clocks[type] ? clocks[type] + " min" : "partie sans limite");
+      } else {
+        playShortcut.href = "https://jira44.github.io/supachess-web/TRAINING_TACTICS.html";
+        playShortcut.textContent = "▶ " + (puzzle[type] || (type === "simulatedEngines" ? "Ouvrir le tournoi des moteurs" : "Participer au format sélectionné"));
+        if (type === "simulatedEngines") playShortcut.href = "book-lessons.html#engine-tournament";
+      }
+    }
     setRetryVisible(false);
     showOfflineNote("");
 

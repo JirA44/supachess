@@ -23,6 +23,8 @@
     .leaderboard-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
     .leaderboard-tab{padding:9px 13px;border:1px solid #58627a;border-radius:9px;background:#171a24;color:var(--text);font:inherit;cursor:pointer}
     .leaderboard-tab[aria-pressed="true"]{background:#245b43;border-color:#8acb99;box-shadow:0 0 0 1px #8acb99 inset}
+    .leaderboard-play-shortcut{display:inline-flex;align-items:center;gap:8px;margin:0 0 16px;padding:10px 15px;border:1px solid #8acb99;border-radius:9px;background:#245b43;color:#fff;font-weight:800;text-decoration:none}
+    .leaderboard-play-shortcut:hover,.leaderboard-play-shortcut:focus-visible{background:#30704f;outline:2px solid #8acb99;outline-offset:2px}
     .leaderboard-table-wrap{overflow-x:auto}
     .leaderboard-table{width:100%;min-width:620px;border-collapse:collapse}
     .leaderboard-table th,.leaderboard-table td{padding:11px 12px;text-align:right;border-bottom:1px solid #434b5e;white-space:nowrap}
@@ -63,6 +65,7 @@
         <button type="button" class="leaderboard-tab" data-type="classic1m" aria-pressed="false">⚡ 1 minute</button>
         <button type="button" class="leaderboard-tab" data-type="classic3m" aria-pressed="false">⏱️ 3 minutes</button>
         <button type="button" class="leaderboard-tab" data-type="classic5m" aria-pressed="false">♟ 5 minutes</button>
+        <button type="button" class="leaderboard-tab" data-type="classic10m" aria-pressed="false">⏱️ 10 minutes</button>
         <button type="button" class="leaderboard-tab" data-type="classicUnlimited" aria-pressed="false">∞ Sans limite</button>
         <button type="button" class="leaderboard-tab" data-type="puzzleSprint3m" aria-pressed="false">🚀 Sprint puzzles · 3 min</button>
         <button type="button" class="leaderboard-tab" data-type="puzzleSprint5m" aria-pressed="false">🚀 Sprint puzzles · 5 min</button>
@@ -70,6 +73,7 @@
         <button type="button" class="leaderboard-tab" data-type="puzzleBattle" aria-pressed="false">⚔️ Bataille de puzzles</button>
         <button type="button" class="leaderboard-tab" data-type="simulatedEngines" aria-pressed="false">🤖 Moteurs simulés · général</button>
       </nav>
+      <a class="leaderboard-play-shortcut" id="leaderboard-play-shortcut" href="https://jira44.github.io/supachess-web/TRAINING_TACTICS.html">▶ Participer au format sélectionné</a>
     </section>
     <section class="leaderboards-panel" aria-labelledby="leaderboard-title">
       <h2 id="leaderboard-title">Classement</h2>
@@ -105,9 +109,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
-  <script src="js/profile.js?v=leaderboard-stat-types-20261120-v1"></script>
+  <script src="js/profile.js?v=leaderboard-stat-types-20261120-v1&classic10m-20261210-v1"></script>
   <script src="js/profile-page.js?v=leaderboards-profile-20261120-v1"></script>
-  <script src="js/engine-tournament.js?v=round-robin-elo-20261121-v4"></script>
-  <script src="js/leaderboards.js?v=leaderboards-engine-general-20261121-v2"></script>
+  <script src="js/engine-tournament.js?v=engine-tournament-shortcut-20261210-v1"></script>
+  <script src="js/leaderboards.js?v=leaderboards-play-shortcuts-20261210-v1"></script>
 </body>
 </html>

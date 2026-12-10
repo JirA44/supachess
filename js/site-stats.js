@@ -10,17 +10,18 @@
   };
 
   function unavailable(output, label) {
-    if (output) output.textContent = label + " : indisponible";
+    if (output) output.hidden = true;
   }
 
   function showCount(output, label, value) {
     if (!output) return;
-    if (!Number.isSafeInteger(value) || value < 0) {
+    if (!Number.isSafeInteger(value) || value <= 0) {
       unavailable(output, label);
       return;
     }
     var locale = document.documentElement.lang === "en" ? "en-US" : "fr-FR";
     output.textContent = label + " : " + new Intl.NumberFormat(locale).format(value);
+    output.hidden = false;
   }
 
   function trackVisit(database) {

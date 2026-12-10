@@ -62,6 +62,12 @@
   });
 
   document.addEventListener("click", function (event) {
+    const routineTabTrigger = event.target && event.target.closest ? event.target.closest("#routine-start-from-tab") : null;
+    if (routineTabTrigger) {
+      const start = document.getElementById("btn-daily-routine");
+      if (start) start.click();
+      return;
+    }
     const trigger = event.target && event.target.closest ? event.target.closest("#btn-daily-routine") : null;
     if (!trigger) return;
     activate("routine");

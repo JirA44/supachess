@@ -437,6 +437,8 @@ function thresholdCp() { return Math.round(parseFloat($("sel-threshold").value) 
 function movetime() { return parseInt($("sel-movetime").value, 10); }
 const PLAYER_CLOCK_SETTINGS_KEY = "supachess-player-clocks-v1";
 let pendingTimedGameMinutes = null;
+const launchClockMinutes = new URLSearchParams(window.location.search).get("clock");
+if (["0", "1", "3", "5", "10"].includes(launchClockMinutes)) pendingTimedGameMinutes = launchClockMinutes;
 function restorePlayerClockSettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(PLAYER_CLOCK_SETTINGS_KEY) || "{}");
@@ -665,7 +667,7 @@ async function init() {
   } else if (queuedClockMinutes !== null) {
     $("sel-clock-white").value = queuedClockMinutes;
     $("sel-clock-black").value = queuedClockMinutes;
-    newGame({ unassisted: false });
+    newGame({ unassisted: true });
   } else newGame({ unassisted: resumeUnaided, resume: resumeUnaided, clocksEnabled: false });
   document.dispatchEvent(new Event("supachess:engine-ready"));
 }
@@ -2060,6 +2062,10 @@ function ensureSessionStatRows() {
 function renderStats() {
   ensureSessionStatRows();
   const reviewed = typeof reviewState !== "undefined" ? reviewState.sessionStats : null;
+  const emptyNote = $("session-stats-empty");
+  if (emptyNote) emptyNote.hidden = reviewed
+    ? !(reviewed.w.moves + reviewed.b.moves)
+    : !(state.stats.moves > 0);
   const rate = (count, total, lowerBound = false) => total
     ? `${lowerBound ? "≥ " : ""}${Math.round((count / total) * 100)} % (${count}/${total})`
     : "—";

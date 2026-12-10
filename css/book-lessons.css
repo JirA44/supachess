@@ -19,7 +19,7 @@
   .lesson-board-column { position: sticky; top: 12px; align-self: start; }
 }
 .lesson-status { min-height: 2.6em; margin: 0; color: var(--accent); font-weight: 700; line-height: 1.4; }
-#lesson-board { max-width: none; }
+#lesson-board { width: 100%; max-width: none; aspect-ratio: 1 / 1; min-height: min(240px, 72vw); display: grid; }
 .board.is-locked { cursor: default; }
 .board.is-locked .sq { cursor: default; }
 .board.is-locked .piece { filter: saturate(.82) brightness(.92); }

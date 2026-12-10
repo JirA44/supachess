@@ -10,6 +10,7 @@ var GAME_TYPES = {
   classic1m: {label:'Classique 1 minute', icon:'⚡', defaultRating:1200, minutes:1},
   classic3m: {label:'Classique 3 minutes', icon:'⏱️', defaultRating:1200, minutes:3},
   classic5m: {label:'Classique 5 minutes', icon:'♟️', defaultRating:1200, minutes:5},
+  classic10m: {label:'Classique 10 minutes', icon:'⏱️', defaultRating:1200, minutes:10},
   classicUnlimited: {label:'Classique sans limite', icon:'∞', defaultRating:1200, minutes:0}
 };
 function init(a,d){ auth=a; db=d; }
@@ -33,6 +34,7 @@ function ensureUserProfile(user){
         classic1m:{rating:1200, wins:0, losses:0, draws:0, played:0},
         classic3m:{rating:1200, wins:0, losses:0, draws:0, played:0},
         classic5m:{rating:1200, wins:0, losses:0, draws:0, played:0},
+        classic10m:{rating:1200, wins:0, losses:0, draws:0, played:0},
         classicUnlimited:{rating:1200, wins:0, losses:0, draws:0, played:0}
       },
       totalGames:0
@@ -1390,7 +1392,7 @@ function initRankingSection(){
   var sec=document.createElement('section');
   sec.id='ranking-section';
   sec.style.cssText='margin:40px 0;padding:24px;background:rgba(0,0,0,.35);border-radius:16px;border:1px solid rgba(255,255,255,.1)';
-  sec.innerHTML='<h2 style="text-align:center;color:#ffd700;margin-bottom:16px">🏆 Classements Top — par type de jeu</h2><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:16px"><button class="rank-tab" data-type="puzzle" style="padding:8px 16px;border-radius:20px;border:1px solid #4facfe;background:#4facfe;color:#fff;cursor:pointer">🧩 Puzzle</button><button class="rank-tab" data-type="classic1m" style="padding:8px 16px;border-radius:20px;border:1px solid #666;background:transparent;color:#fff;cursor:pointer">⚡ 1 min</button><button class="rank-tab" data-type="classic3m" style="padding:8px 16px;border-radius:20px;border:1px solid #666;background:transparent;color:#fff;cursor:pointer">⏱️ 3 min</button><button class="rank-tab" data-type="classic5m" style="padding:8px 16px;border-radius:20px;border:1px solid #666;background:transparent;color:#fff;cursor:pointer">♟ 5 min</button><button class="rank-tab" data-type="classicUnlimited" style="padding:8px 16px;border-radius:20px;border:1px solid #666;background:transparent;color:#fff;cursor:pointer">∞ Sans limite</button><button class="rank-tab" data-type="champions" style="padding:8px 16px;border-radius:20px;border:1px solid #666;background:transparent;color:#fff;cursor:pointer">♟ Champions · précision &amp; ACPL</button><button class="rank-tab" data-type="levels" style="padding:8px 16px;border-radius:20px;border:1px solid #666;background:transparent;color:#fff;cursor:pointer">🏅 Niveau atteint</button></div><div id="ranking-list" style="display:grid;gap:8px"></div>';
+  sec.innerHTML='<h2 style="text-align:center;color:#ffd700;margin-bottom:16px">🏆 Classements Top — par type de jeu</h2><div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-bottom:16px"><button class="rank-tab" data-type="puzzle" style="padding:8px 16px;border-radius:20px;border:1px solid #4facfe;background:#4facfe;color:#fff;cursor:pointer">🧩 Puzzle</button><button class="rank-tab" data-type="classic1m" style="padding:8px 16px;border-radius:20px;border:1px solid #666;background:transparent;color:#fff;cursor:pointer">⚡ 1 min</button><button class="rank-tab" data-type="classic3m" style="padding:8px 16px;border-radius:20px;border:1px solid #666;background:transparent;color:#fff;cursor:pointer">⏱️ 3 min</button><button class="rank-tab" data-type="classic5m" style="padding:8px 16px;border-radius:20px;border:1px solid #666;background:transparent;color:#fff;cursor:pointer">♟ 5 min</button><button class="rank-tab" data-type="classic10m" style="padding:8px 16px;border-radius:20px;border:1px solid #666;background:transparent;color:#fff;cursor:pointer">⏱️ 10 min</button><button class="rank-tab" data-type="classicUnlimited" style="padding:8px 16px;border-radius:20px;border:1px solid #666;background:transparent;color:#fff;cursor:pointer">∞ Sans limite</button><button class="rank-tab" data-type="champions" style="padding:8px 16px;border-radius:20px;border:1px solid #666;background:transparent;color:#fff;cursor:pointer">♟ Champions · précision &amp; ACPL</button><button class="rank-tab" data-type="levels" style="padding:8px 16px;border-radius:20px;border:1px solid #666;background:transparent;color:#fff;cursor:pointer">🏅 Niveau atteint</button></div><div id="ranking-list" style="display:grid;gap:8px"></div>';
   var footer=document.querySelector('.footer');
   if(footer) container.insertBefore(sec, footer);
   else container.appendChild(sec);

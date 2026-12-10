@@ -275,9 +275,9 @@
   <aside class="sc-sidebar side-zone">
     <div class="sc-tabs" role="tablist" aria-label="Panneaux SupaChess">
       <button id="sc-tab-play-btn" class="sc-tab-btn active" type="button" role="tab" data-sc-tab="play" aria-selected="true" aria-controls="sc-panel-play">Jouer</button>
-      <button id="sc-tab-routine-btn" class="sc-tab-btn" type="button" role="tab" data-sc-tab="routine" aria-selected="false" aria-controls="sc-panel-routine" tabindex="-1">Routine 45m</button>
-      <button id="sc-tab-analysis-btn" class="sc-tab-btn" type="button" role="tab" data-sc-tab="analysis" aria-selected="false" aria-controls="sc-panel-analysis" tabindex="-1">Analyse & PGN</button>
-      <button id="sc-tab-settings-btn" class="sc-tab-btn" type="button" role="tab" data-sc-tab="settings" aria-selected="false" aria-controls="sc-panel-settings" tabindex="-1">Réglages & Effets</button>
+      <button id="sc-tab-routine-btn" class="sc-tab-btn" type="button" role="tab" data-sc-tab="routine" aria-selected="false" aria-controls="sc-panel-routine" tabindex="-1">S’entraîner</button>
+      <button id="sc-tab-analysis-btn" class="sc-tab-btn" type="button" role="tab" data-sc-tab="analysis" aria-selected="false" aria-controls="sc-panel-analysis" tabindex="-1">Analyser</button>
+      <button id="sc-tab-settings-btn" class="sc-tab-btn" type="button" role="tab" data-sc-tab="settings" aria-selected="false" aria-controls="sc-panel-settings" tabindex="-1">Apparence & réglages</button>
     </div>
     <div class="sc-tab-content">
 
@@ -285,8 +285,6 @@
         <div class="sc-action-stack">
           <button id="btn-new" class="btn sc-btn-primary" type="button" title="Démarrer une nouvelle partie contre le moteur">▶ Jouer maintenant</button>
           <button id="btn-daily-routine" class="btn sc-btn-gold" type="button" aria-expanded="false" aria-controls="daily-routine-panel" title="Parcours guidé de 45 minutes : une leçon ciblée, un lot de puzzles tactiques, puis une partie lente analysée.">🎯 Routine du Jour (45 min)</button>
-          <button id="btn-vip-best" class="btn sc-btn-vip" type="button" title="Pass VIP 2 ans (59 €) : accès complet à SupaChess et aux autres projets SupaCore.">🏆 Pass VIP 2 Ans (59 €)</button>
-          <p id="vip-checkout-status" class="sc-status-note" role="status" aria-live="polite"></p>
         </div>
 
         <section class="panel">
@@ -391,6 +389,7 @@
       </div>
 
       <div id="sc-panel-routine" class="sc-tab-panel" data-sc-tab-panel="routine" role="tabpanel" aria-labelledby="sc-tab-routine-btn" hidden>
+        <div class="sc-action-stack"><button id="routine-start-from-tab" class="btn sc-btn-gold" type="button" aria-controls="daily-routine-panel">🎯 Commencer la routine du jour</button><a class="btn" href="book-lessons.html">♟ Choisir une leçon</a><a class="btn" href="https://jira44.github.io/supachess-web/TRAINING_TACTICS.html">🧩 S’entraîner aux puzzles</a></div>
         <details class="sc-details">
           <summary>Comment fonctionne la routine de 45 minutes</summary>
           <p>Trois étapes de 15 minutes : une leçon ciblée tirée du curriculum, un lot de 50 puzzles tactiques Woodpecker, puis une partie lente analysée. La routine avance automatiquement à chaque changement de jour et la série est sauvegardée sur cet appareil.</p>
@@ -485,11 +484,16 @@
 
         <section class="panel">
           <h2>Stats de session</h2>
+          <p id="session-stats-empty" class="sc-status-note">Joue quelques coups pour afficher ta précision, tes meilleurs coups et les erreurs évitées.</p>
           <table class="stats-table">
             <tbody>
               <tr><td>Précision moyenne</td><td id="stat-accuracy">—</td></tr>
               <tr><td>Coups joués</td><td id="stat-moves">0</td></tr>
               <tr><td>% top-1 Stockfish</td><td id="stat-top1">—</td></tr>
+            </tbody>
+          </table>
+          <details class="sc-details"><summary>Indicateurs détaillés</summary>
+          <table class="stats-table"><tbody>
               <tr><td>% top-3 Stockfish</td><td id="stat-top3">—</td></tr>
               <tr><td>% top-5 Stockfish</td><td id="stat-top5">—</td></tr>
               <tr><td>% top-10 Stockfish</td><td id="stat-top10">—</td></tr>
@@ -500,8 +504,7 @@
               <tr><td>Demi-coups avec précision > 90 %</td><td id="stat-accuracy-90">—</td></tr>
               <tr><td>Interceptions (erreurs évitées)</td><td id="stat-intercepts">0</td></tr>
               <tr><td>Coups forcés malgré le coach</td><td id="stat-forced">0</td></tr>
-            </tbody>
-          </table>
+          </tbody></table>
         </section>
 
         <h2 class="side-group-heading">Revoir et retrouver</h2>
@@ -526,6 +529,7 @@
       </div>
 
       <div id="sc-panel-settings" class="sc-tab-panel" data-sc-tab-panel="settings" role="tabpanel" aria-labelledby="sc-tab-settings-btn" hidden>
+        <section class="panel"><h2>SupaChess VIP</h2><p>Découvre les fonctions et formules VIP.</p><button id="btn-vip-best" class="btn sc-btn-vip" type="button" title="Pass VIP 2 ans (59 €) : accès complet à SupaChess et aux autres projets SupaCore.">🏆 Pass VIP 2 ans (59 €)</button><p id="vip-checkout-status" class="sc-status-note" role="status" aria-live="polite"></p></section>
         <details class="appearance-panel sc-details" id="appearance-panel">
           <summary>Apparence</summary>
           <div class="appearance-content">
@@ -646,8 +650,8 @@
   <a href="learn-moves.html" class="hub-link">🎓 Apprendre à compter & calculer les coups</a>
   <a href="https://jira44.github.io/supachess-web/" target="_blank" rel="noopener" class="hub-link">♞ Hub SupaChess</a>
   <div class="site-counters" aria-live="polite" aria-label="Statistiques du site">
-  <span id="registered-members-count" class="registered-members-count">Comptes inscrits : —</span>
-  <span id="unique-visitors-count" class="unique-visitors-count">Visiteurs uniques estimés : —</span>
+  <span id="registered-members-count" class="registered-members-count" hidden></span>
+  <span id="unique-visitors-count" class="unique-visitors-count" hidden></span>
 </div>
   <span class="site-version" aria-label="Version de SupaChess">Version SupaChess : 1.13.14922</span>
   <nav class="site-footer-nav" aria-label="Autres pages SupaChess">
@@ -661,8 +665,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
-<script src="js/site-stats.js?v=unique-visitors-20261029"></script>
-<script src="js/profile.js?v=exclude-self-play-20261115-v1&acpl-per-game-20261105-v1&activity=profile-activity-last365-20261105-v1&accuracy-point-labels=20261106-v1&acpl-point-labels-20261106-v1&acpl-mate-filter-20261108-v1&diagnostic-unaided-count-20261110-v1&leaderboard-stat-types-20261120-v1"></script>
+<script src="js/site-stats.js?v=hide-empty-counters-20261210-v1"></script>
+<script src="js/profile.js?v=exclude-self-play-20261115-v1&acpl-per-game-20261105-v1&activity=profile-activity-last365-20261105-v1&accuracy-point-labels=20261106-v1&acpl-point-labels-20261106-v1&acpl-mate-filter-20261108-v1&diagnostic-unaided-count-20261110-v1&leaderboard-stat-types-20261120-v1&classic10m-20261210-v1"></script>
 <script src="js/sounds.js?v=profile-sounds-20261104"></script>
 <script src="vendor/chess.js"></script>
 <script src="js/engine.js?v=berserk14-integration-20261116-v1"></script>
@@ -676,14 +680,14 @@
 <script src="js/supacore-endpoint.js?v=endpoint-20261201-v1"></script>
 <script src="js/supacore-sdk.js?v=supacore-20261129-v1"></script>
 <script src="js/vip-checkout.js?v=supacore-20261201-v1"></script>
-<script src="js/ui-shell.js?v=pro-layout-20261129-v1"></script>
+<script src="js/ui-shell.js?v=training-entry-20261210-v1"></script>
 <script src="js/move-feedback.js?v=supa-brilliant-indicator-20261103-v1"></script>
-<script src="js/app.js?v=berserk14-integration-20261116-v1&evalbar-side-score-20261116-v1&supa-vs-supa-live-grades-20261117-v2&new-game-clears-review-20261116-v1&self-play-modes-20261115-v1&stop-engine-20261105-v1&clock=explicit-start-20261105-v1&review-clocks-20261105-v1&accuracy-player-colors-20261105-v2&checkmate=king-fall-20261105-v1&precision-gap=20261106-v1&precision-gap-every-game-20261106-v1&diagnostic-only-play-mode-20261106-v2&profile-name-20261106-v1&game-number-20261106-v1&diagnostic-no-aid-label-20261108-v1&precision-gap-percent-20261106-v1&pause-controls-20261107-v1&diagnostic-toggle-20261107-v1&diagnostic-no-aid-mode-20261108-v1&acpl-mate-guard-20261108-v1&best-move-replay-20261108-v3&review-display-move-history-20261108-v1&unassisted-aids-review-unlocked-20261120-v2&evalbar-mobile-20261129-v1"></script>
+<script src="js/app.js?v=site-shortcuts-20261210-v1&berserk14-integration-20261116-v1&evalbar-side-score-20261116-v1&supa-vs-supa-live-grades-20261117-v2&new-game-clears-review-20261116-v1&self-play-modes-20261115-v1&stop-engine-20261105-v1&clock=explicit-start-20261105-v1&review-clocks-20261105-v1&accuracy-player-colors-20261105-v2&checkmate=king-fall-20261105-v1&precision-gap=20261106-v1&precision-gap-every-game-20261106-v1&diagnostic-only-play-mode-20261106-v2&profile-name-20261106-v1&game-number-20261106-v1&diagnostic-no-aid-label-20261108-v1&precision-gap-percent-20261106-v1&pause-controls-20261107-v1&diagnostic-toggle-20261107-v1&diagnostic-no-aid-mode-20261108-v1&acpl-mate-guard-20261108-v1&best-move-replay-20261108-v3&review-display-move-history-20261108-v1&unassisted-aids-review-unlocked-20261120-v2&evalbar-mobile-20261129-v1"></script>
 <script src="js/diagnostic-undo-lock.js?v=correction-unlock-20261105-v1"></script>
 <script src="js/anti-blunder-shield.js?v=routine-20261127-v1"></script>
 <script src="js/curriculum.js?v=routine-20261127-v1"></script>
 <script src="js/daily-routine.js?v=routine-20261127-v1"></script>
-<script src="js/games.js?v=berserk14-metadata-20261116-v1&self-play-metadata-20261115-v1&timed-games-20261104-v1&precision-gap-every-game-20261106-v1&acpl-gap-20261106-v1&profile-name-20261106-v1&game-number-20261106-v1&precision-gap-percent-20261106-v1"></script>
+<script src="js/games.js?v=classic10m-20261210-v1&berserk14-metadata-20261116-v1&self-play-metadata-20261115-v1&timed-games-20261104-v1&precision-gap-every-game-20261106-v1&acpl-gap-20261106-v1&profile-name-20261106-v1&game-number-20261106-v1&precision-gap-percent-20261106-v1"></script>
 <script src="js/tablebase.js?v=op1-partial-tablebase-20261027"></script>
 <script src="js/blindspots.js?v=pressure-defender-causes-20261030"></script>
   <script src="js/learning-loop.js"></script>

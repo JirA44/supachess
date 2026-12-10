@@ -321,7 +321,7 @@ function gamesSubmitTimedRanking(entry) {
   const clocks = currentGameMetadata.clockMs || {};
   if (Number(clocks.w) !== Number(clocks.b)) return;
   const minutes = Number(clocks.w) / 60000;
-  const typeByMinutes = { 0: "classicUnlimited", 1: "classic1m", 3: "classic3m", 5: "classic5m" };
+  const typeByMinutes = { 0: "classicUnlimited", 1: "classic1m", 3: "classic3m", 5: "classic5m", 10: "classic10m" };
   const gameType = typeByMinutes[minutes];
   if (!gameType || !(state.chess.game_over() || state.timeExpiredColor)) return;
   let auth = null;

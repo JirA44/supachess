@@ -84,6 +84,7 @@
     if (!mount) return;
     const section = document.createElement("section");
     section.className = "engine-tournament";
+    section.id = "engine-tournament";
     section.setAttribute("aria-labelledby", "engine-tournament-title");
     section.innerHTML = `
       <style>
@@ -117,6 +118,9 @@
       <div class="engine-tournament-progress" aria-label="Progression du tournoi"><span data-tournament-progress></span></div>
       <div data-tournament-standings></div>`;
     mount.insertAdjacentElement(mount.classList.contains("sf-study-lab") ? "afterend" : "beforebegin", section);
+    if (window.location.hash === "#engine-tournament") {
+      requestAnimationFrame(() => section.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
     const status = section.querySelector("[data-tournament-status]");
     const progress = section.querySelector("[data-tournament-progress]");
     const start = section.querySelector("[data-tournament-start]");
