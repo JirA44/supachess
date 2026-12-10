@@ -345,6 +345,20 @@ service cloud.firestore {
           || ('challengeStats' in request.resource.data.keys()))
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
+
+      match /challenge_runs/{runId} {
+        allow read: if owns(uid);
+        allow create: if owns(uid)
+          && runId.matches('^[A-Za-z0-9_-]{1,100}$')
+          && request.resource.data.keys().hasOnly(['mode', 'score', 'createdAt'])
+          && request.resource.data.keys().hasAll(['mode', 'score', 'createdAt'])
+          && request.resource.data.mode in ['sprint3', 'sprint5', 'survival', 'battle']
+          && request.resource.data.score is int
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= 10000
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
     }
 
     // Marqueurs d'inscription : garantissent un décompte unique des comptes.
