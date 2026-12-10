@@ -747,12 +747,12 @@
           for (const move of profile.worstMoves) {
             const codes = Array.isArray(move.diagnostics) ? move.diagnostics : [];
             const lesson = codes.includes("PIECE_EN_PRISE_EN_UN_COUP")
-              ? { id: "avoid-hanging-piece", title: "Vérifier les pièces en prise" }
+              ? { id: "avoid-hanging-piece", title: "Vérifier les pièces en prise", practice: "Cherche une capture adverse possible et calcule les reprises." }
               : codes.includes("PIECE_SOUS_PRESSION_SUPERIEURE") || codes.includes("DEFENSE_A_VERIFIER")
-                ? { id: "remove-defender", title: "Identifier le défenseur clé" }
-                : move.phase === "opening" ? { id: "phase-opening-01-center", title: "Contrôler le centre" }
-                  : move.phase === "endgame" ? { id: "phase-endgame-01-king", title: "Activer le roi" }
-                    : { id: "phase-middlegame-01-plan", title: "Choisir un plan d’amélioration" };
+                ? { id: "remove-defender", title: "Identifier le défenseur clé", practice: "Compte les attaquants et défenseurs, puis recalcule après les échanges." }
+                : move.phase === "opening" ? { id: "phase-opening-01-center", title: "Contrôler le centre", practice: "Vérifie centre, développement et sécurité du roi." }
+                  : move.phase === "endgame" ? { id: "phase-endgame-01-king", title: "Activer le roi", practice: "Compte les tempos et vérifie l’activité des rois avant une poussée." }
+                    : { id: "phase-middlegame-01-plan", title: "Choisir un plan d’amélioration", practice: "Compare deux candidats et calcule la meilleure réponse adverse." };
             const category = ({ blunder: "Gaffe", mistake: "Erreur", inaccuracy: "Imprécision" })[move.classification] ||
               (move.lossCp >= 200 ? "Gaffe" : move.lossCp >= 60 ? "Erreur" : "Imprécision");
             const item = doc.createElement("li");
@@ -766,6 +766,7 @@
             link.textContent = "Voir la leçon : " + lesson.title;
             item.appendChild(doc.createTextNode(" "));
             item.appendChild(link);
+            addText(item, "small", "À travailler : " + lesson.practice + " Après la leçon, reviens à cette position et refais ton calcul sans indice.", "review-lesson-suggestion");
           }
         } else addText(details, "p", "Aucun coup classé comme erreur dans ces parties.");
       }

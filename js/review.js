@@ -744,7 +744,7 @@ function reviewRenderLocal(rows, accW, accB, headers) {
     const heading = `${row.n}${row.color === "w" ? "." : "..."} ${sanFr(row.san)}`;
     const lesson = lessonForMistake(row, row.ply - 1);
     const lessonAnchor = lesson
-      ? `<a class="review-lesson-link" href="book-lessons.html?lesson=${encodeURIComponent(lesson.id)}">Leçon : ${esc(lesson.title)}</a>` : "";
+      ? `<a class="review-lesson-link" href="book-lessons.html?lesson=${encodeURIComponent(lesson.id)}">Leçon : ${esc(lesson.title)}</a><small class="review-lesson-suggestion">À travailler : ${esc(lesson.practice)} Après la leçon, reviens à cette position et refais ton calcul sans indice.</small>` : "";
     return `<li class="review-ply" data-review-ply="${row.ply}"><button type="button" class="review-ply-link" data-review-ply="${row.ply}" aria-label="Aller à la position après ${esc(heading)}">${esc(heading)}</button> ${lessonAnchor}</li>`;
   };
   const playerCard = (color, name, accuracy) => {
@@ -772,20 +772,26 @@ function reviewRenderLocal(rows, accW, accB, headers) {
   const lessonForMistake = (row, index) => {
     if (!row || !["inaccuracy", "mistake", "blunder"].includes(row.classification)) return null;
     const codes = (Array.isArray(row.diagnostics) ? row.diagnostics : []).map((item) => item && item.code);
-    if (codes.includes("PIECE_EN_PRISE_EN_UN_COUP")) return { id: "avoid-hanging-piece", title: "Vérifier les pièces en prise" };
-    if (codes.includes("PIECE_SOUS_PRESSION_SUPERIEURE") || codes.includes("DEFENSE_A_VERIFIER")) return { id: "remove-defender", title: "Identifier le défenseur clé" };
+    if (codes.includes("PIECE_EN_PRISE_EN_UN_COUP")) return {
+      id: "avoid-hanging-piece", title: "Vérifier les pièces en prise",
+      practice: "Avant de valider un coup, repère une capture adverse possible et calcule les reprises.",
+    };
+    if (codes.includes("PIECE_SOUS_PRESSION_SUPERIEURE") || codes.includes("DEFENSE_A_VERIFIER")) return {
+      id: "remove-defender", title: "Identifier le défenseur clé",
+      practice: "Compte les attaquants et les défenseurs, puis recalcule après chaque échange.",
+    };
     const phase = reviewCorrectionPhase({ fen: reviewState.fens && reviewState.fens[index], moveNumber: row.n });
     const lessons = {
-      opening: { id: "phase-opening-01-center", title: "Contrôler le centre" },
-      middlegame: { id: "phase-middlegame-01-plan", title: "Choisir un plan d’amélioration" },
-      endgame: { id: "phase-endgame-01-king", title: "Activer le roi" },
+      opening: { id: "phase-opening-01-center", title: "Contrôler le centre", practice: "Vérifie le centre, le développement et la sécurité du roi avant de choisir ton plan." },
+      middlegame: { id: "phase-middlegame-01-plan", title: "Choisir un plan d’amélioration", practice: "Compare deux coups candidats et calcule la meilleure réponse adverse." },
+      endgame: { id: "phase-endgame-01-king", title: "Activer le roi", practice: "Compte les tempos et vérifie l’activité des rois avant de pousser un pion." },
     };
     return lessons[phase] || lessons.middlegame;
   };
   const lessonLink = (row, index) => {
     const lesson = lessonForMistake(row, index);
     if (!lesson) return "";
-    return `<a class="review-lesson-link" href="book-lessons.html?lesson=${encodeURIComponent(lesson.id)}">Voir la leçon : ${esc(lesson.title)}</a>`;
+    return `<a class="review-lesson-link" href="book-lessons.html?lesson=${encodeURIComponent(lesson.id)}">Voir la leçon : ${esc(lesson.title)}</a><small class="review-lesson-suggestion">À travailler : ${esc(lesson.practice)} Après la leçon, reviens à cette position et refais ton calcul sans indice.</small>`;
   };
   const halfmoveExplanations = rows.map((r, idx) => {
     const cp = r.centipawns;
