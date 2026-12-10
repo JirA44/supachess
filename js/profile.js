@@ -122,6 +122,29 @@ function getTopRanking(gameType, limit){
     return out;
   }).catch(function(){ return []; });
 }
+function getTopPuzzleChallengeRanking(mode, limit){
+  limit=limit||100;
+  var allowed={sprint3:true,sprint5:true,survival:true,battle:true};
+  if(!db||!allowed[mode]) return Promise.resolve([]);
+  function fetchRows(){ return db.collection('puzzle_leaderboard').orderBy('challengeStats.'+mode+'.bestScore','desc').limit(limit).get().then(function(snap){
+    var out=[];
+    snap.forEach(function(doc){
+      var data=doc.data()||{};
+      var stats=data.challengeStats&&data.challengeStats[mode]||{};
+      var played=Math.max(0,Number(stats.played)||0);
+      if(!played)return;
+      out.push({uid:doc.id,displayName:data.displayName||'Joueur',bestScore:Math.max(0,Number(stats.bestScore)||0),lastScore:Math.max(0,Number(stats.lastScore)||0),played:played,totalScore:Math.max(0,Number(stats.totalScore)||0)});
+    });
+    return out.sort(function(a,b){return b.bestScore-a.bestScore||(b.totalScore/Math.max(1,b.played))-(a.totalScore/Math.max(1,a.played))||b.played-a.played;});
+  }); }
+  if(auth&&auth.currentUser) return fetchRows();
+  if(!auth) return Promise.reject(new Error('Connecte-toi pour consulter ce classement.'));
+  return new Promise(function(resolve,reject){
+    var done=false, unsubscribe=function(){};
+    var timer=setTimeout(function(){if(done)return;done=true;unsubscribe();reject(new Error('Connecte-toi pour consulter ce classement.'));},5000);
+    unsubscribe=auth.onAuthStateChanged(function(user){if(done)return;done=true;clearTimeout(timer);unsubscribe();if(!user){reject(new Error('Connecte-toi pour consulter ce classement.'));return;}fetchRows().then(resolve,reject);},function(){if(done)return;done=true;clearTimeout(timer);unsubscribe();reject(new Error('Connexion au classement impossible.'));});
+  });
+}
 function publishLearningLevel(uid){
   if(!db||!uid) return Promise.resolve(false);
   var progress=readLocalLearningProgress(null);
@@ -1443,7 +1466,7 @@ function initRankingSection(){
   sec.querySelectorAll('.rank-tab').forEach(function(b){ b.addEventListener('click', function(){ load(b.getAttribute('data-type')); }); });
   load('puzzle');
 }
-window.SupaProfiles={init:init, ensureUserProfile:ensureUserProfile, updateStats:updateStats, recordTimedGame:recordTimedGame, recordRatedGame:recordRatedGame, searchUsers:searchUsers, getTopRanking:getTopRanking, getTopLevelRanking:getTopLevelRanking, publishLearningLevel:publishLearningLevel, publishLocalPuzzleRating:publishLocalPuzzleRating, getProfile:getProfile, renderProfileModal:renderProfileModal, readLocalLearningProgress:readLocalLearningProgress, summarizeAccuracyGames:summarizeAccuracyGames, summarizeCentipawnLossGames:summarizeCentipawnLossGames, mergeProfileAnalysisGames:mergeProfileAnalysisGames, renderLocalLearningPanel:renderLocalLearningPanel, renderOwnProfileFallback:renderOwnProfileFallback, lessonProgressSeries:lessonProgressSeries, renderLessonProgressRangeChart:renderLessonProgressRangeChart, bindLessonProgressRangeControls:bindLessonProgressRangeControls, renderProfileActivityChart:renderProfileActivityChart, renderProfileActivityContent:renderProfileActivityContent, initSearchBar:initSearchBar, initRankingSection:initRankingSection, isCompletedUnaidedClassifiedGame:isCompletedUnaidedClassifiedGame, resolveProfileUserColor:resolveProfileUserColor, GAME_TYPES:GAME_TYPES};
+window.SupaProfiles={init:init, ensureUserProfile:ensureUserProfile, updateStats:updateStats, recordTimedGame:recordTimedGame, recordRatedGame:recordRatedGame, searchUsers:searchUsers, getTopRanking:getTopRanking, getTopPuzzleChallengeRanking:getTopPuzzleChallengeRanking, getTopLevelRanking:getTopLevelRanking, publishLearningLevel:publishLearningLevel, publishLocalPuzzleRating:publishLocalPuzzleRating, getProfile:getProfile, renderProfileModal:renderProfileModal, readLocalLearningProgress:readLocalLearningProgress, summarizeAccuracyGames:summarizeAccuracyGames, summarizeCentipawnLossGames:summarizeCentipawnLossGames, mergeProfileAnalysisGames:mergeProfileAnalysisGames, renderLocalLearningPanel:renderLocalLearningPanel, renderOwnProfileFallback:renderOwnProfileFallback, lessonProgressSeries:lessonProgressSeries, renderLessonProgressRangeChart:renderLessonProgressRangeChart, bindLessonProgressRangeControls:bindLessonProgressRangeControls, renderProfileActivityChart:renderProfileActivityChart, renderProfileActivityContent:renderProfileActivityContent, initSearchBar:initSearchBar, initRankingSection:initRankingSection, isCompletedUnaidedClassifiedGame:isCompletedUnaidedClassifiedGame, resolveProfileUserColor:resolveProfileUserColor, GAME_TYPES:GAME_TYPES};
 if(document&&typeof document.querySelector==='function'){
   document.addEventListener('click',handleProfileActivityYearClick);
   if(document.readyState==='loading'&&typeof document.addEventListener==='function') document.addEventListener('DOMContentLoaded',initRankingSection,{once:true});

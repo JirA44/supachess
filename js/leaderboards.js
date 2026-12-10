@@ -118,6 +118,22 @@
       (cached ? " Données en cache local, actualisation en cours." : "");
   }
 
+  function renderPuzzleChallengeRows(type, mode, rows) {
+    const rated = Array.isArray(rows) ? rows : [];
+    heading.textContent = labelFor(type);
+    if (!rated.length) {
+      output.innerHTML = '<div class="leaderboard-empty">Aucun score de compte connecté n’est enregistré pour ce format. Termine un défi en étant connecté à SupaChess.</div>';
+      status.textContent = "0 joueur classé dans ce défi.";
+      return;
+    }
+    const label = { sprint3: "Sprint 3 min", sprint5: "Sprint 5 min", survival: "Survie", battle: "Bataille" }[mode];
+    output.innerHTML = '<div class="leaderboard-table-wrap"><table class="leaderboard-table"><thead><tr><th scope="col">Rang</th><th scope="col">Joueur</th><th scope="col">Meilleur score · ' + label + '</th><th scope="col">Défis terminés</th><th scope="col">Dernier score</th></tr></thead><tbody>' + rated.map((player, index) => {
+      const rank = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : String(index + 1);
+      return '<tr><td>' + rank + '</td><th scope="row">' + escape(player.displayName || "Joueur") + '</th><td>' + Number(player.bestScore || 0) + ' pts</td><td>' + Number(player.played || 0).toLocaleString("fr-FR") + '</td><td>' + Number(player.lastScore || 0) + ' pts</td></tr>';
+    }).join("") + '</tbody></table></div>';
+    status.textContent = rated.length + " joueur(s) classé(s), triés par meilleur score.";
+  }
+
   function engineRowsContent(rows) {
     const rated = (rows || []).filter((entry) => entry.played > 0);
     if (!rated.length) {
@@ -202,6 +218,29 @@
         return;
       }
       renderEngineRows(tournament.getLocalStandings("all"));
+      return;
+    }
+
+    const challengeMode = { puzzleSprint3m: "sprint3", puzzleSprint5m: "sprint5", puzzleSurvival: "survival", puzzleBattle: "battle" }[type];
+    if (challengeMode) {
+      const profiles = window.SupaProfiles;
+      if (!profiles || typeof profiles.getTopPuzzleChallengeRanking !== "function") {
+        renderError(type, "le classement des défis n’est pas disponible sur cette page.");
+        return;
+      }
+      output.innerHTML = '<div class="leaderboard-empty">Chargement des scores de défis…</div>';
+      status.textContent = "Lecture des résultats synchronisés des comptes…";
+      withTimeout(profiles.getTopPuzzleChallengeRanking(challengeMode, 100), REQUEST_TIMEOUT).then((rows) => {
+        if (token !== requestId || selected !== type) return;
+        showOfflineNote("");
+        setRetryVisible(false);
+        renderPuzzleChallengeRows(type, challengeMode, rows);
+      }).catch((error) => {
+        if (token !== requestId || selected !== type) return;
+        const message = error && error.message ? error.message : "erreur inconnue";
+        output.innerHTML = '<div class="leaderboard-empty">' + escape(message) + ' Les résultats apparaîtront ici après connexion et synchronisation.</div>';
+        status.textContent = "Classement des défis indisponible.";
+      });
       return;
     }
 

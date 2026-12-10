@@ -284,23 +284,53 @@ service cloud.firestore {
 
     // Classement communautaire des puzzles (une entrée par compte).
     match /puzzle_leaderboard/{uid} {
+      function validPuzzleRatingFields() {
+        return (!('puzzleElo' in request.resource.data.keys()) && !('puzzlesSolved' in request.resource.data.keys()))
+          || (('puzzleElo' in request.resource.data.keys()) && ('puzzlesSolved' in request.resource.data.keys())
+            && request.resource.data.puzzleElo is int
+            && request.resource.data.puzzleElo >= 400
+            && request.resource.data.puzzleElo <= 4000
+            && request.resource.data.puzzlesSolved is int
+            && request.resource.data.puzzlesSolved >= 0);
+      }
+
+      function validChallengeMode(modes, mode) {
+        return !(mode in modes.keys()) || (modes[mode] is map
+          && modes[mode].keys().hasOnly(['played', 'bestScore', 'totalScore', 'lastScore', 'updatedAt'])
+          && modes[mode].keys().hasAll(['played', 'bestScore', 'totalScore', 'lastScore', 'updatedAt'])
+          && modes[mode].played is int && modes[mode].played >= 1 && modes[mode].played <= 10000000
+          && modes[mode].bestScore is int && modes[mode].bestScore >= 0 && modes[mode].bestScore <= 10000
+          && modes[mode].lastScore is int && modes[mode].lastScore >= 0 && modes[mode].lastScore <= modes[mode].bestScore
+          && modes[mode].totalScore is int && modes[mode].totalScore >= modes[mode].lastScore && modes[mode].totalScore <= 1000000000
+          && modes[mode].updatedAt == request.time);
+      }
+
+      function validChallengeStats() {
+        return !('challengeStats' in request.resource.data.keys())
+          || (request.resource.data.challengeStats is map
+            && request.resource.data.challengeStats.keys().hasOnly(['sprint3', 'sprint5', 'survival', 'battle'])
+            && validChallengeMode(request.resource.data.challengeStats, 'sprint3')
+            && validChallengeMode(request.resource.data.challengeStats, 'sprint5')
+            && validChallengeMode(request.resource.data.challengeStats, 'survival')
+            && validChallengeMode(request.resource.data.challengeStats, 'battle'));
+      }
+
       allow read: if signedIn();
       allow create, update: if owns(uid)
         && request.resource.data.keys().hasOnly([
-          'displayName', 'puzzleElo', 'puzzlesSolved', 'updatedAt'
+          'displayName', 'puzzleElo', 'puzzlesSolved', 'challengeStats', 'updatedAt'
         ])
         && request.resource.data.keys().hasAll([
-          'displayName', 'puzzleElo', 'puzzlesSolved', 'updatedAt'
+          'displayName', 'updatedAt'
         ])
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() > 0
         && request.resource.data.displayName.size() <= 40
         && !request.resource.data.displayName.matches('.*@.*')
-        && request.resource.data.puzzleElo is int
-        && request.resource.data.puzzleElo >= 400
-        && request.resource.data.puzzleElo <= 4000
-        && request.resource.data.puzzlesSolved is int
-        && request.resource.data.puzzlesSolved >= 0
+        && validPuzzleRatingFields()
+        && validChallengeStats()
+        && (('puzzleElo' in request.resource.data.keys())
+          || ('challengeStats' in request.resource.data.keys()))
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
