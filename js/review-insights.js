@@ -72,7 +72,7 @@
       }
 
       if (ISSUE_IDS.has(category)) {
-        player.worstMoves.push({ moveNumber, color: player.color, san: String(row.san || move.san || "?"),
+        player.worstMoves.push({ moveNumber, color: player.color, san: String(row.san || move.san || "?"), classification: category,
           lossCp: row.lossCp, phase, diagnostics: (Array.isArray(row.diagnostics) ? row.diagnostics : []).map((item) => item.code).filter(Boolean) });
       }
     });
@@ -745,9 +745,27 @@
           const listNode = doc.createElement("ol");
           details.appendChild(listNode);
           for (const move of profile.worstMoves) {
-            addText(listNode, "li", move.moveNumber + (move.color === "b" ? "… " : ". ") + move.san +
-              " — perte mesurée : " + (move.lossCp / 100).toFixed(2) + " pion(s)" +
+            const codes = Array.isArray(move.diagnostics) ? move.diagnostics : [];
+            const lesson = codes.includes("PIECE_EN_PRISE_EN_UN_COUP")
+              ? { id: "avoid-hanging-piece", title: "Vérifier les pièces en prise" }
+              : codes.includes("PIECE_SOUS_PRESSION_SUPERIEURE") || codes.includes("DEFENSE_A_VERIFIER")
+                ? { id: "remove-defender", title: "Identifier le défenseur clé" }
+                : move.phase === "opening" ? { id: "phase-opening-01-center", title: "Contrôler le centre" }
+                  : move.phase === "endgame" ? { id: "phase-endgame-01-king", title: "Activer le roi" }
+                    : { id: "phase-middlegame-01-plan", title: "Choisir un plan d’amélioration" };
+            const category = ({ blunder: "Gaffe", mistake: "Erreur", inaccuracy: "Imprécision" })[move.classification] ||
+              (move.lossCp >= 200 ? "Gaffe" : move.lossCp >= 60 ? "Erreur" : "Imprécision");
+            const item = doc.createElement("li");
+            listNode.appendChild(item);
+            addText(item, "span", category + " · " + move.moveNumber + (move.color === "b" ? "… " : ". ") + move.san +
+              " — perte mesurée : " + (Number.isFinite(move.lossCp) ? (move.lossCp / 100).toFixed(2) + " pion(s)" : "indisponible") +
               (move.event ? " · " + move.event : ""));
+            const link = doc.createElement("a");
+            link.className = "review-lesson-link";
+            link.href = "book-lessons.html?lesson=" + encodeURIComponent(lesson.id);
+            link.textContent = "Voir la leçon : " + lesson.title;
+            item.appendChild(doc.createTextNode(" "));
+            item.appendChild(link);
           }
         } else addText(details, "p", "Aucun coup classé comme erreur dans ces parties.");
       }

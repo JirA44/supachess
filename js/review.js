@@ -742,7 +742,10 @@ function reviewRenderLocal(rows, accW, accB, headers) {
   const moveLabel = (r) => `${r.n}.${r.color === "b" ? ".." : ""} ${sanFr(r.san)} ${r.tag} (${Number.isFinite(r.delta) ? "−" + r.delta.toFixed(2) : "non chiffrable"})`;
   const moveButton = (row) => {
     const heading = `${row.n}${row.color === "w" ? "." : "..."} ${sanFr(row.san)}`;
-    return `<li class="review-ply" data-review-ply="${row.ply}"><button type="button" class="review-ply-link" data-review-ply="${row.ply}" aria-label="Aller à la position après ${esc(heading)}">${esc(heading)}</button></li>`;
+    const lesson = lessonForMistake(row, row.ply - 1);
+    const lessonAnchor = lesson
+      ? `<a class="review-lesson-link" href="book-lessons.html?lesson=${encodeURIComponent(lesson.id)}">Leçon : ${esc(lesson.title)}</a>` : "";
+    return `<li class="review-ply" data-review-ply="${row.ply}"><button type="button" class="review-ply-link" data-review-ply="${row.ply}" aria-label="Aller à la position après ${esc(heading)}">${esc(heading)}</button> ${lessonAnchor}</li>`;
   };
   const playerCard = (color, name, accuracy) => {
     const playerLosses = rows.filter((row) => row.color === color && Number.isFinite(row.lossCp)).map((row) => row.lossCp);
@@ -766,6 +769,24 @@ function reviewRenderLocal(rows, accW, accB, headers) {
     }).join("")}</div>
   </section>`;
   };
+  const lessonForMistake = (row, index) => {
+    if (!row || !["inaccuracy", "mistake", "blunder"].includes(row.classification)) return null;
+    const codes = (Array.isArray(row.diagnostics) ? row.diagnostics : []).map((item) => item && item.code);
+    if (codes.includes("PIECE_EN_PRISE_EN_UN_COUP")) return { id: "avoid-hanging-piece", title: "Vérifier les pièces en prise" };
+    if (codes.includes("PIECE_SOUS_PRESSION_SUPERIEURE") || codes.includes("DEFENSE_A_VERIFIER")) return { id: "remove-defender", title: "Identifier le défenseur clé" };
+    const phase = reviewCorrectionPhase({ fen: reviewState.fens && reviewState.fens[index], moveNumber: row.n });
+    const lessons = {
+      opening: { id: "phase-opening-01-center", title: "Contrôler le centre" },
+      middlegame: { id: "phase-middlegame-01-plan", title: "Choisir un plan d’amélioration" },
+      endgame: { id: "phase-endgame-01-king", title: "Activer le roi" },
+    };
+    return lessons[phase] || lessons.middlegame;
+  };
+  const lessonLink = (row, index) => {
+    const lesson = lessonForMistake(row, index);
+    if (!lesson) return "";
+    return `<a class="review-lesson-link" href="book-lessons.html?lesson=${encodeURIComponent(lesson.id)}">Voir la leçon : ${esc(lesson.title)}</a>`;
+  };
   const halfmoveExplanations = rows.map((r, idx) => {
     const cp = r.centipawns;
     const heading = `${r.n}${r.color === "w" ? "." : "..."} ${sanFr(r.san)}`;
@@ -773,7 +794,7 @@ function reviewRenderLocal(rows, accW, accB, headers) {
     const evaluation = r.evaluation && r.evaluation !== "—"
       ? ` · évaluation après ce demi-coup : <strong>${esc(r.evaluation)}</strong>`
       : " · évaluation après ce demi-coup indisponible";
-    if (!cp) return `<li class="review-ply" data-review-ply="${idx + 1}">${moveLink}${evaluation} — analyse en centipions indisponible.</li>`;
+    if (!cp) return `<li class="review-ply" data-review-ply="${idx + 1}">${moveLink}${evaluation} — analyse en centipions indisponible. ${lessonLink(r, idx)}</li>`;
     const loss = cp.lossCp === null ? "non chiffrable (mat ou analyse incomplète)"
       : `${(Math.round(cp.lossCp*10)/10).toLocaleString("fr-FR")} cp`;
     const evalChange = Number.isFinite(cp.swingWhiteCp)
@@ -783,7 +804,7 @@ function reviewRenderLocal(rows, accW, accB, headers) {
     const mateQualityNote = Number.isFinite(r.mateAwareLoss)
       ? " Le classement du coup utilise la distance au mat calculée par Stockfish; aucune perte en centipions n’est revendiquée." : "";
     const noCauseYet=facts||principles?"":"<small>Les contrôles de prise immédiate, pression attaquants/défenseurs et meilleure ligne moteur n’ont pas établi ici une cause tactique précise. La perte est mesurée; une cause positionnelle peut demander une variante plus profonde.</small>";
-    return `<li class="review-ply" data-review-ply="${idx + 1}">${moveLink}${evaluation} — perte / meilleur coup : ${esc(loss)}${esc(evalChange)}. ${esc(cp.explanation)}${esc(mateQualityNote)} ${esc(facts)} ${principles} ${noCauseYet}</li>`;
+    return `<li class="review-ply" data-review-ply="${idx + 1}">${moveLink}${evaluation} — perte / meilleur coup : ${esc(loss)}${esc(evalChange)}. ${esc(cp.explanation)}${esc(mateQualityNote)} ${esc(facts)} ${principles} ${noCauseYet} ${lessonLink(r, idx)}</li>`;
   }).join("");
   const blindspots = rows.flatMap((r) => (r.diagnostics || []).map((d) => ({ ...d, n: r.n, color: r.color })));
   const examples = blindspots.slice(0, 8).map((d) => `<li><strong>${d.n}${d.color === "w" ? "." : "..."} :</strong> ${esc(d.text)} <small>${esc(d.caveat)}</small></li>`).join("");
