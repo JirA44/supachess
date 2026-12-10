@@ -237,6 +237,18 @@ service cloud.firestore {
           || request.resource.data.uid == uid);
       allow update: if owns(uid) && vipFieldsUntouched();
       allow delete: if owns(uid);
+
+      match /rated_games/{gameId} {
+        allow read: if owns(uid);
+        allow create: if owns(uid)
+          && gameId.matches('^[A-Za-z0-9_-]{1,80}$')
+          && request.resource.data.keys().hasOnly(['gameType', 'result', 'createdAt'])
+          && request.resource.data.keys().hasAll(['gameType', 'result', 'createdAt'])
+          && request.resource.data.gameType in ['classic1m', 'classic3m', 'classic5m', 'classic10m', 'classicUnlimited']
+          && request.resource.data.result in ['win', 'loss', 'draw']
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
     }
 
     match /games/{gameId} {

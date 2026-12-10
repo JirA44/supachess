@@ -25,6 +25,9 @@
     database = firebase.firestore(app);
     window.SupaAccounts = { auth: auth, database: database };
     if (window.SupaProfiles) window.SupaProfiles.init(auth, database);
+    auth.onAuthStateChanged(() => {
+      if (typeof window.gamesSubmitPendingRankings === "function") window.gamesSubmitPendingRankings();
+    });
   } catch (error) {
     console.error("SupaChess profile initialization failed:", error);
   }

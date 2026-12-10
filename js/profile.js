@@ -56,11 +56,16 @@ function updateStats(uid, gameType, result, delta){
   if(delta) upd[field+'.rating']=firebase.firestore.FieldValue.increment(delta);
   return ref.set(upd,{merge:true});
 }
-function recordRatedGame(uid, gameType, result, opponentRating) {
+function recordRatedGame(uid, gameType, result, opponentRating, gameId) {
   if (!db || !uid || !GAME_TYPES[gameType] || !['win','loss','draw'].includes(result)) return Promise.resolve(false);
+  gameId=String(gameId||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,80);
+  if(!gameId)return Promise.resolve(false);
   var ref = db.collection('users').doc(uid);
+  var gameRef = ref.collection('rated_games').doc(gameId);
   return db.runTransaction(function(transaction) {
-    return transaction.get(ref).then(function(doc) {
+    return transaction.get(gameRef).then(function(existingGame) {
+      if(existingGame.exists)return true;
+      return transaction.get(ref).then(function(doc) {
       var data = doc.exists ? doc.data() || {} : {};
       var stats = data.stats && data.stats[gameType] || {};
       var played = Math.max(0, Number(stats.played) || 0);
@@ -80,13 +85,15 @@ function recordRatedGame(uid, gameType, result, opponentRating) {
       updates[field + 'peakRating'] = Math.max(Number(stats.peakRating) || rating, rating + delta);
       updates.totalGames = Math.max(0, Number(data.totalGames) || 0) + 1;
       transaction.set(ref, updates, { merge: true });
+      transaction.set(gameRef,{gameType:gameType,result:result,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
       return true;
+      });
     });
   }).catch(function(){ return false; });
 }
-function recordTimedGame(uid, gameType, result, opponentRating) {
+function recordTimedGame(uid, gameType, result, opponentRating, gameId) {
   if (!GAME_TYPES[gameType] || GAME_TYPES[gameType].minutes === undefined) return Promise.resolve(false);
-  return recordRatedGame(uid, gameType, result, opponentRating);
+  return recordRatedGame(uid, gameType, result, opponentRating, gameId);
 }
 function searchUsers(query, limit){
   limit=limit||8;

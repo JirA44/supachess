@@ -8,6 +8,7 @@ let currentGameId = null;
 let currentGameMetadata = {};
 
 const GAMES_SEQUENCE_KEY = "supachess_game_sequence_v1";
+const GAMES_RANKING_SUBMISSIONS = new Set();
 
 function gamesLoad() {
   try {
@@ -131,6 +132,9 @@ function gamesNewEntry() {
     ? estimateOpponentFideLikeElo(setting, thinkTime)
     : null;
   const selfPlayMode = state.gameMode === "self-play" || state.gameMode === "supa-vs-supa" ? state.gameMode : null;
+  let accountUid = null;
+  try { accountUid = window.firebase && window.firebase.auth && window.firebase.auth().currentUser
+    ? window.firebase.auth().currentUser.uid : null; } catch (_) {}
   currentGameMetadata = {
     engineName: state.gameMode === "supa-vs-supa" ? "Supa contre Supa · " + (usesBerserk ? "Berserk 14" : "Stockfish 19") : manual ? null : (usesBerserk ? "Berserk 14 · WebAssembly · 1 thread" : (state.engine && state.engine.engineName) || "Stockfish 19"),
     selfPlayMode,
@@ -138,6 +142,7 @@ function gamesNewEntry() {
     clockMs: { ...(state.clockMs || { w: 0, b: 0 }) },
     userColor: state.userColor,
     playerName: state.gameMode === "supa-vs-supa" ? "Supa Blancs" : state.gameMode === "self-play" ? "Joueur · deux camps" : gamesCurrentPlayerName(),
+    accountUid,
     gameNumber,
     stockfishRatingEstimate: Number.isFinite(estimate) ? estimate : null,
     stockfishRatingSource: Number.isFinite(estimate) ? "supachess-engine-setting-v1" : null,
@@ -314,31 +319,54 @@ function gamesBuildPgn(result) {
 }
 
 function gamesSubmitTimedRanking(entry) {
-  if (entry && entry.selfPlayMode) return;
-  if (!entry || currentGameMetadata.rankingSubmitted || state.phase !== "gameover" ||
-      state.abandoned || state.stopped || entry.result === "*" ||
-      currentGameMetadata.manualMode || currentGameMetadata.trainingAidsUsed !== false) return;
-  const clocks = currentGameMetadata.clockMs || {};
+  if (!entry || entry.rankingSubmitted || entry.selfPlayMode || entry.manualMode || entry.abandoned || entry.stopped ||
+      entry.result === "*" || !["1-0", "0-1", "1/2-1/2"].includes(entry.result)) return;
+  const clocks = entry.clockMs || {};
   if (Number(clocks.w) !== Number(clocks.b)) return;
   const minutes = Number(clocks.w) / 60000;
   const typeByMinutes = { 0: "classicUnlimited", 1: "classic1m", 3: "classic3m", 5: "classic5m", 10: "classic10m" };
   const gameType = typeByMinutes[minutes];
-  if (!gameType || !(state.chess.game_over() || state.timeExpiredColor)) return;
+  if (!gameType || !["w", "b"].includes(entry.userColor)) return;
   let auth = null;
   try { auth = window.firebase && window.firebase.auth ? window.firebase.auth() : null; } catch (_) {}
   const user = auth && auth.currentUser;
-  if (!user || !window.SupaProfiles || typeof window.SupaProfiles.recordTimedGame !== "function") return;
+  if (!user) {
+    entry.rankingSyncStatus = "waiting-auth";
+    gamesStore(gamesLoad().map((game) => game.id === entry.id ? { ...game, rankingSyncStatus: "waiting-auth" } : game));
+    return;
+  }
+  if (!entry.accountUid || entry.accountUid !== user.uid || !window.SupaProfiles ||
+      typeof window.SupaProfiles.recordTimedGame !== "function" || GAMES_RANKING_SUBMISSIONS.has(entry.id)) return;
   let outcome;
   const result = entry.result;
-  const userWon = (result === "1-0" && state.userColor === "w") || (result === "0-1" && state.userColor === "b");
+  const userWon = (result === "1-0" && entry.userColor === "w") || (result === "0-1" && entry.userColor === "b");
   if (result === "1/2-1/2") outcome = "draw";
   else outcome = userWon ? "win" : "loss";
-  currentGameMetadata.rankingSubmitted = true;
-  const opponentRating = Number(currentGameMetadata.stockfishRatingEstimate) ||
-    (Number(currentGameMetadata.stockfishSettingElo) || 1600);
-  Promise.resolve(window.SupaProfiles.recordTimedGame(user.uid, gameType, outcome, opponentRating))
-    .catch(() => {});
+  const opponentRating = Number(entry.stockfishRatingEstimate) || Number(entry.stockfishSettingElo) || 1600;
+  GAMES_RANKING_SUBMISSIONS.add(entry.id);
+  entry.rankingSyncStatus = "pending";
+  gamesStore(gamesLoad().map((game) => game.id === entry.id ? { ...game, rankingSyncStatus: "pending" } : game));
+  Promise.resolve(window.SupaProfiles.recordTimedGame(user.uid, gameType, outcome, opponentRating, entry.id))
+    .then((saved) => {
+      const current = gamesLoad();
+      const updated = current.map((game) => game.id === entry.id
+        ? { ...game, rankingSubmitted: Boolean(saved), rankingSyncStatus: saved ? "synced" : "retry" }
+        : game);
+      gamesStore(updated);
+      entry.rankingSubmitted = Boolean(saved);
+      entry.rankingSyncStatus = saved ? "synced" : "retry";
+      gamesRenderPanel();
+    })
+    .catch(() => {
+      entry.rankingSyncStatus = "retry";
+      gamesStore(gamesLoad().map((game) => game.id === entry.id ? { ...game, rankingSyncStatus: "retry" } : game));
+    })
+    .finally(() => GAMES_RANKING_SUBMISSIONS.delete(entry.id));
 }
+window.gamesSubmitPendingRankings = function() {
+  gamesLoad().filter((game) => !game.rankingSubmitted).forEach(gamesSubmitTimedRanking);
+};
+window.addEventListener("online", window.gamesSubmitPendingRankings);
 
 /* Appelé après chaque coup (joueur + engine) et à la fin de partie. */
 function gamesAutoSave() {
@@ -453,11 +481,15 @@ function gamesRenderPanel() {
       g.trainingAidsUsed === true ? "Avec aides" : "Aides non vérifiées";
     const aidColor = g.trainingAidsUsed === false ? "#8fe3a2" :
       g.trainingAidsUsed === true ? "#ffb38a" : "#c2c9d2";
+    const rankingStatus = g.rankingSubmitted ? " · classement synchronisé" :
+      g.rankingSyncStatus === "pending" ? " · synchronisation du classement…" :
+      g.rankingSyncStatus === "retry" ? " · classement à resynchroniser" :
+      g.rankingSyncStatus === "waiting-auth" ? " · connecte-toi pour synchroniser" : "";
     const gameNumber = Number.isSafeInteger(Number(g.gameNumber)) && Number(g.gameNumber) > 0 ? Number(g.gameNumber) : index + 1;
     const engineDetails = gamesEngineRowDetails(g);
     const halfMoveCount = gamesHalfMoveCount(g);
     return `<div class="game-row" data-id="${esc(g.id)}">
-      <span class="game-meta">Partie n°${gameNumber} · ${esc(when)} · <strong>${esc(resultLabel)}</strong> · ${halfMoveCount} demi-coup${halfMoveCount > 1 ? "s" : ""} · <strong class="game-aid-label" style="color:${aidColor}">${aidLabel}</strong> · préc. B/N ${esc(acc)}${esc(gapLabel)}${esc(gamesAcplDetailsForPgn(g.pgn))}${engineDetails ? `<small class="game-engine-details">${esc(engineDetails)}</small>` : ""}</span>
+      <span class="game-meta">Partie n°${gameNumber} · ${esc(when)} · <strong>${esc(resultLabel)}</strong>${esc(rankingStatus)} · ${halfMoveCount} demi-coup${halfMoveCount > 1 ? "s" : ""} · <strong class="game-aid-label" style="color:${aidColor}">${aidLabel}</strong> · préc. B/N ${esc(acc)}${esc(gapLabel)}${esc(gamesAcplDetailsForPgn(g.pgn))}${engineDetails ? `<small class="game-engine-details">${esc(engineDetails)}</small>` : ""}</span>
       <span class="game-actions">
         <button class="btn mini" data-act="correct" title="Aller à la première erreur à corriger">Corriger</button>
         <button class="btn mini" data-act="dl" title="Télécharger le PGN">⬇ PGN</button>
