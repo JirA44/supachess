@@ -202,7 +202,9 @@
         playShortcut.href = "index.html?clock=" + clocks[type];
         playShortcut.textContent = "▶ Jouer en " + (clocks[type] ? clocks[type] + " min" : "partie sans limite");
       } else {
-        playShortcut.href = "https://jira44.github.io/supachess-web/TRAINING_TACTICS.html";
+        const challengeModes = { puzzleSprint3m: "sprint3", puzzleSprint5m: "sprint5", puzzleSurvival: "survival", puzzleBattle: "battle" };
+        playShortcut.href = "https://jira44.github.io/supachess-web/TRAINING_TACTICS.html" +
+          (challengeModes[type] ? "#challenge-mode-" + challengeModes[type] : type === "puzzle" ? "#puzzle-elo-ranking" : "");
         playShortcut.textContent = "▶ " + (puzzle[type] || (type === "simulatedEngines" ? "Ouvrir le tournoi des moteurs" : "Participer au format sélectionné"));
         if (type === "simulatedEngines") playShortcut.href = "book-lessons.html#engine-tournament";
       }
