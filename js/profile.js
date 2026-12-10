@@ -874,7 +874,12 @@ function renderPracticeEnginePanel(profile){
   var measured=phases.filter(function(key){return comparison[key].status==='measured_observation';});
   var resultHtml=measured.length?'<ul style="margin:8px 0;padding-left:22px">'+measured.map(function(key){
     var result=comparison[key];
-    return '<li><strong>'+phaseLabel[key]+':</strong> '+result.beforeRate.toFixed(1)+' → '+result.afterRate.toFixed(1)+' erreur(s) pour 100 demi-coups · '+result.beforeGames+' partie(s) avant, '+result.afterGames+' après · <a href="'+lessonLink(key)+'" style="color:#9be3b1">Revoir une leçon</a>.</li>';
+    var categories=result.beforeGradeRates&&result.afterGradeRates
+      ?' · Gaffes '+result.beforeGradeRates.blunder.toFixed(1)+' → '+result.afterGradeRates.blunder.toFixed(1)
+        +' · erreurs '+result.beforeGradeRates.mistake.toFixed(1)+' → '+result.afterGradeRates.mistake.toFixed(1)
+        +' · imprécisions '+result.beforeGradeRates.inaccuracy.toFixed(1)+' → '+result.afterGradeRates.inaccuracy.toFixed(1)+' / 100 demi-coups'
+      :'';
+    return '<li><strong>'+phaseLabel[key]+':</strong> '+result.beforeRate.toFixed(1)+' → '+result.afterRate.toFixed(1)+' erreur(s) pour 100 demi-coups'+categories+' · '+result.beforeGames+' partie(s) avant, '+result.afterGames+' après · <a href="'+lessonLink(key)+'" style="color:#9be3b1">Revoir une leçon</a>.</li>';
   }).join('')+'</ul>':phases.length
     ?'<p>Aucune comparaison n’atteint encore le seuil. Pour chaque période, il faut au moins 3 parties et 20 demi-coups évalués à la même cadence.</p>'
     :'<p>Termine une leçon d’ouverture, de milieu de jeu ou de finale pour suivre ensuite l’évolution observée dans tes parties.</p>';
@@ -882,6 +887,7 @@ function renderPracticeEnginePanel(profile){
   return '<section aria-labelledby="profile-practice-engine-title" style="margin:14px 0;padding:14px;border:1px solid #65d6a6;border-radius:12px;background:#172b25;color:#f4f7fb">'+
     '<h4 id="profile-practice-engine-title" style="margin:0 0 6px">Moteur pratique · résultats dans tes parties</h4>'+
     '<p style="margin:4px 0">'+totals.games+' partie(s) analysée(s) automatiquement avec Stockfish · '+totals.moves+' demi-coups évalués'+(rate===null?'':' · '+rate.toFixed(1)+' erreur(s), imprécision(s) ou gaffe(s) pour 100 demi-coups')+'.</p>'+
+    '<p>Répartition : '+totals.blunder+' gaffe(s) · '+totals.mistake+' erreur(s) · '+totals.inaccuracy+' imprécision(s).</p>'+
     weakestHtml+
     (pending.length?'<p>'+pending.length+' partie(s) terminée(s) en attente d’analyse. L’analyse démarre automatiquement à l’ouverture du profil joueur.</p>':'')+
     '<p><strong>Après les leçons :</strong></p>'+resultHtml+

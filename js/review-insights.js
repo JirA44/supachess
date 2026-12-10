@@ -24,7 +24,8 @@
 
   function blankPlayer(name, color, accuracy) {
     const grades = Object.fromEntries(GRADE_IDS.map((id) => [id, 0]));
-    const phases = Object.fromEntries(PHASES.map((id) => [id, { moves: 0, issues: 0 }]));
+    const phases = Object.fromEntries(PHASES.map((id) => [id, { moves: 0, issues: 0,
+      grades: Object.fromEntries(["inaccuracy", "mistake", "blunder"].map((grade) => [grade, 0])) }]));
     return { name, color, moves: 0, ratedMoves: 0, accuracy: Number.isFinite(accuracy) ? accuracy : null,
       grades, phases, diagnostics: {}, worstMoves: [] };
   }
@@ -61,7 +62,10 @@
       const moveNumber = Number(row.n) || Math.floor(index / 2) + 1;
       const phase = phaseOf(fens[index], moveNumber);
       player.phases[phase].moves++;
-      if (ISSUE_IDS.has(category)) player.phases[phase].issues++;
+      if (ISSUE_IDS.has(category)) {
+        player.phases[phase].issues++;
+        player.phases[phase].grades[category]++;
+      }
 
       for (const diagnostic of Array.isArray(row.diagnostics) ? row.diagnostics : []) {
         if (!diagnostic || typeof diagnostic.code !== "string") continue;
@@ -341,6 +345,10 @@
         if (!byTimeControl.has(id)) byTimeControl.set(id, {
           id, date, period: learningPeriodForGame(game.date, marker.completedAt), timeControl: String(game.timeControl),
           moves: Number(phaseStats.moves) || 0, issues: Number(phaseStats.issues) || 0,
+          grades: Object.fromEntries(["inaccuracy", "mistake", "blunder"].map((grade) => [
+            grade, phaseStats.grades && Number.isFinite(Number(phaseStats.grades[grade]))
+              ? Number(phaseStats.grades[grade]) : null,
+          ])),
         });
       }
       const beforeAll = [...byTimeControl.values()].filter((game) => game.period === "before");
@@ -361,7 +369,15 @@
         .sort((a, b) => (b[1].before + b[1].after) - (a[1].before + a[1].after))[0];
       const before = selectedControl ? beforeAll.filter((game) => game.timeControl === selectedControl[0]) : [];
       const after = selectedControl ? afterAll.filter((game) => game.timeControl === selectedControl[0]) : [];
-      const total = (list) => list.reduce((sum, game) => ({ moves: sum.moves + game.moves, issues: sum.issues + game.issues }), { moves: 0, issues: 0 });
+      const total = (list) => list.reduce((sum, game) => {
+        sum.moves += game.moves;
+        sum.issues += game.issues;
+        for (const grade of ["blunder", "mistake", "inaccuracy"]) {
+          if (game.grades[grade] === null) sum.gradesAvailable = false;
+          else sum.grades[grade] += game.grades[grade];
+        }
+        return sum;
+      }, { moves: 0, issues: 0, grades: { blunder: 0, mistake: 0, inaccuracy: 0 }, gradesAvailable: true });
       const prior = total(before), later = total(after);
       const enough = Boolean(selectedControl) && prior.moves >= 20 && later.moves >= 20;
       return [phase, {
@@ -373,6 +389,8 @@
         beforeMoves: prior.moves, afterMoves: later.moves,
         beforeRate: prior.moves ? 100 * prior.issues / prior.moves : null,
         afterRate: later.moves ? 100 * later.issues / later.moves : null,
+        beforeGradeRates: prior.gradesAvailable && before.length ? Object.fromEntries(Object.keys(prior.grades).map((grade) => [grade, 100 * prior.grades[grade] / prior.moves])) : null,
+        afterGradeRates: later.gradesAvailable && after.length ? Object.fromEntries(Object.keys(later.grades).map((grade) => [grade, 100 * later.grades[grade] / later.moves])) : null,
       }];
     }));
   }
