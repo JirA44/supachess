@@ -225,6 +225,7 @@ function reviewHistorySave(pgn, headers = {}, correctionExercises = [], analysis
     date: /^\d{4}\.\d{2}\.\d{2}$/.test(String(headers.Date || "")) ? headers.Date : "",
     timeControl: headers.TimeControl || "",
     sourceGameId: headers.SupaChessSourceGameId || (existing && existing.sourceGameId) || null,
+    accountUid: headers.SupaChessAccountUid || (existing && existing.accountUid) || null,
     userColor: headers.SupaChessUserColor || (existing && existing.userColor) || null,
     trainingAidsUsed: headers.SupaChessTrainingAidsUsed === "true" ? true
       : headers.SupaChessTrainingAidsUsed === "false" ? false

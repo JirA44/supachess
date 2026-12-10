@@ -814,6 +814,67 @@ function bindProfilePerformanceRangeControls(container){
     });
   });
 }
+function renderPracticeEnginePanel(profile){
+  var played=[],reviewed=[],lessons={};
+  try{
+    played=JSON.parse(localStorage.getItem('supachess_games')||'[]');
+    reviewed=JSON.parse(localStorage.getItem('supachess_reviewed_pgns')||'[]');
+    lessons=JSON.parse(localStorage.getItem('supachess-book-lessons-v1')||'{}');
+  }catch(_e){}
+  if(!Array.isArray(played))played=[];
+  if(!Array.isArray(reviewed))reviewed=[];
+  if(!lessons||typeof lessons!=='object'||Array.isArray(lessons))lessons={};
+  var profileNames=[profile.displayName,profile.email&&String(profile.email).split('@')[0]].filter(Boolean).map(function(name){return String(name).trim().toLocaleLowerCase();});
+  var owned=new Map();
+  played.forEach(function(game){
+    if(!game||!game.id)return;
+    var pgnName=String(game.pgn||'').match(/^\[SupaChessPlayerName\s+"([^"]+)"\]/mi);
+    var names=[game.playerName,pgnName&&pgnName[1]].filter(Boolean).map(function(name){return String(name).trim().toLocaleLowerCase();});
+    if(game.accountUid===profile.uid||(!game.accountUid&&names.some(function(name){return profileNames.includes(name);})))owned.set(String(game.id),game);
+  });
+  var analyzedById=new Map();
+  reviewed.forEach(function(item){
+    if(!item||!item.analysis||item.analysis.version!==1||!item.sourceGameId)return;
+    var game=owned.get(String(item.sourceGameId));
+    if(!game)return;
+    analyzedById.set(String(game.id),{item:item,game:game});
+  });
+  var completed=Array.from(owned.values()).filter(function(game){
+    return ['1-0','0-1','1/2-1/2'].includes(String(game.result||''))&&!game.stopped&&!game.abandoned&&!game.selfPlayMode&&!game.manualMode;
+  });
+  var pending=completed.filter(function(game){return !analyzedById.has(String(game.id));});
+  var gameHistory=[],totals={games:0,moves:0,issues:0,blunder:0,mistake:0,inaccuracy:0};
+  analyzedById.forEach(function(pair,id){
+    var item=pair.item,game=pair.game;
+    var color=game.userColor||item.userColor;
+    var p=(item.analysis.players||[]).find(function(candidate){return candidate&&candidate.color===color;});
+    if(!p||!color)return;
+    totals.games++;
+    totals.moves+=Number(p.ratedMoves)||0;
+    ['blunder','mistake','inaccuracy'].forEach(function(key){var count=Number(p.grades&&p.grades[key])||0;totals[key]+=count;totals.issues+=count;});
+    gameHistory.push({id:id,date:game.date||item.date||item.analyzedAt||'',timeControl:item.timeControl||'',phases:p.phases||{}});
+  });
+  var rate=totals.moves?100*totals.issues/totals.moves:null;
+  var comparison=window.ReviewInsights&&typeof window.ReviewInsights.compareLessonTransfer==='function'
+    ?window.ReviewInsights.compareLessonTransfer(gameHistory,lessons):{};
+  var phases=Object.keys(comparison);
+  var phaseLabel={opening:'Ouverture',middlegame:'Milieu de jeu',endgame:'Finale'};
+  var measured=phases.filter(function(key){return comparison[key].status==='measured_observation';});
+  var resultHtml=measured.length?'<ul style="margin:8px 0;padding-left:22px">'+measured.map(function(key){
+    var result=comparison[key];
+    return '<li><strong>'+phaseLabel[key]+':</strong> '+result.beforeRate.toFixed(1)+' → '+result.afterRate.toFixed(1)+' erreur(s) pour 100 demi-coups · '+result.beforeGames+' partie(s) avant, '+result.afterGames+' après.</li>';
+  }).join('')+'</ul>':phases.length
+    ?'<p>Aucune comparaison n’atteint encore le seuil. Pour chaque période, il faut au moins 3 parties et 20 demi-coups évalués à la même cadence.</p>'
+    :'<p>Termine une leçon d’ouverture, de milieu de jeu ou de finale pour suivre ensuite l’évolution observée dans tes parties.</p>';
+  var href='https://jira44.github.io/supachess-web/PLAYER_ANALYSIS.html';
+  return '<section aria-labelledby="profile-practice-engine-title" style="margin:14px 0;padding:14px;border:1px solid #65d6a6;border-radius:12px;background:#172b25;color:#f4f7fb">'+
+    '<h4 id="profile-practice-engine-title" style="margin:0 0 6px">Moteur pratique · résultats dans tes parties</h4>'+
+    '<p style="margin:4px 0">'+totals.games+' partie(s) analysée(s) automatiquement avec Stockfish · '+totals.moves+' demi-coups évalués'+(rate===null?'':' · '+rate.toFixed(1)+' erreur(s), imprécision(s) ou gaffe(s) pour 100 demi-coups')+'.</p>'+
+    (pending.length?'<p>'+pending.length+' partie(s) terminée(s) en attente d’analyse. L’analyse démarre automatiquement à l’ouverture du profil joueur.</p>':'')+
+    '<p><strong>Après les leçons :</strong></p>'+resultHtml+
+    '<a href="'+href+'" style="display:inline-block;margin-top:6px;padding:8px 12px;border-radius:8px;background:#214b38;color:#fff;font-weight:700;text-decoration:none">'+(pending.length?'Analyser automatiquement les parties':'Voir le profil de pratique')+'</a>'+
+    '<small style="display:block;margin-top:8px;opacity:.8">Les analyses et comparaisons restent sur cet appareil. Une évolution observée ne prouve pas à elle seule que la leçon en est la cause.</small></section>';
+}
 
 function renderDiagnosticProfile(){
   var report=readDiagnosticProfile();
@@ -1275,6 +1336,7 @@ function renderLocalLearningPanel(data){
     '<div class="profile-learning-stats"><div><strong>'+local.completed.length+' / '+local.attempted.length+'</strong> <span>'+profileText('profile_lessons_mastered_attempted','leçons maîtrisées / commencées')+'</span></div><div><strong>'+local.moveExercises+'</strong> <span>'+profileText('profile_correction_moves','demi-coups à revoir')+'</span></div><div><strong>'+local.puzzlesSolved+'</strong> <span>'+profileText('profile_puzzles_solved','problèmes résolus')+'</span></div><div><strong>'+local.practiceSessions+'</strong> <span>'+profileText('profile_practice_sessions','séances d’entraînement')+'</span></div></div>'+
     renderProfileActivityChart(local.activityEvents)+
     renderProfilePerformancePanel(local.performanceGames)+
+    renderPracticeEnginePanel(data)+
     renderExerciseCharts(local)+renderDiagnosticProfile()+renderCorrectionProgressSummary(local)+
     '<h4>'+profileText('profile_mastery_title','Maîtrise et progression')+'</h4><ul class="profile-mastery-list">'+training.map(function(item){var label=escapeProfileText(item.label);var value='<strong>'+item.value+'</strong>';return '<li>'+(item.href?'<a class="profile-mastery-link" href="'+item.href+'" aria-label="'+label+' : '+item.value+'">'+label+value+'</a>':'<div class="profile-mastery-entry">'+label+value+'</div>')+'</li>';}).join('')+'</ul>'+
     '<div class="profile-learning-actions"><div class="profile-resume-card"><a class="profile-resume-link" href="'+weaknessesUrl+'"><span>🎯 Travailler mes plus grandes lacunes<small style="display:block;font-weight:500;opacity:.82;margin-top:3px">'+escapeProfileText(weaknessFocusText)+'</small></span><span aria-hidden="true">›</span></a></div><a class="profile-diagnostic-button" role="button" href="index.html?start-diagnostic=1#level-diagnostic-banner">🧭 Passer le diagnostic de niveau</a><small class="profile-diagnostic-help">Relance un bilan de 10 parties analysées par Stockfish.</small><div class="profile-resume-card"><a class="profile-resume-link" href="'+exercisesUrl+'"><span>'+profileText('profile_resume_exercises','Reprendre mes exercices')+'</span><span aria-hidden="true">›</span></a></div><div class="profile-resume-card"><a class="profile-resume-link" href="https://jira44.github.io/supachess/book-lessons.html?next=1"><span>'+profileText('profile_resume_lessons','Reprendre mes leçons')+'</span><span aria-hidden="true">›</span></a></div><div class="profile-resume-card"><a class="profile-resume-link" href="https://jira44.github.io/supachess-web/TRAINING_OPENINGS.html"><span>'+profileText('profile_resume_mastery','Reprendre l’entraînement de maîtrise')+'</span><span aria-hidden="true">›</span></a></div></div>';

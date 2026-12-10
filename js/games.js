@@ -513,7 +513,13 @@ document.getElementById("games-list").addEventListener("click", (e) => {
   if (act === "dl") {
     gamesDownload(`supachess_${id}.pgn`, game.pgn);
   } else if (act === "analyse") {
-    if (typeof reviewStart === "function") reviewStart(game.pgn);
+    if (typeof reviewStart === "function") reviewStart(game.pgn, {
+      SupaChessSourceGameId: String(game.id || ""),
+      SupaChessAccountUid: String(game.accountUid || ""),
+      SupaChessUserColor: game.userColor || "",
+      SupaChessTrainingAidsUsed: typeof game.trainingAidsUsed === "boolean" ? String(game.trainingAidsUsed) : "",
+      SupaChessUnassistedMode: game.unassistedMode ? "true" : "false",
+    });
   } else if (act === "correct") {
     if (typeof reviewCorrectPgn === "function") reviewCorrectPgn(game.pgn);
   } else if (act === "del") {
