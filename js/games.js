@@ -363,8 +363,40 @@ function gamesSubmitTimedRanking(entry) {
     })
     .finally(() => GAMES_RANKING_SUBMISSIONS.delete(entry.id));
 }
+function gamesLegacyRankNameMatches(entry, user) {
+  if (!entry || !user || entry.accountUid || entry.selfPlayMode || entry.manualMode ||
+      entry.abandoned || entry.stopped || !["1-0", "0-1", "1/2-1/2"].includes(entry.result) ||
+      !["w", "b"].includes(entry.userColor)) return false;
+  const clocks = entry.clockMs || {};
+  if (Number(clocks.w) !== Number(clocks.b)) return false;
+  const minutes = Number(clocks.w) / 60000;
+  if (![0, 1, 3, 5, 10].includes(minutes)) return false;
+  const accountNames = [user.displayName, user.email && user.email.split("@")[0]]
+    .map((name) => String(name || "").trim().toLocaleLowerCase())
+    .filter((name) => name && name !== "joueur");
+  if (!accountNames.length) return false;
+  const pgnName = String(entry.pgn || "").match(/^\[SupaChessPlayerName\s+"([^"\r\n]+)"\]/mi);
+  const localNames = [entry.playerName, pgnName && pgnName[1]]
+    .map((name) => String(name || "").trim().toLocaleLowerCase())
+    .filter((name) => name && name !== "joueur");
+  return localNames.some((name) => accountNames.includes(name));
+}
 window.gamesSubmitPendingRankings = function() {
-  gamesLoad().filter((game) => !game.rankingSubmitted).forEach(gamesSubmitTimedRanking);
+  let auth = null;
+  try { auth = window.firebase && window.firebase.auth ? window.firebase.auth() : null; } catch (_) {}
+  const user = auth && auth.currentUser;
+  const games = gamesLoad();
+  let changed = false;
+  if (user && user.uid) {
+    for (const game of games) {
+      if (!game.accountUid && gamesLegacyRankNameMatches(game, user)) {
+        game.accountUid = user.uid;
+        changed = true;
+      }
+    }
+  }
+  if (changed) gamesStore(games);
+  games.filter((game) => !game.rankingSubmitted).forEach(gamesSubmitTimedRanking);
 };
 window.addEventListener("online", window.gamesSubmitPendingRankings);
 
