@@ -14,11 +14,26 @@ var GAME_TYPES = {
   classicUnlimited: {label:'Classique sans limite', icon:'∞', defaultRating:1200, minutes:0}
 };
 function init(a,d){ auth=a; db=d; }
+function accountDisplayName(user){
+  var name=String(user&&user.displayName||user&&user.email&&user.email.split('@')[0]||'').replace(/[@<>\r\n\t]/g,'').trim().slice(0,40);
+  return name.toLocaleLowerCase()==='joueur'?'':name;
+}
+function rankingDisplayName(data){
+  var name=String(data&&data.displayName||'').trim();
+  if(!name||name.toLocaleLowerCase()==='joueur')name=String(data&&data.email||'').split('@')[0];
+  return String(name||'Joueur').replace(/[@<>\r\n\t]/g,'').trim().slice(0,40)||'Joueur';
+}
 function ensureUserProfile(user){
   if(!db||!user||!user.uid) return Promise.resolve();
   var ref=db.collection('users').doc(user.uid);
   return ref.get().then(function(doc){
-    if(doc.exists) return null;
+    if(doc.exists){
+      var existing=doc.data()||{};
+      var fallbackName=accountDisplayName(user);
+      if(fallbackName&&(!existing.displayName||String(existing.displayName).trim().toLocaleLowerCase()==='joueur'))
+        return ref.set({displayName:fallbackName},{merge:true});
+      return null;
+    }
     var data={
       uid:user.uid,
       email:user.email||'',
@@ -84,6 +99,9 @@ function recordRatedGame(uid, gameType, result, opponentRating, gameId) {
       updates[field + 'rating'] = rating + delta;
       updates[field + 'peakRating'] = Math.max(Number(stats.peakRating) || rating, rating + delta);
       updates.totalGames = Math.max(0, Number(data.totalGames) || 0) + 1;
+      var currentUser=auth&&auth.currentUser;
+      var fallbackName=currentUser&&currentUser.uid===uid?accountDisplayName(currentUser):'';
+      if(fallbackName&&(!data.displayName||String(data.displayName).trim().toLocaleLowerCase()==='joueur'))updates.displayName=fallbackName;
       transaction.set(ref, updates, { merge: true });
       transaction.set(gameRef,{gameType:gameType,result:result,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
       return true;
@@ -124,7 +142,7 @@ function getTopRanking(gameType, limit){
       var played=Math.max(0,Number(stats.played)||0);
       var puzzlesSolved=Math.max(0,Number(d.puzzlesSolved)||0);
       if(!(played>0)&&!(gameType==='puzzle'&&puzzlesSolved>0))return;
-      out.push({uid:doc.id, displayName:d.displayName, rating:(Number(stats.rating)||1200), peakRating:(Number(stats.peakRating)||Number(stats.rating)||1200), puzzlesSolved:puzzlesSolved, stats:d.stats});
+      out.push({uid:doc.id, displayName:rankingDisplayName(d), rating:(Number(stats.rating)||1200), peakRating:(Number(stats.peakRating)||Number(stats.rating)||1200), puzzlesSolved:puzzlesSolved, stats:d.stats});
     });
     return out;
   }).catch(function(){ return []; });
@@ -195,7 +213,7 @@ function getTopLevelRanking(limit){
       var data=doc.data()||{};
       var level=Number(data.learningLevel);
       if(!Number.isFinite(level)||level<1) return;
-      out.push({uid:doc.id,displayName:data.displayName||profileText('profile_guest','Joueur'),level:level,xp:Math.max(0,Number(data.learningXP)||0),rankName:data.learningLevelName||profileRankName(level)});
+      out.push({uid:doc.id,displayName:rankingDisplayName(data),level:level,xp:Math.max(0,Number(data.learningXP)||0),rankName:data.learningLevelName||profileRankName(level)});
     });
     return out.sort(function(a,b){return b.level-a.level||b.xp-a.xp||String(a.displayName).localeCompare(String(b.displayName));}).slice(0,limit);
   });
