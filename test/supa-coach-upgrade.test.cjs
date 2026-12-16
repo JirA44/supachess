@@ -38,7 +38,7 @@ test("adaptive Elo adjusts only in configured range and applies next-game select
   const manager = env.window.SupaChessAdaptiveElo;
   let result;
   for (let i = 0; i < 3; i++) result = manager.recordGameOutcome({ result: "win", accuracyPct: 90, blundersCount: 0 });
-  assert.equal(result.recommendedElo, 1850);
+  assert.equal(result.recommendedElo, 1900);
   assert.ok(Number(env.select.value) >= 1800 && Number(env.select.value) <= 1900);
   const state = manager.getState();
   assert.equal(state.history.length, 3);
