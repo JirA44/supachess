@@ -27,7 +27,7 @@ function makeGameContext(currentUser) {
       };
     },
   };
-  const window = { firebase: { auth: () => ({ currentUser }) } };
+  const window = { firebase: { auth: () => ({ currentUser }) }, addEventListener() {} };
   const context = vm.createContext({
     window,
     document,
