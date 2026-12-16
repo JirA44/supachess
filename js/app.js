@@ -1053,6 +1053,10 @@ function buildCandidates(lines, fen) {
   state.candidates = lines.map((line, i) => {
     const deltaCp = Math.max(0, bestVal - scoreValue(line));
     const args = buildArguments(fen, line, best, state.fenHistory);
+    if (i > 0 && i < 3 && deltaCp <= 25) {
+      args.pros.unshift("Coup solide : dans le Top 3 et à moins de 0,25 pion du meilleur choix. Ce n'est pas une erreur.");
+      args.cons = args.cons.filter(message => !/^Perd 0\\.(0[1-9]|1[0-9]|2[0-5]) point d'éval/.test(message));
+    }
     const reply = buildReplyInfo(fen, line.pv);
     const bd = computeBreakdown(fen, line);
     const uci = line.pv[0];
