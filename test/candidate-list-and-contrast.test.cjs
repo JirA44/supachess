@@ -11,7 +11,7 @@ function loadSettings(storage = {}) {
   const output = { textContent: "" };
   const document = {
     body: { dataset: {} }, documentElement: root,
-    getElementById(id) { return id === "analysis-multipv" ? slider : id === "analysis-multipv-value" ? output : null; },
+    getElementById(id) { return id === "board" ? {} : id === "analysis-multipv" ? slider : id === "analysis-multipv-value" ? output : null; },
     querySelectorAll() { return []; }, addEventListener(type, fn) { listeners["document:"+type] = fn; }
   };
   root.dataset = {};
