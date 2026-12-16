@@ -46,6 +46,7 @@
   global.SupaChessUpgrade = global.SupaChessUpgrade || {};
   global.SupaChessUpgrade.AdaptiveEloManager = AdaptiveEloManager;
   global.SupaChessAdaptiveElo = new AdaptiveEloManager();
+  global.SupaChessAdaptiveElo.applyToNextGame();
   global.addEventListener("supachess:game-over", () => {
     let games = [];
     try { games = JSON.parse(global.localStorage.getItem("supachess_games") || "[]"); } catch (_) {}
