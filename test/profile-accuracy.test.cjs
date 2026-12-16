@@ -115,7 +115,7 @@ test("renderProfileModal replaces the loading dialog before filling profile cont
   assert.doesNotMatch(profileContent.innerHTML, /My learning|Puzzles solved|Resume my exercises/);
 });
 
-test("le profil affiche les 9 modes de jeu dans une grille dédiée", () => {
+test("le profil affiche les 10 modes de jeu dans une grille dédiée", () => {
   window.SupaProfiles.init({ currentUser: { uid: "player-1" } }, null);
   window.SupaProfiles.renderProfileModal({
     uid: "player-1",
@@ -124,7 +124,7 @@ test("le profil affiche les 9 modes de jeu dans une grille dédiée", () => {
     stats: { puzzle: { rating: 1400, played: 3, wins: 2, draws: 1, losses: 0 } },
   });
   assert.match(profileContent.innerHTML, /class="profile-mode-grid"/);
-  assert.equal((profileContent.innerHTML.match(/class="profile-mode-card"/g) || []).length, 9);
+  assert.equal((profileContent.innerHTML.match(/class="profile-mode-card"/g) || []).length, 10);
   assert.doesNotMatch(profileContent.innerHTML, /<\/strong><span>leçons/);
   assert.match(profileContent.innerHTML, /<\/strong> <span>leçons maîtrisées/);
 });
