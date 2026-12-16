@@ -160,3 +160,8 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(8, 145, 178, .36), rgba
 #input-import-profile { max-width:100%; }
 #supa-profile-status { min-height:1em; color:#a5f3fc; font-size:.8rem; }
 .review-grade-unrated { --review-grade-color:#38bdf8 !important; opacity:1 !important; }
+
+#supa-adaptive-elo-controls { margin:10px 0; padding:10px; border:1px solid rgba(56,189,248,.4); border-radius:9px; background:linear-gradient(135deg,#030817,#102b70); }
+#supa-adaptive-elo-controls label { display:flex; align-items:center; gap:8px; color:#e0f2fe; font-size:.82rem; }
+#supa-adaptive-elo-toggle { accent-color:#22d3ee; }
+#supa-adaptive-elo-status { margin-top:5px; color:#67e8f9; font-size:.78rem; }
