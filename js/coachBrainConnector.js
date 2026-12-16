@@ -39,7 +39,7 @@
     turnStartedAt = global.performance && performance.now ? performance.now() : Date.now();
   }
   function onPlayerMoveEvaluated(detail) {
-    if (!detail || !detail.fenBefore || !NS || !global.SupaChessBrain) return null;
+    if (!detail || !detail.fenBefore || !NS || !global.SupaCoachBrain) return null;
     const now = global.performance && performance.now ? performance.now() : Date.now();
     let durationSec = Number.isFinite(Number(detail.moveDurationSec)) ? Number(detail.moveDurationSec) : null;
     if (durationSec === null && detail.ply != null && moveDurations.has(detail.ply)) durationSec = moveDurations.get(detail.ply);
