@@ -55,5 +55,13 @@
     const metrics={safety:Math.max(5,100-errors/total*100),tactics:Math.max(5,Math.min(100,good/total*100)),structure:Math.max(5,Math.min(100,acc*.75+25)),initiative:Math.max(5,Math.min(100,good/total*85+15)),endgame:Math.max(5,Math.min(100,acc))};
     tracker.updateAfterGame(metrics);g.profileRadarProcessed=true;try{global.localStorage.setItem("supachess_games",JSON.stringify(games));}catch(_){}
   });
-  global.document?.addEventListener("DOMContentLoaded",()=>tracker.render(),{once:true});
+  global.document?.addEventListener("DOMContentLoaded",()=>{
+    tracker.render();
+    global.document.getElementById("btn-export-profile")?.addEventListener("click",()=>tracker.exportProfileJson());
+    global.document.getElementById("input-import-profile")?.addEventListener("change",async e=>{
+      const file=e.target.files&&e.target.files[0]; if(!file)return;
+      const status=global.document.getElementById("supa-profile-status");
+      try{await tracker.importProfileJson(file);if(status)status.textContent="Profil importé et vérifié localement.";}catch(err){if(status)status.textContent=err.message||"Fichier de profil invalide.";}finally{e.target.value="";}
+    });
+  },{once:true});
 })(window);
