@@ -111,7 +111,13 @@
       const blockers = pawns.filter(p => (p.r + p.c) % 2 === bishopColor);
       if (blockers.length < 3) return [];
       const ownPawnSquares = new Set(pawns.map(p => p.square));
-      const legalMoves = chess.moves({ square: bishop.square, verbose: true });
+      // chess.js ne génère que les coups du trait : on construit une position
+      // d'observation au trait du camp analysé pour mesurer la mobilité du fou.
+      const probeParts = chess.fen().split(" ");
+      probeParts[1] = color;
+      probeParts[3] = "-";
+      const probe = new root.Chess(probeParts.join(" "));
+      const legalMoves = probe.moves({ square: bishop.square, verbose: true });
       // Un fou enfermé derrière ses propres pions, avec peu de cases utiles.
       const forwardMoves = legalMoves.filter(m => !ownPawnSquares.has(m.to));
       if (forwardMoves.length > 4) return [];
