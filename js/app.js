@@ -906,6 +906,7 @@ async function startTurn() {
     return;
   }
   if (state.gameMode === "self-play") {
+    if (window.SupaCoachLearning) window.SupaCoachLearning.markTurnStart();
     state.phase = "userTurn";
     startPlayerClock(state.chess.turn());
     syncPauseButton();
