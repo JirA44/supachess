@@ -4,6 +4,8 @@
   "use strict";
   const KEY = "supachess_supa_coach_learning_v1";
   const MAX_MOVES = 240;
+  let turnStartedAt = Date.now();
+  let activeLesson = null;
 
   function load() {
     try {
@@ -33,6 +35,7 @@
     if (averageLoss >= 18 && averageLoss < 90 && losses.length >= 8) return { kind: "passif", label: "Jeu prudent — développer l'initiative", advice: "Tu perds progressivement de l'évaluation sans grosse gaffe. Cherche un plan actif : améliore ta pire pièce, prépare une rupture de pion ou crée une menace concrète.", fastRate, forcedRate, averageLoss, averageTime: avgTime };
     return { kind: "equilibre", label: "Profil équilibré", advice: "Continue à vérifier les réponses adverses et à comparer tes plans avec les meilleures idées de la position.", fastRate, forcedRate, averageLoss, averageTime: avgTime };
   }
+  function markTurnStart() { turnStartedAt = Date.now(); }
   function recordMove(sample) {
     if (!sample || !sample.fenBefore || !sample.fenAfter) return null;
     const data = load();
@@ -41,12 +44,14 @@
       san: String(sample.san || ""), uci: String(sample.uci || ""),
       color: sample.color === "b" ? "b" : "w", forced: !!sample.forced,
       deltaCp: Number.isFinite(Number(sample.deltaCp)) ? Number(sample.deltaCp) : null,
-      thinkSeconds: Math.max(0, Number(sample.thinkSeconds) || 0),
+      thinkSeconds: Math.max(0, Number(sample.thinkSeconds) || ((Date.now() - turnStartedAt) / 1000)),
       from: sample.from || "", to: sample.to || ""
     };
     data.moves.push(item);
     data.moves = data.moves.slice(-MAX_MOVES);
     save(data);
+    renderProfile(profile(data));
+    turnStartedAt = Date.now();
     const sameSide = data.moves.filter(m => m.color === item.color);
     const lastFour = sameSide.slice(-4);
     let planAlert = null;
@@ -80,6 +85,48 @@
       hints: hintsFor(finding), level: 0
     };
   }
+  function renderProfile(p) {
+    const host = root.document && root.document.getElementById("supa-learning-profile");
+    if (!host) return;
+    host.innerHTML = "<strong>" + escapeHtml(p.label) + "</strong><p>" + escapeHtml(p.advice) + "</p><small>" +
+      "Coups mémorisés : " + load().moves.length + " · coups rapides : " + Math.round(p.fastRate * 100) +
+      "% · coups forcés : " + Math.round(p.forcedRate * 100) + "%</small>";
+  }
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+  }
+  function showLesson(lesson) {
+    activeLesson = lesson;
+    const host = root.document && root.document.getElementById("supa-mini-lesson");
+    if (!host || !lesson) return;
+    host.hidden = false;
+    host.innerHTML = "<strong>Mini-leçon Supa</strong><p>" + escapeHtml(lesson.prompt) + "</p>" +
+      '<label for="supa-lesson-answer">Ton coup (notation SAN)</label><input id="supa-lesson-answer" type="text" placeholder="Ex. Cf3" autocomplete="off">' +
+      '<div class="coach-actions"><button type="button" data-supa-lesson="check">Vérifier</button><button type="button" data-supa-lesson="hint">Indice suivant</button><button type="button" data-supa-lesson="close">Fermer</button></div>' +
+      '<p id="supa-lesson-feedback" role="status" aria-live="polite"></p>';
+  }
+  function initUI() {
+    if (!root.document || root.document.documentElement.dataset.supaLearningBound) return;
+    root.document.documentElement.dataset.supaLearningBound = "1";
+    root.document.addEventListener("click", event => {
+      const action = event.target && event.target.closest && event.target.closest("[data-supa-lesson]");
+      if (!action || !activeLesson) return;
+      const feedback = root.document.getElementById("supa-lesson-feedback");
+      if (action.dataset.supaLesson === "close") {
+        const host = root.document.getElementById("supa-mini-lesson");
+        if (host) host.hidden = true;
+        activeLesson = null;
+      } else if (action.dataset.supaLesson === "hint") {
+        activeLesson.level = Math.min(3, activeLesson.level + 1);
+        if (feedback) feedback.textContent = activeLesson.hints[activeLesson.level - 1] || "Tu as utilisé les trois indices.";
+      } else if (action.dataset.supaLesson === "check") {
+        const input = root.document.getElementById("supa-lesson-answer");
+        const result = checkAnswer(activeLesson.fen, input && input.value, activeLesson.bestUci);
+        if (feedback) feedback.textContent = result.message;
+      }
+    });
+    renderProfile(getProfile());
+  }
   function checkAnswer(fen, san, bestUci) {
     if (!root.Chess || !fen || !String(san || "").trim()) return { valid: false, correct: false, message: "Saisis un coup en notation SAN, par exemple Cf3." };
     try {
@@ -91,5 +138,9 @@
       return { valid: true, correct: uci === bestUci, message: uci === bestUci ? "Exact : tu as trouvé le coup de référence Stockfish !" : "Coup légal, mais ce n'est pas le premier choix de Stockfish. Demande un indice ou cherche une meilleure défense." };
     } catch (_) { return { valid: false, correct: false, message: "Impossible de vérifier ce coup." }; }
   }
-  root.SupaCoachLearning = Object.freeze({ recordMove, getProfile, getHistory, clear, buildLesson, checkAnswer });
+  root.SupaCoachLearning = Object.freeze({ markTurnStart, recordMove, getProfile, getHistory, clear, buildLesson, showLesson, checkAnswer, initUI });
+  if (root.document) {
+    if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", initUI, { once: true });
+    else initUI();
+  }
 })(typeof globalThis !== "undefined" ? globalThis : window);
