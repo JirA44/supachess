@@ -282,7 +282,23 @@ function buildArguments(fenBefore, line, bestLine, history) {
     cons.push(`Position défavorable après ce coup (éval ${evalTxt})`);
   }
 
-  return { san, pros: dedup(pros), cons: dedup(cons) };
+  // Déduction symbolique locale : aucune requête réseau, uniquement chess.js.
+  // Les indices décrivent la position après le coup candidat.
+  let expertFindings = [];
+  if (typeof SupaCoachBrain !== "undefined" && SupaCoachBrain && typeof SupaCoachBrain.analyze === "function") {
+    try {
+      expertFindings = SupaCoachBrain.analyze(after.fen(), { color }).findings || [];
+      for (const finding of expertFindings) {
+        if (finding.type === "warning") cons.push(finding.message);
+        else pros.push(finding.message);
+      }
+    } catch (error) {
+      // Le coach heuristique historique reste disponible si l'analyse symbolique échoue.
+      console.warn("[SupaCoachBrain] analyse ignorée :", error);
+    }
+  }
+
+  return { san, pros: dedup(pros), cons: dedup(cons), insights: expertFindings };
 }
 
 /* ── SAN français (K→R, Q→D, R→T, B→F, N→C) ── */
