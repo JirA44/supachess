@@ -23,17 +23,38 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Autotests - full suite
+        id: full-tests
+        continue-on-error: true
         run: npm test
       - name: Autotests - dedicated SupaCoach suite
+        id: coach-tests
+        continue-on-error: true
         run: npm run test:supa-coach
       - name: Autovalidation - syntax and required modules
+        id: syntax-checks
+        continue-on-error: true
         run: |
           node --check js/supaCoachLongitudinal.js
           node --check js/supaCoachQuality.js
           node --check js/games.js
           node --check scripts/supa-coach-certify.cjs
       - name: Autoverification and autocertification
+        if: always()
+        env:
+          FULL_TEST_STATUS: ${{ steps.full-tests.outcome }}
+          COACH_TEST_STATUS: ${{ steps.coach-tests.outcome }}
+          SYNTAX_STATUS: ${{ steps.syntax-checks.outcome }}
         run: npm run certify:supa-coach
+      - name: Enforce certification gate
+        if: always()
+        env:
+          FULL_TEST_STATUS: ${{ steps.full-tests.outcome }}
+          COACH_TEST_STATUS: ${{ steps.coach-tests.outcome }}
+          SYNTAX_STATUS: ${{ steps.syntax-checks.outcome }}
+        run: |
+          test "$FULL_TEST_STATUS" = success
+          test "$COACH_TEST_STATUS" = success
+          test "$SYNTAX_STATUS" = success
       - name: Publish certification evidence
         if: always()
         uses: actions/upload-artifact@v4
