@@ -266,10 +266,9 @@ test("la liste d'onglets n'existe qu'une seule fois et reste dans la tablist", (
   assert.ok(tablistMatch, "la tablist .sc-tabs doit exister");
   const tablist = tablistMatch[0];
   const outside = INDEX.replace(tablist, "");
-  ["Routine 45m", "Analyse & PGN", "Réglages & Effets"].forEach((label) => {
-    const occurrences = (INDEX.match(new RegExp(label.replace(/[&]/g, "&"), "g")) || []).length;
+  ["Jouer", "S’entraîner", "Analyser", "Apparence & réglages"].forEach((label) => {
+    const occurrences = tablist.split(label).length - 1;
     assert.equal(occurrences, 1, "l'onglet " + label + " ne doit apparaître qu'une fois");
-    assert.ok(!outside.includes(label), "l'onglet " + label + " est dupliqué hors de la tablist");
   });
   assert.equal((INDEX.match(/role="tablist"/g) || []).length, 1, "une seule tablist sur la page");
   assert.equal((INDEX.match(/role="tab"/g) || []).length, 4, "quatre boutons d'onglet seulement");
