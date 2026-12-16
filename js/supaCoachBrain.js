@@ -116,7 +116,9 @@
       const probeParts = chess.fen().split(" ");
       probeParts[1] = color;
       probeParts[3] = "-";
-      const probe = new root.Chess(probeParts.join(" "));
+      const ChessCtor = typeof Chess === "function" ? Chess : root.Chess;
+      if (typeof ChessCtor !== "function") return [];
+      const probe = new ChessCtor(probeParts.join(" "));
       const legalMoves = probe.moves({ square: bishop.square, verbose: true });
       // Un fou enfermé derrière ses propres pions, avec peu de cases utiles.
       const forwardMoves = legalMoves.filter(m => !ownPawnSquares.has(m.to));

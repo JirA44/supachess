@@ -147,6 +147,7 @@
     .game-engine-details { display:block; margin-top:3px; color:#d2dcec; font-size:.9em; line-height:1.45; }
 </style>
 <link rel="stylesheet" href="css/chesscom-pro-theme.css?v=pro-layout-20261129-v2">
+<link rel="stylesheet" href="css/supachess-no-grey.css?v=neon-no-grey-20261216-v1">
 </head>
 <body class="supachess-pro-layout" data-analysis-surface="game">
 <header class="sc-topbar topbar">
@@ -256,6 +257,7 @@
         <p id="coach-message" class="coach-message"></p>
         <div id="coach-ranking" class="coach-ranking"></div>
         <section id="supa-learning-profile" class="supa-learning-profile" aria-live="polite"></section>
+        <section id="supa-brain-panel" class="supa-brain-panel" aria-live="polite"><strong id="supa-brain-summary">Coach stratégique Supa</strong><div id="supa-brain-insights" class="supa-brain-insights"></div><div id="supa-progressive-hints" hidden><div id="supa-hint-display" aria-live="polite"></div><button id="btn-next-hint" class="btn" type="button">💡 Demander un indice progressif (1/3)</button></div></section>
         <section id="supa-mini-lesson" class="supa-mini-lesson" hidden></section>
         <div class="coach-actions">
           <button id="btn-force" class="btn danger">Jouer quand même</button>
@@ -307,7 +309,7 @@
           </div>
           <details class="sc-details">
             <summary>Comprendre les pastilles de l’échiquier</summary>
-            <p id="legal-move-dot-legend" class="legal-move-dot-legend"><span class="legal-dot-swatch legal-dot-unknown" aria-hidden="true"></span> Gris : coup légal non évalué dans cette position, qualité inconnue. <span class="legal-dot-swatch legal-dot-rated" aria-hidden="true"></span> Couleur : qualité déjà évaluée par Stockfish.</p>
+            <p id="legal-move-dot-legend" class="legal-move-dot-legend"><span class="legal-dot-swatch legal-dot-unknown" aria-hidden="true"></span> Bleu électrique : coup légal non évalué dans cette position, qualité en attente. <span class="legal-dot-swatch legal-dot-rated" aria-hidden="true"></span> Couleur : qualité déjà évaluée par Stockfish.</p>
           </details>
         </section>
 
@@ -520,6 +522,19 @@
           <div id="review-history-list" class="review-history-list"><em>Aucun PGN analysé.</em></div>
         </section>
 
+        <section class="panel supa-profile-radar-panel">
+          <h2>Profil & Radar des compétences</h2>
+          <div id="supa-adaptive-elo-controls"><label for="supa-adaptive-elo-toggle"><input id="supa-adaptive-elo-toggle" type="checkbox" checked> Ajuster automatiquement l’Elo Stockfish après chaque partie éligible</label><p id="supa-adaptive-elo-status" role="status" aria-live="polite"></p></div>
+          <div id="supa-skill-radar-box" aria-live="polite"></div>
+          <div id="supa-profile-actions">
+            <div id="supa-unlocked-badges"></div>
+            <button type="button" id="btn-export-profile" class="btn">💾 Exporter mon Profil & Radar (.json)</button>
+            <label class="supa-import-label" for="input-import-profile">Importer un profil JSON</label>
+            <input id="input-import-profile" type="file" accept="application/json,.json">
+            <p id="supa-profile-status" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+
         <section class="panel">
           <h2>Import et export</h2>
           <div class="sc-button-row">
@@ -718,5 +733,9 @@
   window.addEventListener("hashchange",openSettingsFromHash);
 })();
 </script>
+<script src="js/coachBrainConnector.js?v=brain-connector-20261216-v1"></script>
+<script src="js/adaptiveEloManager.js?v=adaptive-elo-20261216-v1"></script>
+<script src="js/profileRadarStorage.js?v=profile-radar-20261216-v1"></script>
+<script src="js/no-grey-audit.js?v=no-grey-audit-20261216-v1"></script>
 </body>
 </html>
