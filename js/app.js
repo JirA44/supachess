@@ -906,6 +906,7 @@ async function startTurn() {
     return;
   }
   if (state.gameMode === "self-play") {
+    if (window.SupaCoachLearning) window.SupaCoachLearning.markTurnStart();
     state.phase = "userTurn";
     startPlayerClock(state.chess.turn());
     syncPauseButton();
@@ -914,6 +915,7 @@ async function startTurn() {
     return;
   }
   if (isManualMode() || state.chess.turn() === state.userColor) {
+    if (window.SupaCoachLearning) window.SupaCoachLearning.markTurnStart();
     state.phase = "analyzing";
     syncPauseButton();
     await analyzeForUser();
@@ -1051,6 +1053,10 @@ function buildCandidates(lines, fen) {
   state.candidates = lines.map((line, i) => {
     const deltaCp = Math.max(0, bestVal - scoreValue(line));
     const args = buildArguments(fen, line, best, state.fenHistory);
+    if (i > 0 && i < 3 && deltaCp <= 25) {
+      args.pros.unshift("Coup solide : dans le Top 3 et à moins de 0,25 pion du meilleur choix. Ce n'est pas une erreur.");
+      args.cons = args.cons.filter(message => !/^Perd 0\\.(0[1-9]|1[0-9]|2[0-5]) point d'éval/.test(message));
+    }
     const reply = buildReplyInfo(fen, line.pv);
     const bd = computeBreakdown(fen, line);
     const uci = line.pv[0];
@@ -1509,6 +1515,7 @@ function playMoveAndEvaluate(moveObj, uci, fenBefore) {
   if (window.SupaChessAudio) window.SupaChessAudio.play(state.chess.in_check() ? "check" : (mv.flags && (mv.flags.includes("c") || mv.flags.includes("e")) ? "capture" : "move"));
   moveFeedback.clearPreview();
   const ply = state.chess.history().length;
+  if (window.SupaCoachLearning) window.SupaCoachLearning.recordMove({ fenBefore, fenAfter: state.chess.fen(), san: mv.san, uci, color: userMoveColor, from: mv.from, to: mv.to, forced: false, deltaCp: null });
   recordMoveGrade(ply, userMoveColor, "unrated", {
     noTrainingAids: typeof gamesTrainingAidsActive === "function" && !gamesTrainingAidsActive(),
     lossCp: null,
@@ -1679,6 +1686,23 @@ function commitUserMove(moveObj, cand, forced) {
   moveFeedback.clearPreview();
   const brilliant = isBrilliantCandidate(fenBefore, cand);
   const grade = moveGrade(cand ? cand.deltaCp : null, brilliant, cand?.rank === 1);
+  if (window.SupaCoachLearning) {
+    const learning = window.SupaCoachLearning.recordMove({ fenBefore, fenAfter: state.chess.fen(), san: mv.san, uci: moveObj.from + moveObj.to + (moveObj.promotion || ""), color: userMoveColor, from: mv.from, to: mv.to, forced, deltaCp: cand && Number.isFinite(cand.deltaCp) ? cand.deltaCp : null });
+    if (learning && learning.planAlert) {
+      const profile = document.getElementById("supa-learning-profile");
+      if (profile) {
+        const alert = document.createElement("p");
+        alert.className = "supa-plan-alert";
+        alert.textContent = learning.planAlert;
+        profile.appendChild(alert);
+      }
+    }
+    if (cand && cand.deltaCp >= 50 && cand.args && Array.isArray(cand.args.insights) && cand.args.insights.length) {
+      const best = state.candidates[0] && state.candidates[0].line && state.candidates[0].line.pv[0];
+      const lesson = window.SupaCoachLearning.buildLesson(fenBefore, cand.args.insights[0], best);
+      if (lesson) window.SupaCoachLearning.showLesson(lesson);
+    }
+  }
   recordMoveGrade(state.chess.history().length, userMoveColor,
     moveGradeCategory(cand ? cand.deltaCp : null, brilliant, cand?.rank === 1),
     { noTrainingAids: typeof gamesTrainingAidsActive === "function" && !gamesTrainingAidsActive() && !forced, lossCp: cand && Number.isFinite(cand.deltaCp) ? cand.deltaCp : null });
