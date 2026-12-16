@@ -9,7 +9,7 @@
     if (!m) return false;
     const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
     const alpha = m[4] === undefined ? 1 : Number(m[4]);
-    return alpha > 0.04 && Math.max(r, g, b) - Math.min(r, g, b) <= 12
+    return alpha > 0.04 && Math.max(r, g, b) - Math.min(r, g, b) <= 32
       && (r + g + b) / 3 > 18 && (r + g + b) / 3 < 238;
   };
   function auditElement(el) {
