@@ -3,17 +3,23 @@
   const NS = global.SupaChessUpgrade = global.SupaChessUpgrade || {};
   const $ = (id) => global.document && global.document.getElementById(id);
   let turnStartedAt = 0, hints = null, hintStep = 0;
+  const moveDurations = new Map();
   const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function ensurePanel() {
     const coach = $("coach-panel");
-    if (!coach || $("supa-brain-panel")) return;
+    if (!coach) return;
+    if ($("supa-brain-panel")) {
+      const existingButton = $("btn-next-hint");
+      if (existingButton && !existingButton.dataset.supaBound) { existingButton.dataset.supaBound = "1"; existingButton.addEventListener("click", revealNextHint); }
+      return;
+    }
     const panel = global.document.createElement("section");
     panel.id = "supa-brain-panel";
     panel.className = "supa-brain-panel";
     panel.innerHTML = '<strong id="supa-brain-summary">Coach stratégique Supa</strong><div id="supa-brain-insights" class="supa-brain-insights" aria-live="polite"></div><div id="supa-progressive-hints" hidden><p id="supa-hint-display" aria-live="polite"></p><button id="btn-next-hint" class="btn" type="button">💡 Demander un indice progressif (1/3)</button></div>';
     const anchor = $("supa-learning-profile");
     (anchor || coach.querySelector(".coach-actions") || coach).insertAdjacentElement("afterend", panel);
-    $("btn-next-hint")?.addEventListener("click", revealNextHint);
+    const button = $("btn-next-hint"); if (button && !button.dataset.supaBound) { button.dataset.supaBound = "1"; button.addEventListener("click", revealNextHint); }
   }
   function revealNextHint() {
     if (!hints || hintStep >= 3) return;
@@ -35,7 +41,11 @@
   function onPlayerMoveEvaluated(detail) {
     if (!detail || !detail.fenBefore || !NS || !global.SupaChessBrain) return null;
     const now = global.performance && performance.now ? performance.now() : Date.now();
-    const durationSec = turnStartedAt ? Math.max(0, (now - turnStartedAt) / 1000) : null;
+    let durationSec = Number.isFinite(Number(detail.moveDurationSec)) ? Number(detail.moveDurationSec) : null;
+    if (durationSec === null && detail.ply != null && moveDurations.has(detail.ply)) durationSec = moveDurations.get(detail.ply);
+    if (durationSec === null) durationSec = turnStartedAt ? Math.max(0, (now - turnStartedAt) / 1000) : null;
+    if (detail.ply != null && durationSec !== null) moveDurations.set(detail.ply, durationSec);
+    while (moveDurations.size > 12) moveDurations.delete(moveDurations.keys().next().value);
     let analysis;
     try { analysis = global.SupaChessBrain.analyze(detail.fenBefore, { color: detail.color || "w" }); }
     catch (_) { return null; }
