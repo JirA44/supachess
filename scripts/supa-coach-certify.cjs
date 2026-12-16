@@ -2,6 +2,9 @@
 const fs=require("node:fs");const path=require("node:path");
 const checks=[];
 function add(name,fn){try{const result=fn();checks.push({name,ok:result===true,detail:result===true?"OK":String(result)});}catch(e){checks.push({name,ok:false,detail:e.message});}}
+add("full test suite",()=>process.env.FULL_TEST_STATUS==="success");
+add("dedicated SupaCoach tests",()=>process.env.COACH_TEST_STATUS==="success");
+add("syntax validation",()=>process.env.SYNTAX_STATUS==="success");
 add("longitudinal module exists",()=>fs.existsSync("js/supaCoachLongitudinal.js"));
 add("quality module exists",()=>fs.existsSync("js/supaCoachQuality.js"));
 add("longitudinal API and 100-game cap",()=>{const s=fs.readFileSync("js/supaCoachLongitudinal.js","utf8");return /LIMIT=100/.test(s)&&/recordGame/.test(s)&&/syncFromLocalGames/.test(s);});
