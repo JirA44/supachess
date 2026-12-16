@@ -1533,6 +1533,7 @@ function playMoveAndEvaluate(moveObj, uci, fenBefore) {
   state.pendingPostMove = {
     uci, san: mv.san, ply, color: userMoveColor, gameToken: state.gameToken, fenBefore,
     fenAfter: state.chess.fen(),
+  window.dispatchEvent(new CustomEvent("supachess:player-move-evaluated", { detail: { fenBefore, color: userMoveColor, userMoveSan: mv.san, bestMoveSan: state.candidates[0]?.san || null, lossCp: null, ply } }));
     bestLine: state.candidates[0] ? state.candidates[0].line : null,
     bestSan: state.candidates[0] ? state.candidates[0].san : null,
   };
@@ -1572,7 +1573,7 @@ async function evaluatePlayedMoveAsync(pending) {
   }
   const bestLine = pending.bestLine || line;
   const deltaCp = Math.max(0, scoreValue(bestLine) - scoreValue(line));
-  window.dispatchEvent(new CustomEvent("supachess:player-move-evaluated", { detail: { fenBefore: pending.fenBefore, color: pending.color, userMoveSan: pending.san, bestMoveSan: pending.bestSan || null, lossCp: deltaCp } }));
+  window.dispatchEvent(new CustomEvent("supachess:player-move-evaluated", { detail: { fenBefore: pending.fenBefore, color: pending.color, userMoveSan: pending.san, bestMoveSan: pending.bestSan || null, lossCp: deltaCp, ply: pending.ply } }));
   const brilliant = false;
   const category = moveGradeCategory(deltaCp, brilliant, false);
   recordMoveGrade(pending.ply, pending.color, category, {
