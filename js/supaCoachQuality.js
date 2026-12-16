@@ -6,7 +6,7 @@
  check("API SupaCoachLearning",()=>!!(root.SupaCoachLearning&&root.SupaCoachLearning.getProfile));
  check("Mémoire longitudinale",()=>!!(root.SupaCoachLongitudinal&&root.SupaCoachLongitudinal.getReport));
  check("Moteur symbolique",()=>!!(root.SupaCoachBrain));
- check("chess.js",()=>{if(!root.Chess)return false;const c=new root.Chess();return c.moves().includes("e4");});
+ check("chess.js",()=>{const ChessCtor=typeof Chess==="function"?Chess:root.Chess;if(!ChessCtor)return false;const c=new ChessCtor();return c.moves().includes("e4");});
  check("Stockage local",()=>{const k="supa_quality_probe";root.localStorage.setItem(k,"ok");const ok=root.localStorage.getItem(k)==="ok";root.localStorage.removeItem(k);return ok;});
  check("Intégrité des parties",()=>{let games=[];try{games=JSON.parse(root.localStorage.getItem("supachess_games")||"[]");}catch(_){return {ok:false,issues:["JSON des parties illisible"]};}return validateGameStore(games);});
  check("Historique 100 parties",()=>{const r=root.SupaCoachLongitudinal.getReport();return r&&r.games>=0&&r.games<=100;});
