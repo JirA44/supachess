@@ -12,6 +12,11 @@
     { id:"sand", label:"Sable", light:"#f4e7c8", dark:"#c4a06a" },
     { id:"midnight", label:"Nuit", light:"#cbd5e1", dark:"#334155" },
   ];
+  const pageThemes = [
+    { id:"abyss", label:"Abysses", description:"Noir et néon" },
+    { id:"midnight", label:"Nuit bleue", description:"Bleu profond" },
+    { id:"light", label:"Clair", description:"Fond clair" }
+  ];
   const pieceThemes = [
     { id:"classic", label:"Classique", sample:"♞" },
     { id:"bold", label:"Renforcé", sample:"♞" },
@@ -21,13 +26,14 @@
   ];
   const psychedelicPalettes = ["rainbow", "neon", "pastel"];
   const psychedelicEffects = ["liquid", "spiral", "waves", "prism", "plasma", "aurora", "kaleidoscope", "tunnel", "ripples", "pulse"];
-  const DEFAULTS = { board:"green", pieces:"classic", psychedelic:true, psychedelicIntensity:55, psychedelicSpeed:100, psychedelicPalette:"rainbow", psychedelicEffect:"liquid" };
+  const DEFAULTS = { board:"green", page:"abyss", pieces:"classic", psychedelic:true, psychedelicIntensity:55, psychedelicSpeed:100, psychedelicPalette:"rainbow", psychedelicEffect:"liquid" };
   const clamp = (value, min, max, fallback) => Number.isFinite(Number(value)) ? Math.min(max, Math.max(min, Number(value))) : fallback;
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
       return {
         board: boardThemes.some(x => x.id === saved.board) ? saved.board : "green",
+        page: pageThemes.some(x => x.id === saved.page) ? saved.page : DEFAULTS.page,
         pieces: pieceThemes.some(x => x.id === saved.pieces) ? saved.pieces : "classic",
         psychedelic: saved.psychedelic !== false,
         psychedelicIntensity: clamp(saved.psychedelicIntensity, 0, 100, DEFAULTS.psychedelicIntensity),
@@ -41,6 +47,7 @@
   const api = {
     get: () => ({ ...current }),
     setBoard: value => { if (boardThemes.some(theme => theme.id === value)) { current.board = value; apply(true); } },
+    setPage: value => { if (pageThemes.some(theme => theme.id === value)) { current.page = value; apply(true); } },
     setPieces: value => { if (pieceThemes.some(theme => theme.id === value)) { current.pieces = value; apply(true); } },
     setPsychedelic: value => { current.psychedelic = Boolean(value); apply(true); },
     setPsychedelicIntensity: value => { current.psychedelicIntensity = clamp(value, 0, 100, DEFAULTS.psychedelicIntensity); apply(true); },
@@ -52,6 +59,7 @@
   window.SupaAppearanceSettings = api;
   function apply(save = false) {
     document.documentElement.dataset.boardTheme = current.board;
+    document.documentElement.dataset.pageTheme = current.page;
     document.documentElement.dataset.pieceTheme = current.pieces;
     const root = document.documentElement;
     root.dataset.psychedelic = String(current.psychedelic);
@@ -69,6 +77,7 @@
   function render() {
     const boardRoot = document.getElementById("board-theme-options");
     const pieceRoot = document.getElementById("piece-theme-options");
+    const pageRoot = document.getElementById("page-theme-options");
     const psychedelicToggle = document.getElementById("psychedelic-mode-toggle");
     const intensity = document.getElementById("psychedelic-intensity");
     const intensityValue = document.getElementById("psychedelic-intensity-value");
@@ -76,7 +85,7 @@
     const speedValue = document.getElementById("psychedelic-speed-value");
     const palette = document.getElementById("psychedelic-palette");
     const effect = document.getElementById("psychedelic-effect");
-    if (!boardRoot || !pieceRoot) return;
+    if (!boardRoot || !pieceRoot || !pageRoot) return;
     if (intensity) intensity.value = current.psychedelicIntensity;
     if (intensityValue) intensityValue.value = current.psychedelicIntensity + " %";
     if (speed) speed.value = current.psychedelicSpeed;
@@ -96,6 +105,18 @@
       button.style.setProperty("--preview-dark", theme.dark);
       button.innerHTML = '<span class="board-theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="appearance-choice-label">'+theme.label+'</span>';
       boardRoot.appendChild(button);
+    });
+    pageRoot.innerHTML = "";
+    pageThemes.forEach(theme => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "appearance-choice page-theme-choice page-theme-" + theme.id;
+      button.dataset.theme = theme.id;
+      button.title = theme.description;
+      button.setAttribute("aria-label", theme.label + " — " + theme.description);
+      button.setAttribute("aria-pressed", String(current.page === theme.id));
+      button.innerHTML = '<span class="page-theme-swatch" aria-hidden="true"></span><span class="appearance-choice-label">' + theme.label + '</span>';
+      pageRoot.appendChild(button);
     });
     pieceRoot.innerHTML = "";
     pieceThemes.forEach(theme => {
@@ -120,6 +141,11 @@
     if (!button) return;
     current.board = button.dataset.theme;
     apply(true);
+  });
+  document.getElementById("page-theme-options")?.addEventListener("click", event => {
+    const button = event.target.closest("button[data-theme]");
+    if (!button) return;
+    api.setPage(button.dataset.theme);
   });
   document.getElementById("piece-theme-options")?.addEventListener("click", event => {
     const button = event.target.closest("button[data-theme]");
