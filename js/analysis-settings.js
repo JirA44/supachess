@@ -10,18 +10,20 @@
     if (declared === "game" || declared === "analysis") return declared;
     return document.getElementById("board") ? "game" : "analysis";
   })();
-  const defaults = { showAcpl:true, detailedMetrics:true, showArrows:true, multiPv: surface === "analysis" ? 4 : 1 };
+  const defaults = { showAcpl:true, detailedMetrics:true, showArrows:true, multiPv: 4 };
   function loadMultiPv() {
     try {
       const scoped = localStorage.getItem(MULTIPV_STORAGE_KEY + ":" + surface);
       if (scoped !== null) {
         const value = Number(scoped);
-        if (Number.isFinite(value) && value >= 1) return Math.max(1, Math.min(4, Math.round(value)));
+        // L’ancien défaut en jeu était 1 : le traiter comme un ancien défaut,
+        // pas comme une préférence explicite, afin de passer au Top 4.
+        if (Number.isFinite(value) && value >= 2) return Math.max(2, Math.min(4, Math.round(value)));
       }
       // Migration : un choix explicite fait avant le réglage par surface est conservé,
       // l'ancienne valeur par défaut (4) est remplacée par le nouveau défaut de surface.
       const legacy = Number(JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}").multiPv);
-      if (Number.isFinite(legacy) && legacy >= 1 && legacy <= 4 && legacy !== 4) return legacy;
+      if (Number.isFinite(legacy) && legacy >= 2 && legacy <= 4 && legacy !== 4) return legacy;
     } catch (_) {}
     return defaults.multiPv;
   }
