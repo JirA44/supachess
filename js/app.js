@@ -1925,11 +1925,13 @@ function clIsOpen(c, i) {
 function renderCandidatesList() {
   const wrap = $("candidates-list");
   if (isUnassistedAidLockActive() || isDiagnosticControlLockActive()) { wrap.replaceChildren(); return; }
-  if (!state.candidates.length) { wrap.innerHTML = "<em>En attente d'analyse…</em>"; return; }
+  const fen = state.chess.fen();
   const whiteSide = state.chess.turn() === "w";
-  wrap.innerHTML = state.candidates.map((c, i) => {
+  const legalMoves = state.chess.moves({ verbose: true });
+  const rankedByUci = new Map(state.candidates.map(c => [c.uci, c]));
+  const cards = state.candidates.map((c, i) => {
     const open = clIsOpen(c, i);
-    const grade = moveGrade(c.deltaCp, isBrilliantCandidate(state.chess.fen(), c), c.rank === 1);
+    const grade = moveGrade(c.deltaCp, isBrilliantCandidate(fen, c), c.rank === 1);
     const sub = [];
     if (open) {
       const pros = c.args.pros.map((a) => `<div class="arg-pro">✚ ${esc(a)}</div>`).join("");
@@ -1939,12 +1941,13 @@ function renderCandidatesList() {
     }
     if (c.cmp) sub.push(`<div class="cl-sub cl-cmp">▸ ${esc(c.cmp)}</div>`);
     if (c.reply) sub.push(`<div class="cl-sub cl-reply">↩ Riposte attendue : ${esc(c.reply.text)}</div>`);
+    const loss = Number.isFinite(c.deltaCp) ? `Δ ${(c.deltaCp / 100).toFixed(2)} pion(s) / ${Math.round(c.deltaCp)} cp` : "Écart non disponible";
     return `<div class="cl-card${open ? " open" : ""}" data-uci="${esc(c.uci)}">
       <div class="cl-row" style="cursor:pointer" title="Cliquer pour ${open ? "replier" : "déplier"}">
         <div class="cl-move">
           <span class="cl-caret">${open ? "▾" : "▸"}</span>
           <span class="cl-dot grade-${grade.category}" aria-label="${esc(grade.label)}"></span>
-          <strong class="cl-san">${c.rank}. ${esc(c.san)}</strong>
+          <strong class="cl-san">Top ${c.rank} · ${esc(c.san)}</strong>
         </div>
         <span class="move-grade-chip tone-${grade.tone}" title="Note ${grade.rating === null ? "en cours" : grade.rating + " sur 10"} — ${esc(grade.label)}">
           <span class="move-grade-symbol">${esc(grade.symbol)}</span>
@@ -1952,11 +1955,20 @@ function renderCandidatesList() {
         </span>
       </div>
       <div class="cl-row-meta">
-        <span class="cl-eval">Évaluation : ${formatScore(c.line, whiteSide)}</span>
+        <span class="cl-eval">Évaluation : ${formatScore(c.line, whiteSide)} · ${loss}</span>
         <button type="button" class="btn mini move-preview" data-preview="${esc(c.uci)}" aria-label="Tester ${esc(c.san)}">Tester</button>
       </div>
       ${sub.join("")}</div>`;
   }).join("");
+  const legalList = legalMoves.map(move => {
+    const uci = move.from + move.to + (move.promotion || "");
+    const ranked = rankedByUci.get(uci);
+    const label = ranked ? `Top ${ranked.rank} · Δ ${(ranked.deltaCp / 100).toFixed(2)} pion(s)` : "Légal · pas encore classé par Stockfish";
+    return `<span class="cl-legal-option${ranked ? " ranked" : ""}"><strong>${esc(move.san)}</strong><small>${esc(move.from)} → ${esc(move.to)} · ${esc(label)}</small></span>`;
+  }).join("");
+  const rankedCount = state.candidates.length;
+  const legalSection = `<details class="cl-legal-all"><summary>Tous les coups légaux (${legalMoves.length}) · ${rankedCount} classé(s) par Stockfish</summary><p class="cl-legal-note">MultiPV classe les meilleurs coups. Les autres restent affichés comme coups légaux non évalués : aucune note ni ACPL fictive ne leur est attribuée.</p><div class="cl-legal-grid">${legalList || "<em>Aucun coup légal dans cette position.</em>"}</div></details>`;
+  wrap.innerHTML = (cards || "<em>Analyse Stockfish en attente — les coups légaux restent listés ci-dessous.</em>") + legalSection;
   for (const row of wrap.querySelectorAll(".cl-card > .cl-row")) {
     row.addEventListener("click", () => {
       const card = row.parentElement;
