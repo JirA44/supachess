@@ -834,3 +834,14 @@ body:not(.user-is-vip) [data-vip-locked="true"] .analysis-toggle { background:#4
 .anti-blunder-alert h2 { color: var(--red); }
 .anti-blunder-alert-message { font-size: 1rem; font-weight: 600; margin-bottom: 8px; }
 .anti-blunder-alert-detail { font-size: .85rem; margin-bottom: 10px; color: var(--text-dim); }
+
+
+/* SupaCoach — apprentissage local */
+.supa-learning-profile,.supa-mini-lesson{margin:.75rem 0;padding:.85rem;border:1px solid var(--border-color,rgba(128,128,128,.35));border-radius:12px;background:var(--panel-bg,rgba(128,128,128,.06));font-size:.92rem}
+.supa-learning-profile p,.supa-mini-lesson p{margin:.45rem 0;line-height:1.45}
+.supa-learning-profile small{opacity:.75}
+.supa-plan-alert{padding:.55rem .7rem;border-left:3px solid #d69e36;background:rgba(214,158,54,.09);border-radius:4px}
+.supa-mini-lesson label{display:block;margin:.6rem 0 .25rem}
+.supa-mini-lesson input{width:100%;min-height:40px;padding:.55rem;border:1px solid var(--border-color,rgba(128,128,128,.4));border-radius:8px;background:var(--input-bg,transparent);color:inherit}
+.supa-mini-lesson .coach-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.6rem}
+.supa-mini-lesson [data-supa-lesson]{padding:.45rem .7rem;border-radius:8px}
