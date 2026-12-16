@@ -47,6 +47,19 @@
   global.SupaChessUpgrade.AdaptiveEloManager = AdaptiveEloManager;
   global.SupaChessAdaptiveElo = new AdaptiveEloManager();
   global.SupaChessAdaptiveElo.applyToNextGame();
+  function renderStatus() {
+    const status = global.document?.getElementById("supa-adaptive-elo-status");
+    const toggle = global.document?.getElementById("supa-adaptive-elo-toggle");
+    const state = global.SupaChessAdaptiveElo.getState();
+    if (toggle) toggle.checked = state.autoAdjust;
+    if (status) status.textContent = "Elo actuel / prochaine partie : " + state.currentElo + " · " + (state.autoAdjust ? "ajustement automatique activé" : "ajustement automatique désactivé") + " · " + state.history.length + " partie(s) prise(s) en compte.";
+  }
+  global.document?.addEventListener("DOMContentLoaded", () => {
+    const toggle = global.document.getElementById("supa-adaptive-elo-toggle");
+    toggle?.addEventListener("change", () => { global.SupaChessAdaptiveElo.setAutoAdjust(toggle.checked); renderStatus(); });
+    renderStatus();
+  }, { once: true });
+  global.addEventListener("supachess:adaptive-elo-updated", renderStatus);
   global.addEventListener("supachess:game-over", () => {
     let games = [];
     try { games = JSON.parse(global.localStorage.getItem("supachess_games") || "[]"); } catch (_) {}
@@ -60,6 +73,7 @@
     const manager = global.SupaChessAdaptiveElo;
     if (!manager || !["win","draw","loss"].includes(result)) return;
     manager.recordGameOutcome({ result, accuracyPct: accuracy, blundersCount: blunders });
+    renderStatus();
     game.adaptiveEloProcessed = true;
     try { global.localStorage.setItem("supachess_games", JSON.stringify(games)); } catch (_) {}
   });
