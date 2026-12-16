@@ -6,7 +6,7 @@
   function load(){try{const x=JSON.parse(root.localStorage.getItem(KEY)||"{}");return {games:Array.isArray(x.games)?x.games.slice(-LIMIT):[]};}catch(_){return {games:[]};}}
   function save(data){try{root.localStorage.setItem(KEY,JSON.stringify({games:data.games.slice(-LIMIT)}));return true;}catch(_){return false;}}
   function eligible(g){
-    return !!(g&&g.id&&g.pgn&&["1-0","0-1","1/2-1/2"].includes(g.result)&&!g.abandoned&&!g.stopped&&!g.manualMode&&!g.selfPlayMode&&!g.selfPlayMode&&/stockfish/i.test(String(g.engineName||"")));
+    return !!(g&&g.id&&g.pgn&&["1-0","0-1","1/2-1/2"].includes(g.result)&&!g.abandoned&&!g.stopped&&!g.manualMode&&!g.selfPlayMode&&/stockfish/i.test(String(g.engineName||"")));
   }
   function num(v){const n=Number(v);return Number.isFinite(n)?n:null;}
   function summarize(g){
