@@ -426,6 +426,7 @@ function gamesAutoSave() {
   const i = arr.findIndex((g) => g.id === currentGameId);
   if (i >= 0) arr[i] = entry; else arr.push(entry);
   gamesStore(arr);
+  if (gamesIsCompleted(entry) && window.SupaCoachLongitudinal) window.SupaCoachLongitudinal.recordGame(entry);
   gamesRenderPanel();
   gamesSubmitTimedRanking(entry);
 }
