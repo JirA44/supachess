@@ -177,7 +177,9 @@
   }
 
   function analyze(fen, options) {
-    const ChessCtor = root.Chess;
+    // vendor/chess.js exposes a top-level lexical `const Chess`, not window.Chess.
+    // Resolve that browser-script binding first, then fall back to an explicit global.
+    const ChessCtor = typeof Chess === "function" ? Chess : root.Chess;
     if (typeof ChessCtor !== "function") throw new Error("SupaCoachBrain nécessite chess.js chargé avant lui.");
     const chess = new ChessCtor(fen);
     const opts = options || {};

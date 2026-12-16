@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
+const { Chess } = require("chess.js");
 const vm = require("node:vm");
 
 const elements = new Map();
@@ -12,7 +13,7 @@ const document = {
   },
   querySelectorAll() { return []; },
 };
-const context = vm.createContext({ window: {}, document, esc: String, sanFr: String, reviewState: { grades: [] }, state: { replayIdx: 0 } });
+const context = vm.createContext({ window: {}, document, Chess, esc: String, sanFr: String, reviewState: { grades: [] }, state: { replayIdx: 0 } });
 const source = fs.readFileSync(path.join(__dirname, "../js/review.js"), "utf8");
 vm.runInContext(source, context);
 

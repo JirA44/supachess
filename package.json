@@ -13,7 +13,10 @@
     "test:board-uniform": "node test/board-uniform-squares.browser.mjs",
     "test:board-no-overlap": "node test/board-no-overlap.browser.mjs",
     "test:course-browser": "node test/course-content.browser.mjs",
-    "test:nav-bar": "node test/nav-ply-bar.browser.mjs"
+    "test:nav-bar": "node test/nav-ply-bar.browser.mjs",
+    "test:supa-coach": "node --test test/supa-coach-learning.test.cjs test/supa-coach-brain.test.cjs test/supa-coach-longitudinal.test.cjs",
+    "certify:supa-coach": "node scripts/supa-coach-certify.cjs",
+    "test:quality": "npm run test:supa-coach && npm run certify:supa-coach"
   },
   "keywords": [],
   "author": "",
