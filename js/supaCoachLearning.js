@@ -27,7 +27,7 @@
     const avgTime = moves.reduce((n, m) => n + (Number(m.thinkSeconds) || 0), 0) / moves.length;
     const fast = moves.filter(m => Number(m.thinkSeconds) > 0 && Number(m.thinkSeconds) < 3).length;
     const forced = moves.filter(m => m.forced).length;
-    const losses = moves.map(m => Number(m.deltaCp)).filter(Number.isFinite);
+    const losses = moves.filter(m => m.deltaCp !== null && Number.isFinite(Number(m.deltaCp))).map(m => Number(m.deltaCp));
     const averageLoss = losses.length ? losses.reduce((a,b) => a+b, 0) / losses.length : 0;
     const fastRate = fast / moves.length;
     const forcedRate = forced / moves.length;
