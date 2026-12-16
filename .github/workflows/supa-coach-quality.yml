@@ -34,6 +34,12 @@ jobs:
         id: syntax-checks
         continue-on-error: true
         run: |
+          node --check js/coachBrainConnector.js
+          node --check js/adaptiveEloManager.js
+          node --check js/profileRadarStorage.js
+          node --check js/no-grey-audit.js
+          node --check js/supaCoachBrain.js
+          node --check js/app.js
           node --check js/supaCoachLongitudinal.js
           node --check js/supaCoachQuality.js
           node --check js/games.js
