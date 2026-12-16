@@ -136,3 +136,27 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(8, 145, 178, .36), rgba
 .cdot.q-best, .tone-best, .cdot.q-good, .tone-good, .cdot.q-mid, .tone-mid,
 .cdot.q-bad, .tone-bad { color: #061225 !important; }
 .cdot.q-bad, .tone-bad { color: #ffffff !important; }
+
+/* SupaCoach strategic hints + profile radar */
+.supa-brain-panel, .supa-profile-radar-panel {
+  margin-top: 12px; padding: 12px; border: 1px solid rgba(56,189,248,.42);
+  border-radius: 12px; background: linear-gradient(145deg,#030817 0%,#0a1c4d 58%,#24105f 100%);
+  color: #f8fbff; box-shadow: 0 12px 30px rgba(0,0,18,.48), inset 0 1px 0 rgba(125,211,252,.14);
+}
+.supa-brain-insights { display:grid; gap:7px; margin:9px 0; }
+.supa-brain-insight { padding:8px 11px; border-left:4px solid #38bdf8; border-radius:8px; background:linear-gradient(135deg,#050b24,#141d5c); color:#e0f2fe; }
+.supa-brain-insight strong { display:block; color:#67e8f9; margin-bottom:3px; }
+.supa-brain-insight.impulse { border-left-color:#f472b6; background:linear-gradient(135deg,#160a35,#4a145d); }
+#supa-progressive-hints { margin-top:10px; padding:10px; border-radius:9px; background:linear-gradient(135deg,#030817,#102b70); }
+#supa-progressive-hints[hidden] { display:none !important; }
+#supa-hint-display { display:grid; gap:6px; margin-bottom:8px; }
+#supa-profile-actions { display:grid; gap:8px; margin-top:10px; }
+#supa-unlocked-badges { display:flex; flex-wrap:wrap; gap:6px; }
+.supa-radar-badge { padding:5px 9px; border:1px solid #c084fc; border-radius:999px; background:linear-gradient(135deg,#24105f,#701a75); color:#fff; font-size:.78rem; font-weight:800; }
+.supa-radar-visual { display:grid; grid-template-columns:minmax(0,1fr) minmax(110px, .8fr); gap:8px; align-items:center; }
+.supa-radar-visual svg { width:100%; max-width:260px; overflow:visible; }
+.supa-radar-values { display:grid; gap:5px; font-size:.78rem; color:#c4e7ff; }
+.supa-import-label { color:#67e8f9; font-size:.85rem; font-weight:700; }
+#input-import-profile { max-width:100%; }
+#supa-profile-status { min-height:1em; color:#a5f3fc; font-size:.8rem; }
+.review-grade-unrated { --review-grade-color:#38bdf8 !important; opacity:1 !important; }
