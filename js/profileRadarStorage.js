@@ -45,7 +45,7 @@
   global.SupaChessPlayerProfile=tracker;
   global.addEventListener("supachess:game-over",()=> {
     const games=(()=>{try{return JSON.parse(global.localStorage.getItem("supachess_games")||"[]");}catch(_){return [];}})();
-    const g=games[games.length-1]; if(!g||g.profileRadarProcessed||g.abandoned||g.stopped||g.termination||g.result==="*")return;
+    const g=games[games.length-1]; if(!g||g.profileRadarProcessed||g.manualMode||g.selfPlayMode||(g.engineName&&!/Stockfish/i.test(g.engineName))||g.abandoned||g.stopped||g.termination||g.result==="*")return;
     const grades=Array.isArray(g.moveGrades)?g.moveGrades:[];
     const side=g.userColor||"w", mine=grades.filter(x=>x.color===side), total=Math.max(1,mine.length);
     const good=mine.filter(x=>["brilliant","best","very-good","good"].includes(x.category)).length;
