@@ -69,8 +69,30 @@
   function hintsFor(finding) {
     const sq = finding && finding.square ? finding.square : "la zone concernée";
     const target = finding && Array.isArray(finding.targets) ? finding.targets[0] : "la case critique";
-    return [
-      "Indice 1 — Observe les pièces et les cases autour de " + sq + ". Quelle est la menace réelle de l'adversaire ?",
+    const hints = {
+      "overloaded-piece": [
+        "Indice 1 — Repère les deux pièces attaquées que ton adversaire peut menacer en même temps.",
+        "Indice 2 — Observe la pièce en " + sq + " : elle remplit plusieurs rôles défensifs.",
+        "Indice 3 — Ajoute un défenseur à l'une des cibles ou libère la pièce surchargée en créant une contre-menace."
+      ],
+      "bad-bishop": [
+        "Indice 1 — Observe la couleur des cases occupées par tes propres pions.",
+        "Indice 2 — C'est ton fou en " + sq + " qui manque de diagonales.",
+        "Indice 3 — Prépare une rupture de pion pour ouvrir sa diagonale ou envisage un échange favorable."
+      ],
+      "rook-open-file": [
+        "Indice 1 — Cherche la colonne verticale qui ne contient plus de pions.",
+        "Indice 2 — Ta tour en " + sq + " doit pouvoir participer à la lutte pour cette colonne.",
+        "Indice 3 — Place la tour sur la colonne ouverte ou sur une case d'entrée active, après vérification tactique."
+      ],
+      "king-in-center": [
+        "Indice 1 — Regarde les colonnes centrales et les lignes qui s'ouvrent devant ton roi.",
+        "Indice 2 — Ton roi en " + sq + " est encore exposé.",
+        "Indice 3 — Évalue le roque légal et sûr avant de poursuivre une attaque."
+      ]
+    };
+    return hints[finding && finding.id] || [
+      "Indice 1 — Observe les pièces et les cases autour de " + sq + ".",
       "Indice 2 — Concentre-toi sur " + (finding && finding.principle ? finding.principle.toLowerCase() : "la pièce impliquée") + ".",
       "Indice 3 — Cherche un coup qui protège la cible " + target + " tout en améliorant l'activité de tes pièces."
     ];
