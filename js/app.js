@@ -1967,7 +1967,7 @@ function renderCandidatesList() {
     return `<span class="cl-legal-option${ranked ? " ranked" : ""}"><strong>${esc(move.san)}</strong><small>${esc(move.from)} → ${esc(move.to)} · ${esc(label)}</small></span>`;
   }).join("");
   const rankedCount = state.candidates.length;
-  const legalSection = `<details class="cl-legal-all"><summary>Tous les coups légaux (${legalMoves.length}) · ${rankedCount} classé(s) par Stockfish</summary><p class="cl-legal-note">MultiPV classe les meilleurs coups. Les autres restent affichés comme coups légaux non évalués : aucune note ni ACPL fictive ne leur est attribuée.</p><div class="cl-legal-grid">${legalList || "<em>Aucun coup légal dans cette position.</em>"}</div></details>`;
+  const legalSection = `<details class="cl-legal-all" open><summary>Tous les coups légaux (${legalMoves.length}) · ${rankedCount} classé(s) par Stockfish</summary><p class="cl-legal-note">MultiPV classe les meilleurs coups. Les autres restent affichés comme coups légaux non évalués : aucune note ni ACPL fictive ne leur est attribuée.</p><div class="cl-legal-grid">${legalList || "<em>Aucun coup légal dans cette position.</em>"}</div></details>`;
   wrap.innerHTML = (cards || "<em>Analyse Stockfish en attente — les coups légaux restent listés ci-dessous.</em>") + legalSection;
   for (const row of wrap.querySelectorAll(".cl-card > .cl-row")) {
     row.addEventListener("click", () => {
