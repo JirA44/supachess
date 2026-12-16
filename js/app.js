@@ -899,6 +899,9 @@ function fenKey(fen) { return fen.split(" ").slice(0, 4).join(" "); }
 /* ── Boucle de jeu ── */
 async function startTurn() {
   if (state.paused || checkGameOver()) { syncPauseButton(); return; }
+  if (state.gameMode === "self-play" || state.gameMode === "supa-vs-supa" || isManualMode() || state.chess.turn() === state.userColor) {
+    window.dispatchEvent(new CustomEvent("supachess:player-turn-start", { detail: { color: state.chess.turn(), fen: state.chess.fen() } }));
+  }
   if (state.gameMode === "supa-vs-supa") {
     state.phase = "engineThinking";
     syncPauseButton();
@@ -1528,7 +1531,7 @@ function playMoveAndEvaluate(moveObj, uci, fenBefore) {
   state.positionFenHistory.push(state.chess.fen());
   recordSessionMoveSample(null, userMoveColor);
   state.pendingPostMove = {
-    uci, san: mv.san, ply, color: userMoveColor, gameToken: state.gameToken,
+    uci, san: mv.san, ply, color: userMoveColor, gameToken: state.gameToken, fenBefore,
     fenAfter: state.chess.fen(),
     bestLine: state.candidates[0] ? state.candidates[0].line : null,
     bestSan: state.candidates[0] ? state.candidates[0].san : null,
@@ -1569,6 +1572,7 @@ async function evaluatePlayedMoveAsync(pending) {
   }
   const bestLine = pending.bestLine || line;
   const deltaCp = Math.max(0, scoreValue(bestLine) - scoreValue(line));
+  window.dispatchEvent(new CustomEvent("supachess:player-move-evaluated", { detail: { fenBefore: pending.fenBefore, color: pending.color, userMoveSan: pending.san, bestMoveSan: pending.bestSan || null, lossCp: deltaCp } }));
   const brilliant = false;
   const category = moveGradeCategory(deltaCp, brilliant, false);
   recordMoveGrade(pending.ply, pending.color, category, {
@@ -1682,6 +1686,7 @@ function commitUserMove(moveObj, cand, forced) {
   const fenBefore = state.chess.fen();
   const mv = state.chess.move(moveObj);
   if (!mv) return;
+  window.dispatchEvent(new CustomEvent("supachess:player-move-evaluated", { detail: { fenBefore, color: userMoveColor, userMoveSan: mv.san, bestMoveSan: state.candidates[0]?.san || cand?.san || null, lossCp: cand && Number.isFinite(cand.deltaCp) ? cand.deltaCp : null } }));
   if (window.SupaChessAudio) window.SupaChessAudio.play(state.chess.in_check() ? "check" : (mv.flags && (mv.flags.includes("c") || mv.flags.includes("e")) ? "capture" : "move"));
   moveFeedback.clearPreview();
   const brilliant = isBrilliantCandidate(fenBefore, cand);
