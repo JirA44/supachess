@@ -165,3 +165,51 @@ tbody tr:hover { background: linear-gradient(90deg, rgba(8, 145, 178, .36), rgba
 #supa-adaptive-elo-controls label { display:flex; align-items:center; gap:8px; color:#e0f2fe; font-size:.82rem; }
 #supa-adaptive-elo-toggle { accent-color:#22d3ee; }
 #supa-adaptive-elo-status { margin-top:5px; color:#67e8f9; font-size:.78rem; }
+
+/* Fix contrast for the ★10/10 grade chip: never white text on a white chip. */
+#candidates-list .move-grade-chip,
+#candidates-list .move-grade-chip.tone-best,
+#candidates-list .move-grade-chip.tone-good,
+#candidates-list .move-grade-chip.tone-mid,
+#candidates-list .move-grade-chip.tone-bad,
+#candidates-list .move-grade-chip.tone-pending {
+  background: linear-gradient(135deg, #dbeafe 0%, #a5f3fc 52%, #c4b5fd 100%) !important;
+  color: #07142f !important;
+  border: 2px solid #67e8f9 !important;
+}
+#candidates-list .move-grade-rating,
+#candidates-list .move-grade-rating b,
+#candidates-list .move-grade-rating small,
+#candidates-list .move-grade-symbol {
+  color: #07142f !important;
+  -webkit-text-fill-color: #07142f !important;
+  opacity: 1 !important;
+}
+#candidates-list .cl-legal-all {
+  margin-top: 12px; padding: 10px 12px;
+  border: 1px solid rgba(103,232,249,.5); border-radius: 10px;
+  background: linear-gradient(145deg,#030817,#102b70,#24105f);
+  color: #f8fbff;
+}
+#candidates-list .cl-legal-all > summary {
+  cursor: pointer; color: #a5f3fc; font-weight: 850;
+}
+#candidates-list .cl-legal-note { margin: 8px 0; color: #c4e7ff !important; font-size: .82rem; }
+#candidates-list .cl-legal-grid {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); gap: 7px;
+  max-height: 260px; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 2px 0;
+}
+#candidates-list .cl-legal-option {
+  display: flex; flex-direction: column; gap: 3px; padding: 7px 9px;
+  border: 1px solid rgba(56,189,248,.4); border-radius: 8px;
+  background: linear-gradient(135deg,#07152f,#102b70);
+  color: #f8fbff !important; min-width: 0;
+}
+#candidates-list .cl-legal-option.ranked {
+  border-color: #34d399; background: linear-gradient(135deg,#052e2b,#075985);
+}
+#candidates-list .cl-legal-option strong { color: #ffffff !important; }
+#candidates-list .cl-legal-option small { color: #c4e7ff !important; font-size: .72rem; line-height: 1.35; }
+@media (max-width: 560px) {
+  #candidates-list .cl-legal-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
