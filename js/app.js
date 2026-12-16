@@ -1533,10 +1533,10 @@ function playMoveAndEvaluate(moveObj, uci, fenBefore) {
   state.pendingPostMove = {
     uci, san: mv.san, ply, color: userMoveColor, gameToken: state.gameToken, fenBefore,
     fenAfter: state.chess.fen(),
-  window.dispatchEvent(new CustomEvent("supachess:player-move-evaluated", { detail: { fenBefore, color: userMoveColor, userMoveSan: mv.san, bestMoveSan: state.candidates[0]?.san || null, lossCp: null, ply } }));
     bestLine: state.candidates[0] ? state.candidates[0].line : null,
     bestSan: state.candidates[0] ? state.candidates[0].san : null,
   };
+  window.dispatchEvent(new CustomEvent("supachess:player-move-evaluated", { detail: { fenBefore, color: userMoveColor, userMoveSan: mv.san, bestMoveSan: state.candidates[0]?.san || null, lossCp: null, ply } }));
   if (typeof gamesAutoSave === "function") gamesAutoSave();
   hideCoach();
   renderAll();
