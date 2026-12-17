@@ -39,6 +39,19 @@ signaux **géométriquement vérifiables** sur la position courante.
 Tests : `test/board-overlays.test.cjs` (9 contrôles) + test navigateur
 `test/pedagogy-browser.mjs`.
 
+## 3b. Modes expérimentaux interactifs (`js/experimental-moves.js`) — 2026-12-17
+
+Hugop a validé le paquet complet (« oui » / « oui tout »). Les modes s’appuient sur `classifyMove` existant (pas de second Worker) :
+
+| Mode | Comportement | Flèche |
+|---|---|---|
+| Fantôme (`ghost`) | Avant commit : prédire la case de riposte adverse, puis confirmer | Bleue pointillée |
+| Sonde (`probe`) | Bouton 1×/partie : null-move Stockfish → menace | Rouge |
+| Ancré (`anchored`) | Filtre : case d’arrivée défendue (avances de pion exemptées) | — |
+| Double but (`dual`) | Filtre : ≥2 fonctions stratégiques ou typologie `dual` | — |
+
+UI : pastilles sous **Mode de jeu**, légende près des qualités, stats W/B près des notes, badges candidats, coach quand tagué. Tagging SF dans `buildCandidates` + coups joués.
+
 ## 3. Typologies de coups (`js/move-pedagogy.js`)
 
 Après chaque demi-coup noté, un badge apparaît sous la bulle de note. Il

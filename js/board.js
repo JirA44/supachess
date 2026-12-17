@@ -57,6 +57,9 @@ class BoardUI {
     this.arrowLines = [];
     this.arrowDefs = null;
     this.arrowId = "supa-engine-arrow-" + (++boardArrowCounter);
+    this.pedagogyArrows = []; // [{uci, style:'ghost'|'probe'}]
+    this.pedagogyArrowSvg = null;
+    this.pedagogyArrowLines = { ghost: null, probe: null };
     this.drag = null;         // {from, piece, startX, startY, lastX, lastY}
     this.dragSource = null;   // case d'origine pendant le glisser
     this.dragRafId = 0;
@@ -376,6 +379,7 @@ class BoardUI {
   }
 
   render(chess) {
+    // pedagogy arrows may be refreshed by experimental-moves each frame
     if (activeCandidateTooltipAnchor) hideCandidateMoveTooltip();
     this._ensureCells();
     const board = chess.board();
@@ -386,6 +390,7 @@ class BoardUI {
       }
     }
     this._renderArrows();
+    this._renderPedagogyArrows();
   }
 
   _renderCell(sq, piece) {
@@ -581,6 +586,85 @@ class BoardUI {
       line.setAttribute("y2", String(to.y));
       line.setAttribute("stroke", colors[index]);
       line.setAttribute("opacity", index === 0 ? ".72" : ".48");
+    });
+  }
+
+  /* Flèches pédagogiques : Fantôme (bleu pointillé) et Sonde (rouge). */
+  _renderPedagogyArrows() {
+    const svgNs = "http://www.w3.org/2000/svg";
+    const list = Array.isArray(this.pedagogyArrows) ? this.pedagogyArrows : [];
+    const byStyle = { ghost: null, probe: null };
+    for (const item of list) {
+      if (!item || !item.uci || !byStyle.hasOwnProperty(item.style)) continue;
+      byStyle[item.style] = item.uci;
+    }
+    if (!byStyle.ghost && !byStyle.probe) {
+      if (this.pedagogyArrowSvg && this.pedagogyArrowSvg.style) this.pedagogyArrowSvg.style.display = "none";
+      return;
+    }
+    if (!this.pedagogyArrowSvg) {
+      const svg = document.createElementNS(svgNs, "svg");
+      svg.setAttribute("class", "pedagogy-arrow-overlay");
+      svg.setAttribute("viewBox", "0 0 800 800");
+      svg.setAttribute("aria-hidden", "true");
+      const defs = document.createElementNS(svgNs, "defs");
+      const styles = [
+        { id: "ghost", color: "#38bdf8" },
+        { id: "probe", color: "#ef4444" },
+      ];
+      for (const style of styles) {
+        const marker = document.createElementNS(svgNs, "marker");
+        marker.setAttribute("id", this.arrowId + "-ped-" + style.id);
+        marker.setAttribute("markerWidth", "8");
+        marker.setAttribute("markerHeight", "8");
+        marker.setAttribute("refX", "6");
+        marker.setAttribute("refY", "3");
+        marker.setAttribute("orient", "auto");
+        const head = document.createElementNS(svgNs, "path");
+        head.setAttribute("d", "M0,0 L0,6 L7,3 z");
+        head.setAttribute("fill", style.color);
+        marker.appendChild(head);
+        defs.appendChild(marker);
+        const line = document.createElementNS(svgNs, "line");
+        line.setAttribute("x1", "0");
+        line.setAttribute("y1", "0");
+        line.setAttribute("x2", "0");
+        line.setAttribute("y2", "0");
+        line.setAttribute("stroke", style.color);
+        line.setAttribute("stroke-width", style.id === "ghost" ? "14" : "16");
+        line.setAttribute("stroke-linecap", "round");
+        line.setAttribute("opacity", ".85");
+        line.setAttribute("marker-end", "url(#" + this.arrowId + "-ped-" + style.id + ")");
+        if (style.id === "ghost") line.setAttribute("stroke-dasharray", "18 14");
+        svg.appendChild(line);
+        this.pedagogyArrowLines[style.id] = line;
+      }
+      svg.insertBefore(defs, svg.firstChild);
+      this.el.appendChild(svg);
+      this.pedagogyArrowSvg = svg;
+    }
+    if (this.pedagogyArrowSvg.style) this.pedagogyArrowSvg.style.display = "block";
+    const point = (square) => {
+      let file = square.charCodeAt(0) - 97;
+      let rank = 8 - Number(square[1]);
+      if (this.flipped) { file = 7 - file; rank = 7 - rank; }
+      return { x: file * 100 + 50, y: rank * 100 + 50 };
+    };
+    ["ghost", "probe"].forEach((style) => {
+      const line = this.pedagogyArrowLines[style];
+      const uci = byStyle[style];
+      if (!line) return;
+      if (typeof uci !== "string" || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) {
+        line.setAttribute("opacity", "0");
+        return;
+      }
+      const from = point(uci.slice(0, 2));
+      const to = point(uci.slice(2, 4));
+      line.setAttribute("x1", String(from.x));
+      line.setAttribute("y1", String(from.y));
+      line.setAttribute("x2", String(to.x));
+      line.setAttribute("y2", String(to.y));
+      line.setAttribute("opacity", ".85");
     });
   }
 }

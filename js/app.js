@@ -51,6 +51,26 @@ const state = {
 };
 
 window.SupaChessGameState = state;
+window.SupaChessGetEngine = () => state.engine;
+window.SupaChessSetStatus = (msg) => { try { setStatus(msg); } catch (_e) {} };
+window.SupaChessCommitUserMove = (moveObj) => {
+  const fen = state.chess.fen();
+  const probe = new Chess(fen);
+  const attempted = probe.move(moveObj);
+  if (!attempted) return;
+  const uci = moveObj.from + moveObj.to + (moveObj.promotion || "");
+  const cand = state.candidates.find((c) => c.uci === uci);
+  continueUserMove(moveObj, uci, fen, cand, true);
+};
+window.SupaChessJumpToPly = (ply) => {
+  const target = Number(ply);
+  if (!Number.isFinite(target) || target < 1) return;
+  if (typeof prepareCurrentGameReplay === "function") {
+    if (!reviewState.returnState && !prepareCurrentGameReplay()) return;
+  }
+  if (typeof replayGoto === "function") replayGoto(target).catch(() => {});
+};
+
 
 const boardUI = new BoardUI($("board"), onSquareClick);
 const DOTS_STORAGE_KEY = "supachess-show-candidate-dots";
@@ -86,6 +106,7 @@ function syncLiveAnalysisLockFromGame() {
   const ply = state.chess?.history?.()?.length || 0;
   const gameOver = state.phase === "gameover" || Boolean(state.abandoned) || Boolean(state.stopped);
   window.SupaLiveAnalysis?.syncFromPly?.(ply, { gameOver });
+  if (ply >= 1) window.SupaSilentPostGame?.lockChoiceFromLiveAnalysis?.();
 }
 function isDiagnosticControlLockActive() {
   return isLevelDiagnosticActive() && !correctionExerciseModeActive;
@@ -742,6 +763,8 @@ function newGame(options = {}) {
   boardUI.legalTargetHints = {};
   hideCoach();
   window.SupaLiveAnalysis?.unlockForNewGame?.();
+  window.SupaSilentPostGame?.resetForNewGame?.();
+  window.SupaChessExperimentalMoves?.resetForNewGame?.();
   syncLiveAnalysisLockFromGame();
   if (typeof gamesNewEntry === "function") gamesNewEntry();
   renderAll();
@@ -1091,6 +1114,9 @@ function buildCandidates(lines, fen) {
   for (let i = 0; i < state.candidates.length; i++) {
     state.candidates[i].cmp = buildComparison(state.candidates[i], state.candidates[i + 1] || null);
   }
+  if (window.SupaChessExperimentalMoves && typeof window.SupaChessExperimentalMoves.tagCandidates === "function") {
+    window.SupaChessExperimentalMoves.tagCandidates(fen, state.candidates);
+  }
   boardUI.dots = candidateDotsForPosition(fen);
 }
 
@@ -1168,6 +1194,9 @@ async function playEngineMove() {
   const mv = state.chess.move(uciToMoveObj(res.bestmove));
   if (mv) {
     if (window.SupaChessAudio) window.SupaChessAudio.play(state.chess.in_check() ? "check" : (mv.flags && (mv.flags.includes("c") || mv.flags.includes("e")) ? "capture" : "move"));
+    if (window.SupaChessExperimentalMoves?.recordPlayedTag) {
+      window.SupaChessExperimentalMoves.recordPlayedTag(state.chess.history().length, engineColor, fen, res.bestmove, mv.san);
+    }
     boardUI.lastMove = { from: mv.from, to: mv.to };
     state.fenHistory.push(fenKey(state.chess.fen()));
     state.positionFenHistory.push(state.chess.fen());
@@ -1410,6 +1439,10 @@ function warmLegalMovesAfter(fenAfterMove) {
 function onSquareClick(sq) {
   if (state.paused) return;
   if (typeof reviewHandleExerciseSquareClick === "function" && reviewHandleExerciseSquareClick(sq)) return;
+  if (window.SupaChessExperimentalMoves?._state?.ghostPending) {
+    window.SupaChessExperimentalMoves.onSquareClickOverride(sq);
+    return;
+  }
   if (state.phase !== "userTurn") return;
   const piece = state.chess.get(sq);
   if (boardUI.selected) {
@@ -1433,8 +1466,14 @@ function onSquareClick(sq) {
       renderBoard();
       return;
     }
-    const legalMoves = legalMovesFrom(sq);
-    boardUI.legalTargets = [...new Set(legalMoves.map((m) => m.to))];
+    let legalMoves = legalMovesFrom(sq);
+    if (window.SupaChessExperimentalMoves?.filterLegalTargets) {
+      const filtered = window.SupaChessExperimentalMoves.filterLegalTargets(state.chess.fen(), sq, legalMoves);
+      legalMoves = filtered.moves;
+      boardUI.legalTargets = filtered.targets;
+    } else {
+      boardUI.legalTargets = [...new Set(legalMoves.map((m) => m.to))];
+    }
     boardUI.legalTargetHints = {};
     for (const move of legalMoves) {
       const uci = move.from + move.to + (move.promotion || "");
@@ -1476,6 +1515,18 @@ async function attemptUserMove(moveObj) {
   if (!attempted) return;
   const uci = moveObj.from + moveObj.to + (moveObj.promotion || "");
   const cand = state.candidates.find((c) => c.uci === uci);
+  if (window.SupaChessExperimentalMoves?.beforeAttemptMove) {
+    const gate = window.SupaChessExperimentalMoves.beforeAttemptMove(moveObj, {
+      fen, color: state.chess.turn(), legalMove: attempted, cand,
+    });
+    if (gate && gate.block) {
+      boardUI.selected = null;
+      boardUI.legalTargets = [];
+      boardUI.legalTargetHints = {};
+      renderBoard();
+      return;
+    }
+  }
   // Mode manuel : pas d'interception pour le camp adverse (réplication d'une
   // partie jouée ailleurs — on rentre le coup tel quel, l'analyse reste affichée).
   const skipIntercept = state.unassistedGame || isLevelDiagnosticActive() || (isManualMode() && state.chess.turn() !== state.userColor);
@@ -1611,12 +1662,15 @@ async function evaluatePlayedMoveAsync(pending) {
   if (isLiveMoveAnalysisUiVisible()) {
     moveFeedback.show({ san: pending.san, color: pending.color, moveNumber: Math.ceil(pending.ply / 2), square: pending.uci.slice(2, 4), deltaCp });
   }
-  if (deltaCp > thresholdCp()) {
+  if (deltaCp > thresholdCp() && isLiveMoveAnalysisUiVisible()) {
     const bestSan = pending.bestSan || "—";
     const msg = `Coup joué : ${pending.san} (perte de ${(deltaCp / 100).toFixed(2)} pion(s) face au meilleur coup ${bestSan}).`;
     $("coach-message").textContent = msg;
     $("coach-panel").classList.remove("hidden");
     setStatus("Coup joué — le coach commente la perte.");
+    renderStats();
+  } else if (deltaCp > thresholdCp()) {
+    // Mode OFF : perte notée en silence, pas de panneau coach live.
     renderStats();
   }
   notifySupaCoachBrain({
@@ -1744,6 +1798,11 @@ function commitUserMove(moveObj, cand, forced) {
   recordMoveGrade(state.chess.history().length, userMoveColor,
     moveGradeCategory(cand ? cand.deltaCp : null, brilliant, cand?.rank === 1),
     { noTrainingAids: typeof gamesTrainingAidsActive === "function" && !gamesTrainingAidsActive() && !forced, lossCp: cand && Number.isFinite(cand.deltaCp) ? cand.deltaCp : null });
+  if (window.SupaChessExperimentalMoves?.recordPlayedTag) {
+    const tagUci = moveObj.from + moveObj.to + (moveObj.promotion || "");
+    const tag = window.SupaChessExperimentalMoves.recordPlayedTag(state.chess.history().length, userMoveColor, fenBefore, tagUci, mv.san);
+    if (tag && tag.type && isLiveMoveAnalysisUiVisible()) window.SupaChessExperimentalMoves.maybeCoachOnTag(tag);
+  }
   if (forced && typeof gamesMarkTrainingAidUsed === "function") gamesMarkTrainingAidUsed();
   if (isLiveMoveAnalysisUiVisible()) moveFeedback.show({ san: mv.san, color: mv.color, moveNumber: moveNumberFromFen(fenBefore), square: mv.to,
     deltaCp: cand ? cand.deltaCp : null, brilliant, best: cand?.rank === 1, source: cand?.brilliantSource || (cand?.supaBrilliant ? "SupaEngine" : null) });
@@ -1941,6 +2000,7 @@ function renderBoard() {
   const candidates = state.candidates.slice(0, multipv);
   boardUI.engineArrows = candidates.map((candidate) => candidate.uci);
   boardUI.showEngineArrows = showArrows;
+  boardUI.pedagogyArrows = window.SupaChessExperimentalMoves?.getPedagogyArrows?.() || [];
   boardUI.render(state.chess);
   const legend = $("engine-arrow-legend");
   if (legend) {
@@ -2003,6 +2063,7 @@ function renderCandidatesList() {
           <span class="cl-caret">${open ? "▾" : "▸"}</span>
           <span class="cl-dot grade-${grade.category}" aria-label="${esc(grade.label)}"></span>
           <strong class="cl-san">Top ${c.rank} · ${esc(c.san)}</strong>
+          ${window.SupaChessExperimentalMoves?.candidateBadgeHtml?.(c) || ""}
         </div>
         <span class="move-grade-chip tone-${grade.tone}" title="Note ${grade.rating === null ? "en cours" : grade.rating + " sur 10"} — ${esc(grade.label)}">
           <span class="move-grade-symbol">${esc(grade.symbol)}</span>
