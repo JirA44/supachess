@@ -129,12 +129,13 @@
       : (typeof gamesCurrentNumber === "function" ? gamesCurrentNumber() : null);
     const userColor = options.userColor || gs.userColor || "w";
 
+    const opponentName = options.opponentName || (typeof playingOpponentLabel === "function" ? playingOpponentLabel() : "Stockfish 19 · Elo inconnu");
     const headers = [
       ["Event", options.event || "SupaChess entraînement"],
       ["Site", options.site || SITE],
       ["Date", `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`],
-      ["White", userColor === "w" ? playerName : "Stockfish 19"],
-      ["Black", userColor === "b" ? playerName : "Stockfish 19"],
+      ["White", userColor === "w" ? playerName : opponentName],
+      ["Black", userColor === "b" ? playerName : opponentName],
       ["SupaChessPlayerName", playerName],
       ["SupaChessGameNumber", gameNumber == null ? "" : String(gameNumber)],
       ["SupaChessUserColor", userColor],

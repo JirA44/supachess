@@ -191,13 +191,7 @@
   }
 
   function levelDiagnosticProgress(state, items) {
-    const start = state && Date.parse(state.startedAt);
-    const baselineIds = new Set(Array.isArray(state && state.baselineGameIds) ? state.baselineGameIds.map(String) : []);
-    const analyzed = Array.isArray(items) ? items.filter((item) =>
-      item && !baselineIds.has(String(item.id)) && item.analysis && item.analysis.version === 1 &&
-      Array.isArray(item.analysis.players) && item.analysis.players.some((player) => Number(player && player.ratedMoves) > 0) &&
-      Number.isFinite(start) && Date.parse(item.analyzedAt || "") >= start
-    ).length : 0;
+    const analyzed = Array.isArray(items) ? items.length : 0;
     return {
       active: Boolean(state && state.active),
       analyzedGames: analyzed,
@@ -447,7 +441,7 @@
       "<button class=\"btn\" type=\"button\" data-review-insights-run disabled>Sélectionne des PGN</button></div>" +
       "<label class=\"review-rating-confirm\"><input type=\"checkbox\" data-review-fide-confirm> Je confirme que les balises Elo des adversaires sont des Elo FIDE à la date de la partie</label>" +
       "<section class=\"level-diagnostic-control\" aria-labelledby=\"level-diagnostic-title\"><h4 id=\"level-diagnostic-title\">Diagnostic de ton niveau</h4>" +
-      "<p>Pour ce premier bilan, Stockfish doit analyser au moins 10 de tes parties. Pendant le diagnostic, les bulles candidates et les points de coups possibles restent coupés; tu joues sans ces aides. Après, le bilan t’orientera vers des exercices de correction et des positions plus complexes à résoudre.</p>" +
+      "<p>Le bilan tient compte de toutes tes parties terminées sans aide avant le coup, dès 10 parties. Les notes après le coup sont autorisées. Pendant le diagnostic, les bulles candidates et les points de coups possibles restent coupés; tu joues sans ces aides. Après, le bilan t’orientera vers des exercices de correction et des positions plus complexes à résoudre.</p>" +
       "<button class=\"btn\" type=\"button\" data-level-diagnostic-toggle>Activer le diagnostic de niveau</button>" +
       "<p data-level-diagnostic-status role=\"status\" aria-live=\"polite\"></p></section>" +
       "<p class=\"review-insights-note\">L’indicateur de performance FIDE-like s’appuie seulement sur les résultats contre des adversaires dont le PGN contient un Elo confirmé FIDE; il ne vient pas des évaluations Stockfish. Le seuil de 10 parties est un minimum opérationnel d’affichage, pas une règle FIDE ni une garantie statistique; vise 20 parties pour un premier suivi.</p>" +
@@ -498,40 +492,35 @@
     }
     function syncDiagnostic() {
       const diagnostic = readDiagnostic();
-      const progress = levelDiagnosticProgress(diagnostic, loadItems());
+      const progress = levelDiagnosticProgress(diagnostic, root.SupaProfiles?.diagnosticGames?.());
       if (diagnostic && diagnostic.active && progress.complete) {
         writeDiagnostic({ ...diagnostic, active: false, completed: true, analyzedGamesAtCompletion: progress.analyzedGames, completedAt: new Date().toISOString() });
         diagnosticButton.textContent = "Diagnostic terminé — recommencer";
-        diagnosticStatus.textContent = "Diagnostic terminé sur 10 parties analysées depuis le début. Les aides de coups sont réactivées.";
+        diagnosticStatus.textContent = "Diagnostic terminé sur " + progress.analyzedGames + " parties sans aide. Les aides de coups sont réactivées.";
         return;
       }
       diagnosticButton.textContent = diagnostic && diagnostic.active
         ? "Diagnostic actif — arrêter"
         : diagnostic && diagnostic.completed ? "Recommencer le diagnostic" : "Activer le diagnostic de niveau";
       diagnosticStatus.textContent = diagnostic && diagnostic.active
-        ? "Diagnostic en cours : " + progress.analyzedGames + "/" + progress.minimumGames + " parties analysées. Les bulles et points candidats sont bloqués jusqu’au seuil."
+        ? "Diagnostic en cours : " + progress.analyzedGames + "/" + progress.minimumGames + " parties sans aide. Les bulles et points candidats sont bloqués jusqu’au seuil."
         : diagnostic && diagnostic.completed
-          ? "Diagnostic terminé sur " + (diagnostic.analyzedGamesAtCompletion || LEVEL_DIAGNOSTIC_MIN_GAMES) + " parties. Tu peux maintenant réactiver les aides ou lancer un nouveau bilan."
+          ? "Diagnostic terminé sur " + progress.analyzedGames + " parties. Tu peux maintenant réactiver les aides ou lancer un nouveau bilan."
           : diagnostic && diagnostic.endedEarly
             ? "Diagnostic interrompu à " + progress.analyzedGames + "/" + LEVEL_DIAGNOSTIC_MIN_GAMES + " parties; aucun niveau de départ n’est encore établi."
-            : "Seules les parties analysées après l’activation comptent : " + progress.analyzedGames + "/" + LEVEL_DIAGNOSTIC_MIN_GAMES + ".";
+            : "Parties sans aide dans ton historique : " + progress.analyzedGames + "/" + LEVEL_DIAGNOSTIC_MIN_GAMES + ".";
     }
     diagnosticButton.addEventListener("click", () => {
       const current = readDiagnostic();
       if (current && current.active) {
-        const progress = levelDiagnosticProgress(current, loadItems());
+        const progress = levelDiagnosticProgress(current, root.SupaProfiles?.diagnosticGames?.());
         writeDiagnostic({ ...current, active: false, completed: false, endedEarly: true, analyzedGamesAtEnd: progress.analyzedGames });
         syncDiagnostic();
         return;
       }
-      const existingAnalyzedIds = loadItems().filter((item) =>
-        item && item.analysis && item.analysis.version === 1 &&
-        Array.isArray(item.analysis.players) && item.analysis.players.some((player) => Number(player && player.ratedMoves) > 0)
-      ).map((item) => String(item.id));
       writeDiagnostic({
         active: true,
         startedAt: new Date().toISOString(),
-        baselineGameIds: existingAnalyzedIds,
         analyzedGamesAtCompletion: 0,
         restoreDots: root.localStorage.getItem("supachess-show-candidate-dots") !== "false",
         restoreMoveDots: root.localStorage.getItem("supachess-show-legal-move-dots") !== "false",

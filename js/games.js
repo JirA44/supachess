@@ -45,6 +45,7 @@ function gamesEnsureGameNumbers(games) {
     try { localStorage.setItem(GAMES_SEQUENCE_KEY, String(next)); } catch (_) {}
   }
   if (changed) gamesStore(games);
+  if (typeof refreshLevelDiagnosticProgress === "function") refreshLevelDiagnosticProgress();
   return games;
 }
 
@@ -136,7 +137,7 @@ function gamesNewEntry() {
   try { accountUid = window.firebase && window.firebase.auth && window.firebase.auth().currentUser
     ? window.firebase.auth().currentUser.uid : null; } catch (_) {}
   currentGameMetadata = {
-    engineName: state.gameMode === "supa-vs-supa" ? "Supa contre Supa · " + (usesBerserk ? "Berserk 14" : "Stockfish 19") : (state.gameMode === "vs-human" || manual) ? null : (usesBerserk ? "Berserk 14 · WebAssembly · 1 thread" : (state.engine && state.engine.engineName) || "Stockfish 19"),
+    engineName: state.gameMode === "supa-vs-supa" ? "Supa contre Supa · " + (usesBerserk ? "Berserk 14" : stockfishLabel(setting)) : (state.gameMode === "vs-human" || manual) ? null : (usesBerserk ? "Berserk 14 · WebAssembly · 1 thread" : stockfishLabel(setting)),
     selfPlayMode,
     gameMode: state.gameMode || "vs-engine",
     manualMode: manual,
@@ -232,6 +233,15 @@ function gamesOpponentAccuracySummary(games, setting, thinkTime) {
   };
 }
 
+// Adapt legacy headers for review and export without rewriting the original game.
+function gamesPgnWithLevel(game) {
+  const pgn = String(game.pgn || "");
+  const setting = gamesGameSettings(game).setting;
+  if (setting === null || typeof stockfishLabel !== "function") return pgn;
+  return pgn.replace(/^\[(White|Black|SupaChessOpponent) "Stockfish(?: 19(?:[ .-][^"]*)?)?"\]/gmi,
+    (_, tag) => '[' + tag + ' "' + stockfishLabel(setting) + '"]');
+}
+
 function gamesEngineRowDetails(game) {
   const name = String(game && (game.engineName || gamesPgnTag(game, "SupaChessOpponent")) || "");
   if (!/stockfish/i.test(name)) return "";
@@ -245,14 +255,12 @@ function gamesEngineRowDetails(game) {
   const engineAccuracy = color === "w" ? gamesNumericValue(game.accuracyW) : color === "b" ? gamesNumericValue(game.accuracyB) : null;
   const ratingLabel = storedEstimate !== null
     ? "≈ " + storedEstimate.toLocaleString("fr-FR") + " Elo-like"
-    : config.setting !== null
-      ? "réglage moteur UCI " + (config.setting === 0 ? "pleine puissance" : config.setting.toLocaleString("fr-FR"))
-      : "";
+    : "";
   const details = [
     "Moteur " + (color === "w" ? "B" : color === "b" ? "N" : "?"),
-    name,
+    /stockfish 19\s+\d+ Elo/i.test(name) || !/^stockfish(?: 19\b|$)/i.test(name)
+      ? name : stockfishLabel(config.setting),
     ratingLabel,
-    config.setting !== null ? "réglage UCI " + (config.setting === 0 ? "pleine puissance" : config.setting.toLocaleString("fr-FR")) : "",
     thinkLabel,
     engineAccuracy !== null ? "précision " + engineAccuracy.toLocaleString("fr-FR") + "%" : "",
   ].filter(Boolean);
@@ -283,8 +291,8 @@ function gamesBuildPgn(result) {
     "Event", "SupaChess entraînement",
     "Site", "https://jira44.github.io/supachess/",
     "Date", `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`,
-    "White", state.userColor === "w" ? playerName : "Stockfish 19",
-    "Black", state.userColor === "b" ? playerName : "Stockfish 19",
+    "White", state.userColor === "w" ? playerName : currentGameMetadata.engineName || (currentGameMetadata.manualMode ? "Adversaire" : "Stockfish 19 · Elo inconnu"),
+    "Black", state.userColor === "b" ? playerName : currentGameMetadata.engineName || (currentGameMetadata.manualMode ? "Adversaire" : "Stockfish 19 · Elo inconnu"),
     "SupaChessPlayerName", playerName,
     "SupaChessGameNumber", String(gameNumber),
     "Result", result
@@ -411,6 +419,7 @@ window.gamesSubmitPendingRankings = function() {
     }
   }
   if (changed) gamesStore(games);
+  if (typeof refreshLevelDiagnosticProgress === "function") refreshLevelDiagnosticProgress();
   games.filter((game) => !game.rankingSubmitted && game.trainingAidsUsed !== true).forEach(gamesSubmitTimedRanking);
 };
 window.addEventListener("online", window.gamesSubmitPendingRankings);
@@ -564,9 +573,9 @@ document.getElementById("games-list").addEventListener("click", (e) => {
   if (!game) return;
   const act = btn.dataset.act;
   if (act === "dl") {
-    gamesDownload(`supachess_${id}.pgn`, game.pgn);
+    gamesDownload(`supachess_${id}.pgn`, gamesPgnWithLevel(game));
   } else if (act === "analyse") {
-    if (typeof reviewStart === "function") reviewStart(game.pgn, {
+    if (typeof reviewStart === "function") reviewStart(gamesPgnWithLevel(game), {
       SupaChessSourceGameId: String(game.id || ""),
       SupaChessAccountUid: String(game.accountUid || ""),
       SupaChessUserColor: game.userColor || "",
@@ -574,7 +583,7 @@ document.getElementById("games-list").addEventListener("click", (e) => {
       SupaChessUnassistedMode: game.unassistedMode ? "true" : "false",
     });
   } else if (act === "correct") {
-    if (typeof reviewCorrectPgn === "function") reviewCorrectPgn(game.pgn);
+    if (typeof reviewCorrectPgn === "function") reviewCorrectPgn(gamesPgnWithLevel(game));
   } else if (act === "del") {
     gamesStore(gamesLoad().filter((g) => g.id !== id));
     gamesRenderPanel();
@@ -584,7 +593,7 @@ document.getElementById("games-list").addEventListener("click", (e) => {
 document.getElementById("btn-export-all").addEventListener("click", () => {
   const arr = gamesLoad();
   if (!arr.length) { alert("Aucune partie enregistrée."); return; }
-  gamesDownload("supachess_toutes_parties.pgn", arr.map((g) => g.pgn).join("\n\n"));
+  gamesDownload("supachess_toutes_parties.pgn", arr.map(gamesPgnWithLevel).join("\n\n"));
 });
 
 gamesRenderPanel();

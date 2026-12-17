@@ -64,9 +64,10 @@ function makeGameContext(currentUser) {
 
 test("saved PGN uses the signed-in profile name for White", () => {
   const { context, tags } = makeGameContext({ displayName: "N S", email: "fallback@example.test" });
+  vm.runInContext('currentGameMetadata.engineName = "Stockfish 19 1600 Elo"', context);
   context.testBuildPgn("1-0");
   assert.equal(tags.White, "N S");
-  assert.equal(tags.Black, "Stockfish 19");
+  assert.equal(tags.Black, "Stockfish 19 1600 Elo");
   assert.equal(tags.SupaChessPlayerName, "N S");
 });
 
@@ -74,7 +75,7 @@ test("saved PGN uses the signed-in profile name for Black and email fallback", (
   const { context, tags } = makeGameContext({ displayName: "", email: "ns@example.test" });
   context.state.userColor = "b";
   context.testBuildPgn("0-1");
-  assert.equal(tags.White, "Stockfish 19");
+  assert.equal(tags.White, "Stockfish 19 · Elo inconnu");
   assert.equal(tags.Black, "ns");
   assert.equal(tags.SupaChessPlayerName, "ns");
 });

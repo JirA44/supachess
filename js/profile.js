@@ -718,22 +718,43 @@ function profileXPLevelRange(xp,level,nextXP){
   }
   return {current:null,total:null,percent:profileXPProgress(xp,level)};
 }
+function diagnosticGames(games){
+  if(games===undefined){
+    try{games=JSON.parse(localStorage.getItem('supachess_games')||'[]');}catch(_e){return [];}
+  }
+  var uid=null;
+  try{uid=window.firebase.auth().currentUser.uid;}catch(_e){}
+  var seen=new Set();
+  return (Array.isArray(games)?games:[]).filter(function(game){
+    if(!game||(game.accountUid&&game.accountUid!==uid)||game.selfPlayMode||
+       ['self-play','supa-vs-supa','engine-tournament','vs-human'].includes(game.gameMode)||
+       game.stopped||['unterminated','stopped'].includes(game.termination))return false;
+    var pgn=String(game.pgn||'');
+    var result=game.result||pgn.match(/^\[Result\s+"([^"]+)"\]/mi)?.[1];
+    var color=resolveProfileUserColor(game);
+    if(!color||!['1-0','0-1','1/2-1/2'].includes(result))return false;
+    var moves=(Array.isArray(game.moveGrades)?game.moveGrades:[]).filter(move=>move&&move.color===color);
+    if((game.abandoned||game.termination==='abandoned')&&!moves.length&&!game.stats?.moves&&!/\d+\.\s*\S/.test(pgn))return false;
+    if(game.trainingAidsUsed===true||/^\[SupaChessTrainingAidsUsed\s+"true"\]/mi.test(pgn)||
+       moves.some(move=>move.noTrainingAids===false))return false;
+    var clean=game.trainingAidsUsed===false||/^\[SupaChessTrainingAidsUsed\s+"false"\]/mi.test(pgn)||
+      game.unassistedMode===true||game.diagnosticMode===true||
+      (moves.length>0&&moves.every(move=>move.noTrainingAids===true));
+    var key=String(game.id??pgn.trim());
+    if(!clean||!key||seen.has(key))return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function readDiagnosticProfile(){
   function read(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'');}catch(_e){return fallback;}}
   var diagnostic=read('supachess-level-diagnostic',null);
   var games=read('supachess_games',[]);
   if(!diagnostic||!Array.isArray(games))return {diagnostic:diagnostic,games:[],ratedMoves:[],gameCount:0,unaidedHistoryCount:0};
-  var start=Date.parse(diagnostic.startedAt||'');
-  var completedNoAid=games.filter(isCompletedUnaidedClassifiedGame);
-  var selected=completedNoAid.filter(function(game){
-    var started=Number.parseInt(String(game&&game.id||''),10);
-    return Number.isFinite(start)&&Number.isFinite(started)&&started>=start&&
-      (/stockfish/i.test(String(game.engineName||''))||game.stockfishRatingSource==='supachess-engine-setting-v1')&&
-      Number(game.stats&&game.stats.moves)>0;
-  }).sort(function(a,b){return Number.parseInt(String(a.id),10)-Number.parseInt(String(b.id),10);});
-  var diagnosticGames=selected.slice(0,Math.max(10,Number(diagnostic.analyzedGamesAtCompletion)||10));
+  var selected=diagnosticGames(games);
   var ratedMoves=[];
-  diagnosticGames.forEach(function(game){
+  selected.forEach(function(game){
     var phaseByPly={};
     try{
       if(typeof Chess==='function'&&game.pgn){
@@ -755,7 +776,7 @@ function readDiagnosticProfile(){
       }
     }catch(_e){}
     var color=resolveProfileUserColor(game);
-    (game.moveGrades||[]).forEach(function(move){
+    (Array.isArray(game.moveGrades)?game.moveGrades:[]).forEach(function(move){
       if(move&&move.color===color&&move.category&&move.category!=='unrated'){
         var category=move.category==='error'?'mistake':move.category;
         if(['brilliant','best','very-good','good','ok','inaccuracy','mistake','blunder'].includes(category)){
@@ -766,10 +787,10 @@ function readDiagnosticProfile(){
   });
   return {
     diagnostic:diagnostic,
-    games:diagnosticGames,
+    games:selected,
     ratedMoves:ratedMoves,
-    gameCount:diagnosticGames.length,
-    unaidedHistoryCount:completedNoAid.length
+    gameCount:selected.length,
+    unaidedHistoryCount:selected.length
   };
 }
 
@@ -1099,12 +1120,8 @@ function renderDiagnosticProfile(){
     '<h4 id="profile-diagnostic-report-title" style="margin-top:0">Bilan de ton diagnostic</h4>';
   if(!eligible){
     var progress=Number(report.gameCount)||0;
-    var historyCount=Number(report.unaidedHistoryCount)||0;
     var state=diagnostic.active?'en cours':'non terminé';
-    var explanation='Diagnostic '+state+' : '+progress+'/10 parties admissibles depuis son activation. Seules les parties terminées contre Stockfish, confirmées sans aides et jouées après l’activation comptent.';
-    if(historyCount>progress){
-      explanation+=' Ton historique contient '+historyCount+' partie(s) terminée(s) sans aides avec coups classés; '+progress+' satisfont aussi les critères de ce diagnostic.';
-    }
+    var explanation='Diagnostic '+state+' · '+progress+'/10 parties terminées sans aide avant le coup dans ton historique. Les notes après le coup sont autorisées.';
     if(diagnostic.active)explanation+=' Le bilan complet apparaîtra après 10 parties.';
     else explanation+=' Active ou reprends le diagnostic pour compléter les parties manquantes.';
     return html+'<p>'+explanation+'</p></section>';
@@ -1121,7 +1138,7 @@ function renderDiagnosticProfile(){
     {label:'Sans gaffe',value:rate(function(move){return move.category!=='blunder';})}
   ];
   var gameRates=report.games.map(function(game){
-    var moves=(game.moveGrades||[]).filter(function(move){return move&&move.color===game.userColor&&move.category&&move.category!=='unrated';});
+    var moves=(Array.isArray(game.moveGrades)?game.moveGrades:[]).filter(function(move){return move&&move.color===resolveProfileUserColor(game)&&move.category&&move.category!=='unrated';});
     return moves.length?100*moves.filter(function(move){return !['inaccuracy','error','mistake','blunder'].includes(move.category);}).length/moves.length:null;
   }).filter(function(value){return Number.isFinite(value);});
   var average=gameRates.length?gameRates.reduce(function(sum,value){return sum+value;},0)/gameRates.length:0;
@@ -1156,9 +1173,9 @@ function renderDiagnosticProfile(){
   ];
   var perGameTypeCounts=report.games.map(function(game){
     var countsByType={brilliant:0,best:0,'very-good':0,good:0,ok:0,inaccuracy:0,mistake:0,blunder:0};
-    var gameMoves=(game.moveGrades||[]).filter(function(move){
+    var gameMoves=(Array.isArray(game.moveGrades)?game.moveGrades:[]).filter(function(move){
       var key=move&&move.category==='error'?'mistake':move&&move.category;
-      return move&&move.color===game.userColor&&Object.prototype.hasOwnProperty.call(countsByType,key);
+      return move&&move.color===resolveProfileUserColor(game)&&Object.prototype.hasOwnProperty.call(countsByType,key);
     });
     gameMoves.forEach(function(move){
       var key=move.category==='error'?'mistake':move.category;
@@ -1600,7 +1617,7 @@ function renderLocalLearningPanel(data){
     renderPracticeEnginePanel(data)+
     renderExerciseCharts(local)+renderDiagnosticProfile()+renderCorrectionProgressSummary(local)+
     '<h4>'+profileText('profile_mastery_title','Maîtrise et progression')+'</h4><ul class="profile-mastery-list">'+training.map(function(item){var label=escapeProfileText(item.label);var value='<strong>'+item.value+'</strong>';return '<li>'+(item.href?'<a class="profile-mastery-link" href="'+item.href+'" aria-label="'+label+' : '+item.value+'">'+label+value+'</a>':'<div class="profile-mastery-entry">'+label+value+'</div>')+'</li>';}).join('')+'</ul>'+
-    '<div class="profile-learning-actions"><div class="profile-resume-card"><a class="profile-resume-link" href="'+weaknessesUrl+'"><span>🎯 Travailler mes plus grandes lacunes<small style="display:block;font-weight:500;opacity:.82;margin-top:3px">'+escapeProfileText(weaknessFocusText)+'</small></span><span aria-hidden="true">›</span></a></div><a class="profile-diagnostic-button" role="button" href="index.html?start-diagnostic=1#level-diagnostic-banner">🧭 Passer le diagnostic de niveau</a><small class="profile-diagnostic-help">Relance un bilan de 10 parties analysées par Stockfish.</small><div class="profile-resume-card"><a class="profile-resume-link" href="'+exercisesUrl+'"><span>'+profileText('profile_resume_exercises','Reprendre mes exercices')+'</span><span aria-hidden="true">›</span></a></div><div class="profile-resume-card"><a class="profile-resume-link" href="https://jira44.github.io/supachess/book-lessons.html?next=1"><span>'+profileText('profile_resume_lessons','Reprendre mes leçons')+'</span><span aria-hidden="true">›</span></a></div><div class="profile-resume-card"><a class="profile-resume-link" href="https://jira44.github.io/supachess-web/TRAINING_OPENINGS.html"><span>'+profileText('profile_resume_mastery','Reprendre l’entraînement de maîtrise')+'</span><span aria-hidden="true">›</span></a></div></div>';
+    '<div class="profile-learning-actions"><div class="profile-resume-card"><a class="profile-resume-link" href="'+weaknessesUrl+'"><span>🎯 Travailler mes plus grandes lacunes<small style="display:block;font-weight:500;opacity:.82;margin-top:3px">'+escapeProfileText(weaknessFocusText)+'</small></span><span aria-hidden="true">›</span></a></div><a class="profile-diagnostic-button" role="button" href="index.html?start-diagnostic=1#level-diagnostic-banner">🧭 Passer le diagnostic de niveau</a><small class="profile-diagnostic-help">Retrouve toutes tes parties sans aide avant le coup. Bilan dès 10 parties.</small><div class="profile-resume-card"><a class="profile-resume-link" href="'+exercisesUrl+'"><span>'+profileText('profile_resume_exercises','Reprendre mes exercices')+'</span><span aria-hidden="true">›</span></a></div><div class="profile-resume-card"><a class="profile-resume-link" href="https://jira44.github.io/supachess/book-lessons.html?next=1"><span>'+profileText('profile_resume_lessons','Reprendre mes leçons')+'</span><span aria-hidden="true">›</span></a></div><div class="profile-resume-card"><a class="profile-resume-link" href="https://jira44.github.io/supachess-web/TRAINING_OPENINGS.html"><span>'+profileText('profile_resume_mastery','Reprendre l’entraînement de maîtrise')+'</span><span aria-hidden="true">›</span></a></div></div>';
   if(weaknessRanks.length){
     html+='<h4>Classement de mes lacunes</h4><ol class="profile-learning-list">'+weaknessRanks.map(function(item,index){return '<li><a class="profile-mastery-link" href="'+item.href+'" aria-label="Rang '+(index+1)+' : '+escapeProfileText(labels[item.key]||item.key)+' : '+item.count+' exercices"><span>'+escapeProfileText(labels[item.key]||item.key)+'</span><strong>'+item.count+'</strong></a></li>';}).join('')+'</ol>';
   }else if(local.moveExercises){html+='<p class="profile-learning-note">'+profileText('profile_no_recorded_errors','Aucune imprécision, erreur ou gaffe enregistrée dans les exercices disponibles.')+'</p>';}
@@ -1797,7 +1814,7 @@ function initRankingSection(){
   sec.querySelectorAll('.rank-tab').forEach(function(b){ b.addEventListener('click', function(){ load(b.getAttribute('data-type')); }); });
   load('puzzle');
 }
-window.SupaProfiles={init:init, ensureUserProfile:ensureUserProfile, updateStats:updateStats, recordTimedGame:recordTimedGame, recordRatedGame:recordRatedGame, searchUsers:searchUsers, getTopRanking:getTopRanking, getTopPuzzleChallengeRanking:getTopPuzzleChallengeRanking, getTopLevelRanking:getTopLevelRanking, publishLearningLevel:publishLearningLevel, publishLocalPuzzleRating:publishLocalPuzzleRating, getProfile:getProfile, renderProfileModal:renderProfileModal, readLocalLearningProgress:readLocalLearningProgress, summarizeAccuracyGames:summarizeAccuracyGames, summarizeCentipawnLossGames:summarizeCentipawnLossGames, mergeProfileAnalysisGames:mergeProfileAnalysisGames, renderLocalLearningPanel:renderLocalLearningPanel, renderProfileProgressionAndRadar:renderProfileProgressionAndRadar, bindProfileProgressionAndRadar:bindProfileProgressionAndRadar, renderOwnProfileFallback:renderOwnProfileFallback, lessonProgressSeries:lessonProgressSeries, renderLessonProgressRangeChart:renderLessonProgressRangeChart, bindLessonProgressRangeControls:bindLessonProgressRangeControls, renderProfileActivityChart:renderProfileActivityChart, renderProfileActivityContent:renderProfileActivityContent, initSearchBar:initSearchBar, initRankingSection:initRankingSection, isCompletedUnaidedClassifiedGame:isCompletedUnaidedClassifiedGame, resolveProfileUserColor:resolveProfileUserColor, GAME_TYPES:GAME_TYPES};
+window.SupaProfiles={diagnosticGames:diagnosticGames,init:init, ensureUserProfile:ensureUserProfile, updateStats:updateStats, recordTimedGame:recordTimedGame, recordRatedGame:recordRatedGame, searchUsers:searchUsers, getTopRanking:getTopRanking, getTopPuzzleChallengeRanking:getTopPuzzleChallengeRanking, getTopLevelRanking:getTopLevelRanking, publishLearningLevel:publishLearningLevel, publishLocalPuzzleRating:publishLocalPuzzleRating, getProfile:getProfile, renderProfileModal:renderProfileModal, readLocalLearningProgress:readLocalLearningProgress, summarizeAccuracyGames:summarizeAccuracyGames, summarizeCentipawnLossGames:summarizeCentipawnLossGames, mergeProfileAnalysisGames:mergeProfileAnalysisGames, renderLocalLearningPanel:renderLocalLearningPanel, renderProfileProgressionAndRadar:renderProfileProgressionAndRadar, bindProfileProgressionAndRadar:bindProfileProgressionAndRadar, renderOwnProfileFallback:renderOwnProfileFallback, lessonProgressSeries:lessonProgressSeries, renderLessonProgressRangeChart:renderLessonProgressRangeChart, bindLessonProgressRangeControls:bindLessonProgressRangeControls, renderProfileActivityChart:renderProfileActivityChart, renderProfileActivityContent:renderProfileActivityContent, initSearchBar:initSearchBar, initRankingSection:initRankingSection, isCompletedUnaidedClassifiedGame:isCompletedUnaidedClassifiedGame, resolveProfileUserColor:resolveProfileUserColor, GAME_TYPES:GAME_TYPES};
 if(document&&typeof document.querySelector==='function'){
   document.addEventListener('click',handleProfileActivityYearClick);
   if(document.readyState==='loading'&&typeof document.addEventListener==='function') document.addEventListener('DOMContentLoaded',initRankingSection,{once:true});

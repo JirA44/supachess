@@ -185,62 +185,21 @@ if (new URLSearchParams(window.location.search).get("start-diagnostic") === "1")
   window.history.replaceState(window.history.state, "", launchUrl);
 }
 let levelDiagnosticLockWasActive = isDiagnosticControlLockActive();
-function countCompletedDiagnosticGames(diagnostic) {
-  const start = Date.parse(diagnostic && diagnostic.startedAt || "");
-  if (!Number.isFinite(start)) return 0;
-  try {
-    const games = JSON.parse(localStorage.getItem("supachess_games") || "[]");
-    if (!Array.isArray(games)) return 0;
-    const counted = new Set();
-    for (const game of games) {
-      const profileApi = window.SupaProfiles;
-      const confirmedUnaided = profileApi && typeof profileApi.isCompletedUnaidedClassifiedGame === "function"
-        ? profileApi.isCompletedUnaidedClassifiedGame(game)
-        : game && game.trainingAidsUsed === false;
-      if (!game || !game.id || !confirmedUnaided || game.abandoned || game.stopped ||
-          game.termination === "abandoned" || game.termination === "unterminated" ||
-          !["1-0", "0-1", "1/2-1/2"].includes(game.result)) continue;
-      if (!Number(game.stats && game.stats.moves)) continue;
-      const startedAt = Number.parseInt(String(game.id), 10);
-      const playedAgainstStockfish = /stockfish/i.test(String(game.engineName || "")) ||
-        game.stockfishRatingSource === "supachess-engine-setting-v1";
-      if (Number.isFinite(startedAt) && startedAt >= start && playedAgainstStockfish) counted.add(String(game.id));
-    }
-    return counted.size;
-  } catch (_) { return 0; }
-}
-function countEligibleStockfishGames() {
-  try {
-    const games = JSON.parse(localStorage.getItem("supachess_games") || "[]");
-    if (!Array.isArray(games)) return 0;
-    const counted = new Set();
-    for (const game of games) {
-      const rating = Number(game && game.stockfishRatingEstimate);
-      const profileApi = window.SupaProfiles;
-      const confirmedUnaided = profileApi && typeof profileApi.isCompletedUnaidedClassifiedGame === "function"
-        ? profileApi.isCompletedUnaidedClassifiedGame(game)
-        : game && game.trainingAidsUsed === false;
-      const playerColor = profileApi && typeof profileApi.resolveProfileUserColor === "function"
-        ? profileApi.resolveProfileUserColor(game) : game && game.userColor;
-      const eligible = game && game.id && !game.selfPlayMode && confirmedUnaided &&
-        /stockfish/i.test(String(game.engineName || "")) &&
-        game.stockfishRatingSource === "supachess-engine-setting-v1" &&
-        ["w", "b"].includes(playerColor) &&
-        ["1-0", "0-1", "1/2-1/2"].includes(game.result) &&
-        !game.abandoned && !game.stopped &&
-        Number.isFinite(rating) && rating >= 800 && rating <= 3500;
-      if (eligible) counted.add(String(game.id));
-    }
-    return counted.size;
-  } catch (_) { return 0; }
+function countCompletedDiagnosticGames() {
+  return window.SupaProfiles?.diagnosticGames?.().length ?? 0;
 }
 function refreshLevelDiagnosticProgress() {
   const diagnostic = readLevelDiagnostic();
+  if (diagnostic?.completed && countCompletedDiagnosticGames() < 10) {
+    try { localStorage.setItem(LEVEL_DIAGNOSTIC_KEY, JSON.stringify({...diagnostic, completed:false, active:true})); } catch (_) { return; }
+    applyLevelDiagnosticLock();
+    return;
+  }
   if (!diagnostic || !diagnostic.active) {
     syncLevelDiagnosticBanner();
     return;
   }
-  const count = countCompletedDiagnosticGames(diagnostic);
+  const count = countCompletedDiagnosticGames();
   if (count >= 10) {
     try {
       localStorage.setItem(LEVEL_DIAGNOSTIC_KEY, JSON.stringify({
@@ -269,7 +228,7 @@ function syncLevelDiagnosticBanner() {
   if (!diagnostic) {
     setToggle(true, false, "Activer le diagnostic");
     banner.hidden = false;
-    banner.textContent = "Diagnostic désactivé. Active-le pour établir un repère de niveau sur 10 parties terminées contre Stockfish.";
+    banner.textContent = "Diagnostic désactivé. Active-le pour établir un repère de niveau sur 10 parties terminées sans aide avant le coup.";
     return;
   }
   if (diagnostic.active && correctionExerciseModeActive) {
@@ -278,17 +237,15 @@ function syncLevelDiagnosticBanner() {
     banner.textContent = "Diagnostic en pause pendant la correction. Il reprendra à la fin de l’exercice.";
   } else if (diagnostic.active) {
     setToggle(true, true, "Désactiver le diagnostic");
-    const count = countCompletedDiagnosticGames(diagnostic);
+    const count = countCompletedDiagnosticGames();
     banner.hidden = false;
     const prefix = diagnostic.defaultActivation ? "Diagnostic de niveau activé par défaut : " : "Diagnostic actif : ";
-    const totalEligible = countEligibleStockfishGames();
-    const earlierOrUncounted = Math.max(0, totalEligible - count);
-    banner.textContent = prefix + count + "/10 parties terminées contre Stockfish depuis son activation. Repère global : " + totalEligible + " partie(s) admissible(s) dans l’historique; " + earlierOrUncounted + " ne sont pas retenues dans ce diagnostic. Type « diagnostic » : aides pré-coup OFF (coaching, bulles, points chauds/froids, barre d’éval, flèches, calques) · 1 missclick/partie · analyse après demi-coup joué OK.";
+    banner.textContent = prefix + count + "/10 parties terminées sans aide avant le coup dans tout ton historique. Les notes et symboles après chaque demi-coup sont autorisés. Un misclick par partie.";
   } else if (diagnostic.completed) {
     setToggle(true, false, "Relancer le diagnostic");
     banner.hidden = false;
-    banner.textContent = "Diagnostic terminé : " + (diagnostic.analyzedGamesAtCompletion || 10) +
-      " parties terminées contre Stockfish. Les aides sont réactivées. Consulte le bilan et les exercices ciblés.";
+    banner.textContent = "Diagnostic terminé · " + countCompletedDiagnosticGames() +
+      " parties sans aide avant le coup dans ton historique. Consulte le bilan et les exercices ciblés.";
   } else if (diagnostic.endedEarly) {
     setToggle(true, false, "Activer le diagnostic");
     banner.hidden = false;
@@ -307,7 +264,7 @@ function abandonLevelDiagnostic() {
     completed: false,
     endedEarly: true,
     endedAt: new Date().toISOString(),
-    gamesCompletedBeforeEnd: countCompletedDiagnosticGames(diagnostic),
+    gamesCompletedBeforeEnd: countCompletedDiagnosticGames(),
   };
   try { localStorage.setItem(LEVEL_DIAGNOSTIC_KEY, JSON.stringify(endedEarly)); } catch (_) {}
   applyLevelDiagnosticLock();
@@ -322,7 +279,7 @@ function deactivateLevelDiagnosticForReview(reason) {
     endedEarly: true,
     endedAt: new Date().toISOString(),
     autoDeactivatedReason: String(reason || "review"),
-    gamesCompletedBeforeEnd: countCompletedDiagnosticGames(diagnostic),
+    gamesCompletedBeforeEnd: countCompletedDiagnosticGames(),
   };
   try { localStorage.setItem(LEVEL_DIAGNOSTIC_KEY, JSON.stringify(endedEarly)); } catch (_) {}
   applyLevelDiagnosticLock();
@@ -443,7 +400,10 @@ function applyLevelDiagnosticLock() {
   syncUndoButton();
   if (typeof renderBoard === "function") renderBoard();
 }
-window.addEventListener("supachess:level-diagnostic-change", applyLevelDiagnosticLock);
+window.addEventListener("supachess:level-diagnostic-change", () => {
+  refreshLevelDiagnosticProgress();
+  applyLevelDiagnosticLock();
+});
 window.applyLevelDiagnosticLock = applyLevelDiagnosticLock;
 window.setSupaCorrectionExerciseMode = function(active) {
   const nextActive = Boolean(active);
@@ -612,7 +572,7 @@ function finishOnTime(color) {
   if (stopButton) stopButton.disabled = true;
   const winner = isManualMode()
     ? (color === "w" ? "les Noirs gagnent" : "les Blancs gagnent")
-    : (color === state.userColor ? "Stockfish gagne" : "tu gagnes");
+    : (color === state.userColor ? playingOpponentLabel() + " gagne" : "tu gagnes");
   setStatus("Temps écoulé — " + winner + " par dépassement du temps.");
   renderAll();
   if (typeof gamesAutoSave === "function") gamesAutoSave();
@@ -652,6 +612,16 @@ window.SupaChessStartTrainingGame = function(options = {}) {
   pendingTrainingGame = { ...options };
   return true;
 };
+function stockfishLabel(setting) {
+  if (setting === 0) return "Stockfish 19 · pleine puissance";
+  return "Stockfish 19 " + (Number.isFinite(setting) && setting > 0 ? setting + " Elo" : "· Elo inconnu");
+}
+function playingOpponentLabel() {
+  if (typeof currentGameMetadata !== "undefined" && currentGameMetadata.engineName &&
+      state.chess?.history().length && state.gameMode !== "supa-vs-supa") return currentGameMetadata.engineName;
+  return (state.gameOpponentEngineId || selectedOpponentEngineId()) === "berserk"
+    ? "Berserk 14" : stockfishLabel(opponentElo());
+}
 function opponentElo() { return parseInt($("sel-elo").value, 10); }
 function isManualMode() { return $("sel-elo").value === "manual"; }
 window.SupaChessIsManualMode = isManualMode;
@@ -731,6 +701,8 @@ function updateOpponentFideEstimate() {
   if (!output) return;
   const engineId = selectedOpponentEngineId();
   syncOpponentLevelLock();
+  const option = $("sel-engine")?.querySelector('option[value="stockfish"]');
+  if (option) option.textContent = stockfishLabel(opponentElo());
   const engineNote = $("engine-choice-note");
   if (engineNote && engineId === "berserk") engineNote.textContent = "Choix appliqué à la prochaine partie. Berserk 14 joue à sa force native, sans réglage Elo. Le temps de réflexion choisi contrôle sa recherche. L’évaluation et la classification des coups restent assurées par Stockfish 19.";
   else if (engineNote) engineNote.textContent = "Choix appliqué à la prochaine partie. Stockfish sert aussi à évaluer les coups. Berserk 14 est un moteur indépendant en WebAssembly, chargé au premier usage; son réglage Elo ne peut pas être limité.";
@@ -753,7 +725,7 @@ function updateOpponentFideEstimate() {
   const seconds = (thinkTime / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
   const estimatedElo = estimateOpponentFideLikeElo(opponentElo(), thinkTime);
   const rating = estimatedElo.toLocaleString("fr-FR");
-  output.textContent = `≈ ${rating} Elo FIDE-like estimés · Stockfish 19, ${seconds} s`;
+  output.textContent = `≈ ${rating} Elo FIDE-like estimés · ${stockfishLabel(opponentElo())}, ${seconds} s`;
   if (accuracyOutput) {
     const observed = typeof gamesOpponentAccuracySummary === "function" && typeof gamesLoad === "function"
       ? gamesOpponentAccuracySummary(gamesLoad(), opponentElo(), thinkTime)
@@ -1281,7 +1253,7 @@ async function playEngineMove() {
   const gen = ++state.gen;
   startPlayerClock(state.chess.turn());
   const opponent = activeOpponentEngine();
-  const engineLabel = (state.gameOpponentEngineId || selectedOpponentEngineId()) === "berserk" ? "Berserk 14" : "Stockfish";
+  const engineLabel = playingOpponentLabel();
   setStatus(state.gameMode === "supa-vs-supa" ? engineLabel + " (" + (state.chess.turn() === "w" ? "Blancs" : "Noirs") + ") réfléchit…" : engineLabel + " réfléchit…");
   boardUI.dots = [];
   renderBoard();
@@ -2010,7 +1982,6 @@ async function evaluatePlayedMoveAsync(pending) {
   const brilliant = false;
   const category = moveGradeCategory(deltaCp, brilliant, false);
   recordMoveGrade(pending.ply, pending.color, category, {
-    noTrainingAids: typeof gamesTrainingAidsActive === "function" && !gamesTrainingAidsActive(),
     lossCp: deltaCp,
     evaluation: formatScore(line, pending.color === "w"),
     bestSan: pending.bestSan || null,
@@ -2546,7 +2517,7 @@ function accuracyHistoryTag(ply) {
   const change = entry.delta === null ? "(départ)" :
     "(" + (entry.delta >= 0 ? "+" : "−") + formatAccuracyPct(Math.abs(entry.delta)) + " pp)";
   const tone = entry.delta === null ? "first" : entry.delta >= 0 ? "up" : "down";
-  const player = entry.color === state.userColor ? "toi" : "Stockfish";
+  const player = entry.color === state.userColor ? "toi" : playingOpponentLabel();
   const description = entry.delta === null
     ? "Moyenne de précision initiale de " + player + " après ce demi-coup : " + mean + "%."
     : "Moyenne de précision de " + player + " après ce demi-coup : " + mean + "%; variation " + (entry.delta >= 0 ? "plus " : "moins ") + formatAccuracyPct(Math.abs(entry.delta)) + " points de pourcentage.";
@@ -2946,6 +2917,11 @@ function onOpponentSettingsChange(event) {
     setStatus("Niveau Stockfish verrouillé pendant la partie — change-le à la fin ou en lançant une nouvelle partie.");
     return;
   }
+  if (state.phase !== "gameover" && state.phase !== "init" && !state.chess.history().length &&
+      (sourceId === "sel-elo" || sourceId === "sel-engine" || sourceId === "sel-movetime")) {
+    state.gameOpponentEngineId = selectedOpponentEngineId();
+    if (typeof gamesNewEntry === "function") gamesNewEntry();
+  }
   updateOpponentFideEstimate();
   // Temps d’analyse : pas de recalcul mid-game non plus (évite de changer la force adverse en cours).
   if (state.paused || state.phase === "gameover" || state.phase === "init") return;
@@ -3073,10 +3049,10 @@ $("btn-pgn").addEventListener("click", () => {
   const gameNumber = typeof gamesCurrentNumber === "function" ? gamesCurrentNumber() : null;
   const whiteName = state.gameMode === "vs-human" ? "Joueur Blancs"
     : state.gameMode === "self-play" ? playerName + " · Blancs"
-    : state.userColor === "w" ? playerName : "Stockfish 19";
+    : state.userColor === "w" ? playerName : playingOpponentLabel();
   const blackName = state.gameMode === "vs-human" ? "Joueur Noirs"
     : state.gameMode === "self-play" ? playerName + " · Noirs"
-    : state.userColor === "b" ? playerName : "Stockfish 19";
+    : state.userColor === "b" ? playerName : playingOpponentLabel();
   state.chess.header(
     "Event", state.gameMode === "vs-human" ? "SupaChess PvP local" : "SupaChess entraînement",
     "Site", "https://jira44.github.io/supachess/",
