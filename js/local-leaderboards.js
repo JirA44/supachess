@@ -243,9 +243,37 @@
       if (prev && prev.scope === CLOUD_SCOPE && Number(prev.bestScore) > Number(row.bestScore)) return;
       map[key] = row;
     });
-    return Object.keys(map)
+    // Même pseudo cloud + appareil = une seule ligne (évite les doublons QA Local / compte).
+    var byName = Object.create(null);
+    Object.keys(map).forEach(function (k) {
+      var row = map[k];
+      if (!row) return;
+      var name = String(row.displayName || "").toLowerCase();
+      if (!name) {
+        byName[k] = row;
+        return;
+      }
+      var prev = byName[name];
+      if (!prev) {
+        byName[name] = row;
+        return;
+      }
+      var bestScore = Math.max(Number(prev.bestScore) || 0, Number(row.bestScore) || 0);
+      var played = Math.max(Number(prev.played) || 0, Number(row.played) || 0);
+      var lastScore = Math.max(Number(prev.lastScore) || 0, Number(row.lastScore) || 0);
+      var mixed = prev.scope !== row.scope;
+      var prefer = Number(row.bestScore) >= Number(prev.bestScore) ? row : prev;
+      byName[name] = Object.assign({}, prefer, {
+        bestScore: bestScore,
+        played: played,
+        lastScore: lastScore || prefer.lastScore || 0,
+        scope: mixed ? "mixed" : prefer.scope,
+        scopeLabel: mixed ? "appareil + cloud" : prefer.scopeLabel,
+      });
+    });
+    return Object.keys(byName)
       .map(function (k) {
-        return map[k];
+        return byName[k];
       })
       .sort(function (a, b) {
         return (

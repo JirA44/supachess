@@ -71,6 +71,19 @@ test("merge dedupes device rows already included by profile merge", () => {
   assert.equal(merged[0].scope, "device");
 });
 
+test("merge collapses same displayName across cloud and device", () => {
+  const api = loadApi({});
+  const merged = api.mergeChallengeRows([
+    { uid: "u1", displayName: "Alex", bestScore: 5, lastScore: 5, played: 2, scope: "cloud", scopeLabel: "cloud" },
+  ], [
+    { uid: "local:sprint3:Alex", displayName: "Alex", bestScore: 4, lastScore: 4, played: 1, scope: "device", scopeLabel: "sur cet appareil" },
+  ], 10);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].bestScore, 5);
+  assert.equal(merged[0].scope, "mixed");
+  assert.match(merged[0].scopeLabel, /appareil \+ cloud/);
+});
+
 test("leaderboards.js is offline-first for challenges", () => {
   assert.match(LEADERBOARDS, /getLocalChallengeRanking/);
   assert.match(LEADERBOARDS, /mergeChallengeRows/);
