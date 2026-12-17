@@ -77,6 +77,10 @@ const DOTS_STORAGE_KEY = "supachess-show-candidate-dots";
 const MOVE_DOTS_STORAGE_KEY = "supachess-show-legal-move-dots";
 const EVALBAR_PREFERENCE_KEY = "supachess-evalbar-visible-v1";
 const LEVEL_DIAGNOSTIC_KEY = "supachess-level-diagnostic";
+/** 1 missclick (annulation) autorisé par partie — pas 3. */
+const UNDO_LIMIT_PER_GAME = 1;
+function getUndoLimitPerGame() { return UNDO_LIMIT_PER_GAME; }
+window.SupaChessGetUndoLimit = getUndoLimitPerGame;
 function readLevelDiagnostic() {
   try { return JSON.parse(localStorage.getItem(LEVEL_DIAGNOSTIC_KEY) || "null"); }
   catch (_) { return null; }
@@ -251,7 +255,7 @@ function syncLevelDiagnosticBanner() {
     const prefix = diagnostic.defaultActivation ? "Diagnostic de niveau activé par défaut : " : "Diagnostic actif : ";
     const totalEligible = countEligibleStockfishGames();
     const earlierOrUncounted = Math.max(0, totalEligible - count);
-    banner.textContent = prefix + count + "/10 parties terminées contre Stockfish depuis son activation. Repère global : " + totalEligible + " partie(s) admissible(s) dans l’historique; " + earlierOrUncounted + " ne sont pas retenues dans ce diagnostic. Le coaching, les bulles, les points chauds/froids et la barre d’évaluation restent désactivés.";
+    banner.textContent = prefix + count + "/10 parties terminées contre Stockfish depuis son activation. Repère global : " + totalEligible + " partie(s) admissible(s) dans l’historique; " + earlierOrUncounted + " ne sont pas retenues dans ce diagnostic. Pendant le diagnostic : coaching pré-coup, bulles, points chauds/froids, barre d’évaluation, flèches, calques et modes pédagogiques restent désactivés (1 missclick autorisé par partie). L’analyse après un demi-coup joué reste disponible.";
   } else if (diagnostic.completed) {
     setToggle(true, false, "Relancer le diagnostic");
     banner.hidden = false;
@@ -406,10 +410,17 @@ function applyLevelDiagnosticLock() {
     } catch (_) {}
   }
   levelDiagnosticLockWasActive = active;
+  if (active) {
+    try { window.SupaChessExperimentalMoves?.setMode?.("off"); } catch (_) {}
+    try { window.SupaChessPedagogyOverlayPanel?.lockForDiagnostic?.(true); } catch (_) {}
+  } else {
+    try { window.SupaChessPedagogyOverlayPanel?.lockForDiagnostic?.(false); } catch (_) {}
+  }
   syncDotsButton();
   syncMoveDotsButton();
   syncEvalBarToggle();
   syncBestMoveButton();
+  syncUndoButton();
   if (typeof renderBoard === "function") renderBoard();
 }
 window.addEventListener("supachess:level-diagnostic-change", applyLevelDiagnosticLock);
@@ -850,26 +861,27 @@ window.SupaChessIsCorrectionExercise = () => correctionExerciseModeActive;
 function syncUndoButton() {
   const button = $("btn-undo");
   if (!button) return;
-  const limit = 3;
+  const limit = getUndoLimitPerGame();
   const reached = state.undoCount >= limit;
   const engineBusy = state.phase === "engineThinking" || state.phase === "analyzing";
-  const diagnosticLocked = isDiagnosticControlLockActive();
+  const diagnosticActive = isDiagnosticControlLockActive();
   const correctionMode = correctionExerciseModeActive && typeof window.reviewUndoCorrectionExercise === "function";
   const noMoveToUndo = correctionMode && state.chess.history().length === 0;
   button.textContent = correctionMode ? "Annuler le demi-coup" : "Annuler mon demi-coup (" + state.undoCount + "/" + limit + ")";
+  // Diagnostic : 1 missclick autorisé (même limite que hors diag). Partie sans aide : toujours OFF.
   button.disabled = correctionMode
     ? engineBusy || noMoveToUndo
-    : isUnassistedAidLockActive() || diagnosticLocked || engineBusy || reached;
+    : isUnassistedAidLockActive() || engineBusy || reached;
   button.title = correctionMode
     ? noMoveToUndo ? "Joue un demi-coup avant de pouvoir l’annuler" : "Annuler le demi-coup joué dans l’exercice de correction"
     : isUnassistedAidLockActive()
       ? "Annulation désactivée pendant une partie sans aide"
-      : diagnosticLocked
-        ? "Annulation désactivée pendant le diagnostic"
-        : engineBusy
-          ? "Attends la fin de l’analyse ou du coup adverse avant d’annuler"
-          : reached
-            ? "Limite de trois annulations atteinte pour cette partie"
+      : engineBusy
+        ? "Attends la fin de l’analyse ou du coup adverse avant d’annuler"
+        : reached
+          ? "Limite d’un missclick (1 annulation) atteinte pour cette partie"
+          : diagnosticActive
+            ? "1 missclick autorisé pendant le diagnostic — annule ton dernier demi-coup et la réponse du moteur"
             : "Annuler votre dernier demi-coup et la réponse du moteur (" + (limit - state.undoCount) + " restante(s))";
 }
 window.SupaChessSyncUndoButton = syncUndoButton;
@@ -2575,9 +2587,9 @@ $("btn-undo").addEventListener("click", () => {
     syncUndoButton();
     return;
   }
-  if (isUnassistedAidLockActive() || isDiagnosticControlLockActive()) return;
-  if (state.undoCount >= 3) {
-    setStatus("Limite de trois annulations atteinte pour cette partie.");
+  if (isUnassistedAidLockActive()) return;
+  if (state.undoCount >= getUndoLimitPerGame()) {
+    setStatus("Limite d’un missclick (1 annulation) atteinte pour cette partie.");
     syncUndoButton();
     return;
   }

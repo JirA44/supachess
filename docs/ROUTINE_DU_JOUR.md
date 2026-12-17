@@ -76,7 +76,7 @@ Le bouclier est **désactivé par défaut**. Evenement activé, il reste inactif
 | Situation | Bouclier | Raison |
 | --- | --- | --- |
 | Interrupteur sur OFF | inactif | Choix de l'utilisateur |
-| Diagnostic de niveau actif | inactif | Le diagnostic mesure le niveau sans aide |
+| Diagnostic de niveau actif | inactif | Le diagnostic mesure le niveau sans aide (bulles, points chauds/froids, barre d’éval, flèches, calques et coaching pré-coup OFF ; 1 missclick/partie ; analyse post-coup OK) |
 | Partie « sans aide » | inactif | La partie doit rester sans aide |
 | Blitz / rapide (1, 3 ou 5 minutes, pendules égaux) | inactif | La vérification slowing le jeu |
 | Partie d'entraînement (cadence lente ou sans pendule) | **actif** | C'est le cadre prévu |

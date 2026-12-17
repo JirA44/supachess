@@ -288,6 +288,7 @@ const SupaChessBoardOverlays = (() => {
     const renderer = createOverlayRenderer(board);
     if (!renderer) return null;
     let enabled = false;
+    let diagnosticLocked = false;
     let lastFen = "";
     let lastTime = 0;
 
@@ -297,7 +298,42 @@ const SupaChessBoardOverlays = (() => {
       } catch (_error) { return null; }
     }
 
+    function diagnosticActive() {
+      try {
+        const diagnostic = JSON.parse(localStorage.getItem("supachess-level-diagnostic") || "null");
+        return Boolean(diagnostic && diagnostic.active);
+      } catch (_error) { return false; }
+    }
+
+    function syncLockUi() {
+      button.disabled = diagnosticLocked;
+      if (diagnosticLocked) {
+        enabled = false;
+        button.setAttribute("aria-pressed", "false");
+        button.textContent = "Calques pédagogiques : désactivés pendant le diagnostic";
+        button.title = "Aide désactivée pendant le diagnostic de niveau";
+        renderer.render({});
+        return;
+      }
+      button.setAttribute("aria-pressed", String(enabled));
+      button.textContent = "Calques pédagogiques : " + (enabled ? "ON" : "OFF");
+      button.title = enabled
+        ? "Calques affichés : meilleure flèche, menaces, pièces en prise, clouages et ruptures de pions."
+        : "Active l'affichage des signaux pédagogiques vérifiables sur l'échiquier.";
+    }
+
+    function lockForDiagnostic(locked) {
+      diagnosticLocked = Boolean(locked) || diagnosticActive();
+      if (diagnosticLocked) enabled = false;
+      syncLockUi();
+      if (!diagnosticLocked && enabled) update(true);
+    }
+
     function update(force) {
+      if (diagnosticLocked) {
+        renderer.render({});
+        return;
+      }
       if (!enabled && !force) return;
       const game = appState();
       const chess = game && game.chess;
@@ -322,12 +358,9 @@ const SupaChessBoardOverlays = (() => {
     }
 
     button.addEventListener("click", () => {
+      if (diagnosticLocked) return;
       enabled = !enabled;
-      button.setAttribute("aria-pressed", String(enabled));
-      button.textContent = "Calques pédagogiques : " + (enabled ? "ON" : "OFF");
-      button.title = enabled
-        ? "Calques affichés : meilleure flèche, menaces, pièces en prise, clouages et ruptures de pions."
-        : "Active l'affichage des signaux pédagogiques vérifiables sur l'échiquier.";
+      syncLockUi();
       if (!enabled) renderer.render({});
       else update(true);
     });
@@ -340,8 +373,11 @@ const SupaChessBoardOverlays = (() => {
         return result;
       };
     }
+    lockForDiagnostic(diagnosticActive());
+    window.addEventListener("supachess:level-diagnostic-change", () => lockForDiagnostic(diagnosticActive()));
+    document.addEventListener("supachess:level-diagnostic-change", () => lockForDiagnostic(diagnosticActive()));
     renderer.render({});
-    return { update, renderer, isEnabled: () => enabled };
+    return { update, renderer, isEnabled: () => enabled && !diagnosticLocked, lockForDiagnostic };
   }
 
   /* ── Rendu SVG ─────────────────────────────────────────────────────── */

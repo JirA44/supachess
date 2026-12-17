@@ -68,12 +68,25 @@ const SupaChessExperimentalMoves = (() => {
     return MODES[state.mode] || MODES.off;
   }
 
+  function diagnosticAidsLocked() {
+    try {
+      if (typeof window !== "undefined" && window.SupaChessIsCorrectionExercise?.()) return false;
+      const diagnostic = JSON.parse(localStorage.getItem("supachess-level-diagnostic") || "null");
+      if (diagnostic && diagnostic.active) return true;
+      if (typeof window !== "undefined" && window.SupaChessIsUnassistedGame?.()) return true;
+    } catch (_e) {}
+    return false;
+  }
+
   function setMode(modeId) {
-    const next = MODES[modeId] ? modeId : "off";
+    let next = MODES[modeId] ? modeId : "off";
+    if (diagnosticAidsLocked() && next !== "off") next = "off";
     state.mode = next;
     state.ghostPending = null;
     state.arrows = state.arrows.filter((a) => a.style !== "ghost");
-    try { localStorage.setItem(STORAGE_KEY, next); } catch (_e) {}
+    try {
+      if (!diagnosticAidsLocked()) localStorage.setItem(STORAGE_KEY, next);
+    } catch (_e) {}
     syncModeUi();
     clearStatusHint();
     if (typeof window !== "undefined" && typeof window.SupaChessRenderBoard === "function") window.SupaChessRenderBoard();
@@ -405,6 +418,10 @@ const SupaChessExperimentalMoves = (() => {
   }
 
   async function runProbeThreat() {
+    if (diagnosticAidsLocked()) {
+      setStatus("Sonde désactivée pendant le diagnostic de niveau.");
+      return null;
+    }
     if (state.probeUsed) {
       setStatus("Sonde déjà utilisée dans cette partie (1× max).");
       return null;
@@ -503,17 +520,30 @@ const SupaChessExperimentalMoves = (() => {
 
   function syncModeUi() {
     if (typeof document === "undefined") return;
+    const locked = diagnosticAidsLocked();
+    if (locked && state.mode !== "off") {
+      state.mode = "off";
+      state.ghostPending = null;
+      state.arrows = state.arrows.filter((a) => a.style !== "ghost");
+      syncGhostUi(false);
+    }
     const root = document.getElementById("experimental-mode-pills");
     if (!root) return;
     root.querySelectorAll("[data-exp-mode]").forEach((btn) => {
-      const active = btn.getAttribute("data-exp-mode") === state.mode;
+      const modeId = btn.getAttribute("data-exp-mode");
+      const active = modeId === state.mode;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-pressed", String(active));
+      btn.disabled = locked && modeId !== "off";
+      if (locked && modeId !== "off") btn.title = "Mode pédagogique désactivé pendant le diagnostic";
+      else btn.removeAttribute("title");
     });
     const hint = document.getElementById("experimental-mode-hint");
     if (hint) {
       const mode = getMode();
-      hint.textContent = mode.definition;
+      hint.textContent = locked
+        ? "Modes pédagogiques désactivés pendant le diagnostic de niveau (aides pré-coup)."
+        : mode.definition;
       hint.setAttribute("data-move-type", mode.id === "off" ? "" : mode.id);
     }
     syncProbeButton();
@@ -523,15 +553,18 @@ const SupaChessExperimentalMoves = (() => {
     if (typeof document === "undefined") return;
     const btn = document.getElementById("btn-probe-threat");
     if (!btn) return;
+    const locked = diagnosticAidsLocked();
     btn.hidden = false;
-    btn.disabled = Boolean(state.probeUsed || state.probeBusy);
+    btn.disabled = locked || Boolean(state.probeUsed || state.probeBusy);
     btn.setAttribute("aria-pressed", String(state.probeUsed));
-    btn.textContent = state.probeBusy
-      ? "Sonde… calcul"
-      : state.probeUsed
-        ? "Sonde utilisée (1×)"
-        : "Révéler menace (sonde 1×)";
-    btn.title = MODES.probe.definition;
+    btn.textContent = locked
+      ? "Sonde désactivée (diagnostic)"
+      : state.probeBusy
+        ? "Sonde… calcul"
+        : state.probeUsed
+          ? "Sonde utilisée (1×)"
+          : "Révéler menace (sonde 1×)";
+    btn.title = locked ? "Aide désactivée pendant le diagnostic de niveau" : MODES.probe.definition;
   }
 
   function syncGhostUi(active) {
@@ -675,6 +708,7 @@ const SupaChessExperimentalMoves = (() => {
   }
 
   function getPedagogyArrows() {
+    if (diagnosticAidsLocked()) return [];
     return state.arrows.slice();
   }
 
@@ -686,6 +720,7 @@ const SupaChessExperimentalMoves = (() => {
   /* ── Interception attemptUserMove (ghost / filtres) ────────────────── */
 
   function beforeAttemptMove(moveObj, ctx) {
+    if (diagnosticAidsLocked()) return { block: false };
     const fen = ctx && ctx.fen;
     const moves = ctx && ctx.legalMove ? [ctx.legalMove] : null;
     if (state.mode === "anchored" || state.mode === "dual") {
@@ -743,16 +778,27 @@ const SupaChessExperimentalMoves = (() => {
     if (pills) {
       pills.addEventListener("click", (event) => {
         const btn = event.target.closest("[data-exp-mode]");
-        if (!btn) return;
+        if (!btn || btn.disabled) return;
         setMode(btn.getAttribute("data-exp-mode"));
       });
     }
     const probeBtn = document.getElementById("btn-probe-threat");
-    if (probeBtn) probeBtn.addEventListener("click", () => { runProbeThreat(); });
+    if (probeBtn) probeBtn.addEventListener("click", () => {
+      if (diagnosticAidsLocked()) return;
+      runProbeThreat();
+    });
     const confirmGhostBtn = document.getElementById("btn-ghost-confirm");
     if (confirmGhostBtn) confirmGhostBtn.addEventListener("click", () => { confirmGhost(); });
     const cancelGhostBtn = document.getElementById("btn-ghost-cancel");
     if (cancelGhostBtn) cancelGhostBtn.addEventListener("click", () => { cancelGhost(); });
+    const resync = () => {
+      if (diagnosticAidsLocked()) setMode("off");
+      else syncModeUi();
+    };
+    window.addEventListener("supachess:level-diagnostic-change", resync);
+    document.addEventListener("supachess:level-diagnostic-change", resync);
+    window.addEventListener("supachess:unassisted-mode-change", resync);
+    document.addEventListener("supachess:unassisted-mode-change", resync);
     renderLegend();
     renderStats();
     syncModeUi();

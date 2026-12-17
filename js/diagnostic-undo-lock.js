@@ -1,18 +1,23 @@
 "use strict";
+/* Pendant le diagnostic : 1 missclick (annulation) autorisé par partie.
+   Ne bloque plus l’undo à 0 — laisse syncUndoButton appliquer la limite UNDO_LIMIT_PER_GAME.
+   Les parties « sans aide » restent sans annulation. */
 (() => {
   const key = "supachess-level-diagnostic";
-  const active = () => {
+  const unassistedOnly = () => {
     if (window.SupaChessIsCorrectionExercise?.()) return false;
-    try { return Boolean(JSON.parse(localStorage.getItem(key) || "null")?.active) || Boolean(window.SupaChessIsUnassistedGame?.()); }
-    catch (_) { return Boolean(window.SupaChessIsUnassistedGame?.()); }
+    try { return Boolean(window.SupaChessIsUnassistedGame?.()); }
+    catch (_) { return false; }
   };
   const sync = () => {
     const button = document.getElementById("btn-undo");
     if (!button) return;
-    if (active()) {
+    if (unassistedOnly()) {
       button.disabled = true;
-      button.title = "Indisponible pendant le diagnostic ou une partie sans aide";
-    } else if (typeof window.SupaChessSyncUndoButton === "function") {
+      button.title = "Indisponible pendant une partie sans aide";
+      return;
+    }
+    if (typeof window.SupaChessSyncUndoButton === "function") {
       window.SupaChessSyncUndoButton();
     }
   };
@@ -28,8 +33,11 @@
   if (banner && typeof MutationObserver === "function")
     new MutationObserver(sync).observe(banner, { childList: true, characterData: true, subtree: true });
   document.addEventListener("click", e => {
-    if (e.target.closest?.("#btn-undo") && active()) {
-      e.preventDefault(); e.stopImmediatePropagation(); sync();
+    if (!e.target.closest?.("#btn-undo")) return;
+    if (unassistedOnly()) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      sync();
     }
   }, true);
 })();

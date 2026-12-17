@@ -65,6 +65,9 @@ test('level diagnostic keeps all visual aids disabled until it ends', async ({ p
   await expect(page.locator('#btn-dots')).toBeDisabled();
   await expect(page.locator('#btn-move-dots')).toBeDisabled();
   await expect(page.locator('#btn-evalbar-toggle')).toBeDisabled();
+  await expect(page.locator('#btn-pedagogy-overlays')).toBeDisabled();
+  await expect(page.locator('#btn-undo')).toContainText('0/1');
+  await expect(page.locator('#level-diagnostic-banner')).toContainText('1 missclick');
   await expect(panel.locator('[data-level-diagnostic-status]')).toContainText('0/10');
   const hiddenHints = await page.evaluate(() => {
     boardUI.dots = [{ square: 'e4', label: '★1', quality: 'best' }];

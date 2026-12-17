@@ -94,7 +94,7 @@ Maximum **4 cartes** + bannière **Reprendre** + bloc **Études de motifs**. San
 | Clé | Rôle |
 |---|---|
 | `supachess-progression-checkpoint-v1` | Checkpoint Reprendre par identité |
-| `supachess-level-diagnostic` | Diagnostic N/10 |
+| `supachess-level-diagnostic` | Diagnostic N/10 (aides pré-coup OFF ; 1 missclick/partie ; analyse après demi-coup joué OK) |
 | `supachess-daily-routine-v1` | Routine du jour |
 | `supachess-book-lessons-v1` | Leçons |
 | `supachess_games` / `supachess_reviewed_pgns` | Parties / analyses |
