@@ -570,13 +570,31 @@ body {
 
 /* Prochaines étapes + radar dans le Profil (pas sous l'échiquier). */
 .profile-progression,
-.profile-radar-section {
+.profile-radar-section,
+.profile-resume-banner {
   margin: 0 0 18px;
   padding: 16px;
   border: 1px solid rgba(79, 172, 254, .45);
   border-radius: 14px;
   background: linear-gradient(160deg, #07101f 0%, #0b1a4a 48%, #0e2a3d 100%);
   color: #f4f7fb;
+}
+.profile-resume-banner {
+  border-color: rgba(74, 222, 128, .55);
+  background: linear-gradient(160deg, #071a12 0%, #0b3b2a 48%, #0e2a3d 100%);
+}
+.profile-resume-heading { margin: 0 0 12px; }
+.profile-resume-heading h3 { margin: 0 0 6px; color: #9be3b1; }
+.profile-resume-card-main {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(74, 222, 128, .4);
+  background: linear-gradient(135deg, rgba(8, 28, 20, .95), rgba(20, 80, 55, .45));
+}
+.profile-resume-card-main strong { display: block; margin-bottom: 4px; }
+.profile-resume-primary {
+  margin-top: 4px;
+  min-width: min(100%, 16rem);
 }
 .profile-progression-heading,
 .profile-radar-heading { margin: 0 0 12px; }

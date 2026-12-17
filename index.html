@@ -16,7 +16,7 @@
 <meta name="twitter:title" content="SupaChess — Coach IA d'échecs, analyse Stockfish et revue">
 <meta name="twitter:description" content="Joue contre Stockfish, analyse tes parties en centipions et transforme tes erreurs en exercices ciblés. Revue de partie, classement et entraînement sur ton appareil.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="css/style.css?v=checkmate-king-fall-20261105-v1&activity=profile-activity-last365-20261105-v1&piece-outline-20261107-v1&king-fall-slower-20261108-v1&move-history-highlight-20261108-v2&psychedelic-liquid-20261109-v6&evalbar-side-score-20261116-v1&appearance-scroll-20261217-v3&profile-progression-20261217-v1">
+<link rel="stylesheet" href="css/style.css?v=checkmate-king-fall-20261105-v1&activity=profile-activity-last365-20261105-v1&piece-outline-20261107-v1&king-fall-slower-20261108-v1&move-history-highlight-20261108-v2&psychedelic-liquid-20261109-v6&evalbar-side-score-20261116-v1&appearance-scroll-20261217-v3&profile-resume-20261217-v2">
 <link rel="stylesheet" href="css/enriched-history.css?v=enriched-history-20261217-v1">
 <style>
   .player-clocks { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0; }
@@ -758,7 +758,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
 <script src="js/site-stats.js?v=unique-devices-localstorage-20261217-v1"></script>
-<script src="js/profile.js?v=progression-profile-20261217-v1&ranking-account-name-20261211-v1&practice-error-breakdown-20261210-v1&practice-phase-links-20261210-v1&practice-profile-results-20261210-v1&exclude-self-play-20261115-v1&acpl-per-game-20261105-v1&activity=profile-activity-last365-20261105-v1&accuracy-point-labels=20261106-v1&acpl-point-labels-20261106-v1&acpl-mate-filter-20261108-v1&diagnostic-unaided-count-20261110-v1&leaderboard-stat-types-20261120-v1&classic10m-20261210-v1&puzzle-challenge-rankings-20261210-v1"></script>
+<script src="js/profile.js?v=progression-resume-20261217-v2&ranking-account-name-20261211-v1&practice-error-breakdown-20261210-v1&practice-phase-links-20261210-v1&practice-profile-results-20261210-v1&exclude-self-play-20261115-v1&acpl-per-game-20261105-v1&activity=profile-activity-last365-20261105-v1&accuracy-point-labels=20261106-v1&acpl-point-labels-20261106-v1&acpl-mate-filter-20261108-v1&diagnostic-unaided-count-20261110-v1&leaderboard-stat-types-20261120-v1&classic10m-20261210-v1&puzzle-challenge-rankings-20261210-v1"></script>
 <script src="js/sounds.js?v=profile-sounds-20261104"></script>
 <script src="vendor/chess.js"></script>
 <script src="js/engine.js?v=berserk14-integration-20261116-v1"></script>
@@ -794,12 +794,12 @@
 <script src="js/enriched-pgn.js?v=enriched-pgn-20261217-v1"></script>
 <script src="js/supachess-upgrade.js?v=upgrade-facade-20261217-v1"></script>
 <script src="js/competence-radar.js?v=competence-radar-profile-20261217-v1"></script>
-<script src="js/progression-path.js?v=progression-path-20261217-v1"></script>
+<script src="js/progression-path.js?v=progression-resume-tactics-20261217-v2"></script>
 <script src="js/redemption-challenge.js?v=redemption-challenge-20261216-v1"></script>
 <script src="js/diagnostic-undo-lock.js?v=correction-unlock-20261105-v1"></script>
 <script src="js/anti-blunder-shield.js?v=routine-20261127-v1"></script>
 <script src="js/curriculum.js?v=routine-20261127-v1"></script>
-<script src="js/daily-routine.js?v=routine-20261127-v1"></script>
+<script src="js/daily-routine.js?v=routine-checkpoint-20261217-v2"></script>
 <script src="js/games.js?v=ranked-legacy-game-recovery-20261211-v1&practice-profile-results-20261210-v1&ranked-game-retry-20261210-v1&classic10m-20261210-v1&berserk14-metadata-20261116-v1&self-play-metadata-20261115-v1&timed-games-20261104-v1&precision-gap-every-game-20261106-v1&acpl-gap-20261106-v1&profile-name-20261106-v1&game-number-20261106-v1&precision-gap-percent-20261210-v1"></script>
 <script src="js/tablebase.js?v=op1-partial-tablebase-20261027"></script>
 <script src="js/blindspots.js?v=pressure-defender-causes-20261030"></script>
@@ -826,11 +826,17 @@
       var params=new URLSearchParams(location.search||"");
       var shell=window.SupachessProShell;
       var changed=false;
+      var routineStep=params.get("routine-step");
       if(params.get("open-routine")==="1"){
         if(shell&&typeof shell.activateTab==="function")shell.activateTab("routine");
         var routineBtn=document.getElementById("btn-daily-routine")||document.getElementById("routine-start-from-tab");
         if(routineBtn)routineBtn.click();
+        if(routineStep){
+          var stepRow=document.querySelector('[data-routine-step="'+routineStep.replace(/"/g,"")+'"]');
+          if(stepRow)requestAnimationFrame(function(){stepRow.scrollIntoView({block:"nearest",behavior:"smooth"});});
+        }
         params.delete("open-routine");
+        params.delete("routine-step");
         changed=true;
       }
       if(params.get("open-redemption")==="1"){

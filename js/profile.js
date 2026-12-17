@@ -1325,19 +1325,22 @@ function handleProfileActivityYearClick(event){
   var content=section.querySelector('.profile-activity-content');
   if(content)content.innerHTML=renderProfileActivityContent(events,period);
 }
-function renderProfileProgressionAndRadar(){
-  var api=window.SupaChessProgressionPath;
-  if(!api||typeof api.recommendNextSteps!=='function')return '';
-  var report=api.recommendNextSteps({
-    radarApi:window.SupaChessCompetenceRadar||null,
-    routineApi:window.SupaChessDailyRoutine||null,
-    redemptionApi:window.SupaChessRedemptionChallenge||null,
-    limit:3
-  });
-  var html=api.renderProgressionPanel(report,{limit:3});
-  if(typeof api.renderProfileRadarSection==='function')html+=api.renderProfileRadarSection({});
-  return html;
-}
+ function renderProfileProgressionAndRadar(){
+   var api=window.SupaChessProgressionPath;
+   if(!api||typeof api.recommendNextSteps!=='function')return '';
+   var identityKey=typeof api.resolveIdentityKey==='function'?api.resolveIdentityKey({}):'guest';
+   var report=api.recommendNextSteps({
+     radarApi:window.SupaChessCompetenceRadar||null,
+     routineApi:window.SupaChessDailyRoutine||null,
+     redemptionApi:window.SupaChessRedemptionChallenge||null,
+     identityKey:identityKey,
+     persistCheckpoint:true,
+     limit:4
+   });
+   var html=api.renderProgressionPanel(report,{limit:4});
+   if(typeof api.renderProfileRadarSection==='function')html+=api.renderProfileRadarSection({});
+   return html;
+ }
 function bindProfileProgressionAndRadar(container){
   if(!container||typeof container.querySelector!=='function')return;
   var host=container.querySelector('.profile-progression')?container:container;
@@ -1408,6 +1411,19 @@ function renderLocalLearningPanel(data){
     {label:profileText('profile_tactics_mastered','Thèmes tactiques maîtrisés'),value:local.tacticMastered,href:'https://jira44.github.io/supachess-web/TRAINING_TACTICS.html'},
     {label:profileText('profile_puzzles_solved','Problèmes résolus'),value:local.puzzlesSolved,href:'https://jira44.github.io/supachess-web/TRAINING_TACTICS.html'}
   ];
+  try{
+    var tacticsApi=window.SupaChessProgressionPath;
+    if(tacticsApi&&typeof tacticsApi.readTacticsProgress==='function'&&typeof tacticsApi.tacticsHref==='function'){
+      var tp=tacticsApi.readTacticsProgress(localStorage);
+      var theme=tp.lastTheme||null;
+      if(!theme&&tp.completedCategories&&tp.completedCategories.length){
+        theme=(tacticsApi.THEME_IDS||[]).find(function(id){return tp.completedCategories.indexOf(id)<0;})||null;
+      }
+      var tacticsResumeHref=tacticsApi.tacticsHref(theme||'all',tp.lastPuzzleId||null);
+      training[3].href=tacticsResumeHref;
+      training[4].href=tacticsResumeHref;
+    }
+  }catch(_e){}
   var html='<section class="profile-learning" aria-labelledby="profile-learning-title">'+
     renderProfileProgressionAndRadar()+
     '<h3 id="profile-learning-title">'+profileText('profile_learning_title','Mon apprentissage')+'</h3>'+

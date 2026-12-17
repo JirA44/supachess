@@ -669,6 +669,17 @@
 
   function persist() {
     api.saveState(safeStorage(), routineState);
+    try {
+      if (window.SupaChessProgressionPath && typeof window.SupaChessProgressionPath.syncCheckpoint === "function") {
+        window.SupaChessProgressionPath.syncCheckpoint({
+          storage: safeStorage(),
+          routineApi: api,
+          persistCheckpoint: true,
+        });
+      }
+    } catch (_error) {
+      /* checkpoint best-effort */
+    }
   }
 
   function checkLessonCompletion() {

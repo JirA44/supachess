@@ -103,7 +103,106 @@ test("renderProgressionPanel produit des CTA cliquables", () => {
   assert.match(html, /Passer le diagnostic/);
 });
 
+test("checkpoint Reprendre pour diagnostic en cours", () => {
+  const storage = memoryStorage({
+    "supachess-level-diagnostic": JSON.stringify({
+      active: true,
+      completed: false,
+      completedGames: 4,
+      startedAt: "2026-12-16T10:00:00.000Z",
+    }),
+  });
+  const report = progression.recommendNextSteps({
+    storage,
+    now: new Date("2026-12-17T10:00:00"),
+    limit: 4,
+    radarApi: radar,
+    persistCheckpoint: true,
+  });
+  assert.ok(report.resume);
+  assert.equal(report.resume.kind, "diagnostic");
+  assert.match(report.resume.href, /start-diagnostic=1/);
+  assert.equal(report.resume.detail.completedGames, 4);
+  const stored = JSON.parse(storage.getItem("supachess-progression-checkpoint-v1"));
+  assert.ok(stored.guest);
+  assert.equal(stored.guest.kind, "diagnostic");
+});
+
+test("routine incomplete deep-link avec routine-step", () => {
+  const storage = memoryStorage({
+    "supachess-level-diagnostic": JSON.stringify({ active: false, completed: true, finishedAt: "2026-12-16T10:00:00.000Z" }),
+    "supachess-daily-routine-v1": JSON.stringify({
+      version: 1,
+      dayKey: "2026-12-17",
+      completed: false,
+      steps: {
+        lesson: { done: true },
+        woodpecker: { done: false },
+        slowgame: { done: false },
+      },
+      completedDays: [],
+    }),
+  });
+  const report = progression.recommendNextSteps({ storage, now: new Date("2026-12-17T10:00:00"), limit: 4, radarApi: radar });
+  const routine = report.steps.find((step) => step.id === "routine");
+  assert.ok(routine);
+  assert.match(routine.href, /routine-step=woodpecker/);
+  assert.equal(report.resume.kind, "routine");
+});
+
+test("thème tactique en cours entre dans le chemin + checkpoint", () => {
+  const storage = memoryStorage({
+    "supachess-level-diagnostic": JSON.stringify({ active: false, completed: true, finishedAt: "2026-12-16T10:00:00.000Z" }),
+    "supachess-daily-routine-v1": JSON.stringify({
+      version: 1,
+      dayKey: "2026-12-17",
+      completed: true,
+      steps: { lesson: { done: true }, woodpecker: { done: true }, slowgame: { done: true } },
+      completedDays: ["2026-12-17"],
+    }),
+    chessnova_training_tactics: JSON.stringify({
+      completedCategories: [],
+      solvedPuzzleIds: ["fork-1"],
+      lastTheme: "fork",
+      lastPuzzleId: "fork-2",
+      lastActivityAt: "2026-12-17T09:00:00.000Z",
+    }),
+    supachess_tactics_v2: JSON.stringify(["fork-1"]),
+  });
+  const report = progression.recommendNextSteps({ storage, now: new Date("2026-12-17T10:00:00"), limit: 5, radarApi: radar });
+  const tactics = report.steps.find((step) => step.kind === "tactics");
+  assert.ok(tactics, "attendu une carte thèmes tactiques");
+  assert.match(tactics.href, /TRAINING_TACTICS\.html/);
+  assert.match(tactics.href, /theme=fork/);
+  assert.match(tactics.href, /puzzle=fork-2/);
+  assert.equal(report.resume.kind, "tactics");
+});
+
+test("bannière Reprendre dans le HTML profil", () => {
+  const html = progression.renderProgressionPanel({
+    resume: {
+      kind: "tactics",
+      title: "Reprendre l’étude « Fourchettes »",
+      evidence: "Pack motif non terminé.",
+      href: "https://jira44.github.io/supachess-web/TRAINING_TACTICS.html?theme=fork",
+      cta: "Reprendre le thème tactique",
+      identityKey: "guest",
+    },
+    steps: [],
+    emptyReason: "ok",
+  });
+  assert.match(html, /profile-resume-banner/);
+  assert.match(html, /Reprendre le thème tactique/);
+  assert.match(html, /theme=fork/);
+});
+
+test("identité uid préférée pour la clé checkpoint", () => {
+  assert.equal(progression.resolveIdentityKey({ identityKey: "uid:abc" }), "uid:abc");
+  assert.equal(progression.resolveIdentityKey({}), "guest");
+});
+
 test("module chargeable depuis le chemin repo", () => {
   assert.equal(typeof progression.recommendNextSteps, "function");
+  assert.equal(typeof progression.syncCheckpoint, "function");
   assert.ok(require.resolve(path.join(__dirname, "../js/progression-path.js")));
 });
