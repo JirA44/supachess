@@ -3,5 +3,8 @@ screenshots/
 .wrangler/
 .npm-cache/
 .tmp-chrome-berserk/
+__pycache__/
+*.pyc
+supa_coach.log
 
 .superpowers/

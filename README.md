@@ -113,6 +113,23 @@ npm test                        # 257 automated checks (node:test)
 npm run test:pedagogy-browser   # practical check in Edge (Playwright): themes, overlays, badge, tooltip, panels
 ```
 
+## Local Supa coach server
+
+`supa_coach_server.py` provides the optional local AI coach on `127.0.0.1:8778`. It prefers a free OpenRouter model and falls back to the installed Ollama model `qwen3.5:4b`. The model configuration is resolved in this order:
+
+1. `SUPA_COACH_MODELS_CONFIG`, an explicit JSON path;
+2. `D:\Temp\mammouth\config\models_config.json`, `D:\Code\supa\models_config.json`, then a configuration beside the server;
+3. a minimal local fallback containing only a verified `:free` model ID, never an API key.
+
+The API key stays in `OPENROUTER_API_KEY` (environment or `D:\Code\supa\.env`). Repeated configuration, routing and HTTP access messages are throttled in the console and written to a rotating log under `D:\Temp\mammouth\logs`. Run `serve.bat` to start both the static site and the hidden coach process.
+
+```bash
+python -m unittest discover -s tests -p "test_supa_coach_server.py" -v
+python -m ruff check supa_coach_server.py tests/test_supa_coach_server.py
+```
+
+French operating notes: [`docs/COACH_LOCAL.md`](docs/COACH_LOCAL.md).
+
 ## Getting started
 
 ```bash
