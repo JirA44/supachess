@@ -1,0 +1,85 @@
+/* ==========================================================================
+   SUPACHESS — Thèmes SITE (chrome UI / fond / panneaux)
+   Distinct de data-board-theme (échiquier). Chargé après no-grey.
+   Les packs complets sont aussi injectés en JS (site-themes.js) pour
+   garantir un changement visible immédiat à la sélection.
+   ========================================================================== */
+
+.site-theme-choice {
+  flex-direction: column;
+  min-width: 92px;
+}
+.site-theme-swatch {
+  width: 44px;
+  height: 28px;
+  border-radius: 6px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 0.8fr;
+  border: 1px solid var(--bordure-vif, rgba(56, 189, 248, 0.42));
+}
+.site-theme-swatch i:nth-child(1) { background: var(--site-swatch-a, #020106); }
+.site-theme-swatch i:nth-child(2) { background: var(--site-swatch-b, #0d1d59); }
+.site-theme-swatch i:nth-child(3) { background: var(--site-swatch-c, #38bdf8); }
+
+#site-theme-visibility-hint {
+  margin-top: 8px;
+}
+
+/* Filet de sécurité CSS si le JS n’a pas encore écrit les variables inline */
+:root[data-site-theme="midnight"] {
+  --grad-fond-global: radial-gradient(circle at 20% 10%, #0d1d59 0%, #05091c 45%, #020106 100%);
+  --grad-carte: linear-gradient(145deg, #030614 0%, #091742 55%, #12286e 100%);
+  --accent-site: #38bdf8;
+  --bordure-vif: rgba(56, 189, 248, 0.42);
+}
+:root[data-site-theme="nebula"] {
+  --grad-fond-global: radial-gradient(circle at 80% 0%, #4c1d95 0%, #1a0538 42%, #020106 100%);
+  --grad-carte: linear-gradient(145deg, #04020d 0%, #16093d 55%, #2b106e 100%);
+  --accent-site: #e879f9;
+  --bordure-vif: rgba(232, 121, 249, 0.45);
+}
+:root[data-site-theme="emerald"] {
+  --grad-fond-global: radial-gradient(circle at 15% 5%, #065f46 0%, #022c22 48%, #020106 100%);
+  --grad-carte: linear-gradient(145deg, #020a09 0%, #062b26 55%, #0c4d43 100%);
+  --accent-site: #34d399;
+  --bordure-vif: rgba(52, 211, 153, 0.45);
+}
+:root[data-site-theme="lava"] {
+  --grad-fond-global: radial-gradient(circle at 70% 8%, #9a3412 0%, #3b0a06 46%, #020106 100%);
+  --grad-carte: linear-gradient(145deg, #140404 0%, #3b0a06 50%, #7c2d12 100%);
+  --accent-site: #fb923c;
+  --bordure-vif: rgba(251, 146, 60, 0.48);
+}
+:root[data-site-theme="ocean"] {
+  --grad-fond-global: radial-gradient(circle at 25% 0%, #0e7490 0%, #083344 48%, #020106 100%);
+  --grad-carte: linear-gradient(145deg, #020b14 0%, #0c3a4a 55%, #0e7490 100%);
+  --accent-site: #22d3ee;
+  --bordure-vif: rgba(34, 211, 238, 0.48);
+}
+:root[data-site-theme="plasma"] {
+  --grad-fond-global: radial-gradient(circle at 50% -10%, #7c3aed 0%, #312e81 40%, #020106 100%);
+  --grad-carte: linear-gradient(145deg, #090218 0%, #1e1b4b 50%, #4c1d95 100%);
+  --accent-site: #f472b6;
+  --bordure-vif: rgba(244, 114, 182, 0.48);
+}
+:root[data-site-theme="royal"] {
+  --grad-fond-global: radial-gradient(circle at 18% 8%, #1e3a8a 0%, #0c1228 48%, #020106 100%);
+  --grad-carte: linear-gradient(145deg, #05040e 0%, #0f1c45 55%, #1e3a8a 100%);
+  --accent-site: #fbbf24;
+  --bordure-vif: rgba(251, 191, 36, 0.48);
+}
+:root[data-site-theme="aurora"] {
+  --grad-fond-global: radial-gradient(circle at 60% 0%, #115e59 0%, #1e1b4b 38%, #020106 100%);
+  --grad-carte: linear-gradient(145deg, #02010a 0%, #134e4a 45%, #312e81 100%);
+  --accent-site: #a3e635;
+  --bordure-vif: rgba(163, 230, 53, 0.45);
+}
+
+/* Psychédélique = overlay cases uniquement : ne jamais écraser le fond SITE */
+:root[data-psychedelic="true"] html,
+:root[data-psychedelic="true"] body,
+html[data-psychedelic="true"],
+body {
+  background: var(--grad-fond-global) !important;
+}
