@@ -54,8 +54,9 @@ UI : pastilles sous **Mode de jeu**, légende près des qualités, stats W/B pr�
 
 ## 3. Typologies de coups (`js/move-pedagogy.js`) — 7 familles (2026-12-17)
 
-Après chaque demi-coup noté, des badges apparaissent (candidats, historique,
-coach). Diagnostic **géométrique** ou MultiPV — jamais un jugement inventé.
+Après chaque demi-coup **joué** (analyse post-coup), des badges apparaissent sous
+l’échiquier (`#move-type-badge`) : qualité (★ meilleur coup, etc.) **et** types
+pédagogiques, éventuellement **plusieurs en même temps** (ex. meilleur + ancré).
 
 | Type | Signification | Condition de détection |
 |---|---|---|
@@ -67,11 +68,23 @@ coach). Diagnostic **géométrique** ou MultiPV — jamais un jugement inventé.
 | `probe` | Sonde | la pièce jouée attaque une case sans prise ni gain immédiat |
 | `missed` | Coup manqué | `lossCp ≥ 30` vs MultiPV **et** le meilleur coup porte un motif pédagogique |
 
-- API : `classifyMove` (type primaire) + `classifyMoveAllTags` (tous les tags).
+### Où c’est calculé
+
+| Moment | Module | Persistance |
+|---|---|---|
+| **Pendant la partie** | `recordMoveGrade` (`app.js`) → `attachToGrade` + badge live | `state.moveGradeHistory` → `games.js` (`moveGrades`) |
+| **Après la partie** | `reviewRun` (`review.js`) sur chaque demi-coup Stockfish | `reviewState.moveGrades` + historique d’analyse |
+
+### Option UI
+
+- Préférence **« Types de coups après chaque demi-coup »** (`showMoveTypes`, défaut ON)
+  dans *Analyse* (`js/analysis-settings.js`).
+- Respecte la matrice **post-coup** (`SupaChessPostMoveAnalysisAllowed`) : en diagnostic /
+  PvP fair, l’affichage **après** le coup reste possible ; les aides **pré-coup** restent OFF.
+- API : `classifyMove` / `classifyMoveAllTags` / `attachToGrade` / `buildDisplayChips`.
 - Infobulle : survol / focus (`role=tooltip`), `Échap` pour fermer.
 - Historique enrichi : `#supa-history-feed` (`js/enriched-history.js`).
 - PGN enrichi : bouton ⬇ PGN (`js/enriched-pgn.js`) — NAG + `[%eval]` + tags.
-- Façade : `js/supachess-upgrade.js` (réutilise les modules, pas de double-bind).
 
 Tests : `test/move-pedagogy.test.cjs` + `test/enriched-upgrade.test.cjs`.
 

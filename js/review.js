@@ -631,12 +631,44 @@ async function reviewRun(options = {}) {
     lossCp: Number.isFinite(grade.deltaCp) ? grade.deltaCp : null,
     bestMove: rows[index].bestMove,
     playedUci: rows[index].playedUci,
+    bestUci: rows[index].bestMoveUci || null,
     bestMoveUci: rows[index].bestMoveUci,
+    bestSan: null,
     opponentBestReplyUci: rows[index].opponentBestReplyUci,
     opponentBestReplyLine: rows[index].opponentBestReplyLine,
     fenBefore: rows[index].fenBefore,
     fenAfter: rows[index].fenAfter,
   }));
+  // Types pédagogiques (dual/ghost/anchored/probe/…) calculés pour chaque demi-coup analysé.
+  const pedagogyApi = (typeof window !== "undefined" && window.SupaChessMovePedagogy) || null;
+  if (pedagogyApi && typeof pedagogyApi.attachToGrade === "function") {
+    for (const gradeEntry of reviewState.moveGrades) {
+      try {
+        pedagogyApi.attachToGrade(gradeEntry, {
+          fenBefore: gradeEntry.fenBefore,
+          uci: gradeEntry.playedUci,
+          san: gradeEntry.san,
+          bestUci: gradeEntry.bestMoveUci || gradeEntry.bestUci,
+          lossCp: gradeEntry.lossCp,
+        });
+      } catch (_pedErr) { /* ignore demi-coup isolé */ }
+    }
+    if (typeof window !== "undefined" && window.SupaChessExperimentalMoves
+        && typeof window.SupaChessExperimentalMoves.recordPlayedTag === "function") {
+      for (const gradeEntry of reviewState.moveGrades) {
+        try {
+          window.SupaChessExperimentalMoves.recordPlayedTag(
+            gradeEntry.ply, gradeEntry.color, gradeEntry.fenBefore, gradeEntry.playedUci, gradeEntry.san,
+            {
+              bestUci: gradeEntry.bestMoveUci || gradeEntry.bestUci || null,
+              bestSan: gradeEntry.bestSan || null,
+              lossCp: Number.isFinite(gradeEntry.lossCp) ? gradeEntry.lossCp : null,
+            }
+          );
+        } catch (_tagErr) { /* ignore */ }
+      }
+    }
+  }
   reviewState.correctionExercises = reviewBuildCorrectionExercises(rows, fens, moves, positionLines);
   reviewSetProgress("Analyse Stockfish terminée — bilan en cours…");
   reviewRenderLocal(rows, accW, accB, headers);

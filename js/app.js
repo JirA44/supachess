@@ -1344,7 +1344,12 @@ async function playEngineMove() {
         beforeMate: baseline.lines[0].mate, beforeBestUci: baseline.lines[0].pv[0],
         san: mv.san, uci: res.bestmove, fen, square: mv.to, moveNumber: moveNumberFromFen(fen),
         ply: state.chess.history().length, token: gen };
-      recordMoveGrade(pending.ply, engineColor, "unrated");
+      recordMoveGrade(pending.ply, engineColor, "unrated", {
+        fenBefore: fen,
+        playedUci: res.bestmove,
+        san: mv.san,
+        bestUci: pending.beforeBestUci || null,
+      });
       if (state.chess.game_over()) {
         const terminal = { scoreCp: 0, mate: state.chess.in_checkmate() ? 0 : null, pv: [], depth: baseline.lines[0].depth };
         if (state.gameMode === "supa-vs-supa") updateEvalBar(terminal);
@@ -1354,7 +1359,11 @@ async function playEngineMove() {
         state.accuracy.pendingEngine = pending;
       }
     } else {
-      recordMoveGrade(state.chess.history().length, engineColor, "unrated");
+      recordMoveGrade(state.chess.history().length, engineColor, "unrated", {
+        fenBefore: fen,
+        playedUci: res.bestmove,
+        san: mv.san,
+      });
     }
     if (typeof gamesAutoSave === "function") gamesAutoSave();
   }
@@ -1381,9 +1390,37 @@ function recordMoveGrade(ply, color, category, metadata = {}) {
     existing.category = category;
     Object.assign(existing, metadata);
   } else state.moveGradeHistory.push({ ply, color, category, ...metadata });
+  const entry = state.moveGradeHistory.find((item) => item.ply === ply);
+  if (entry) {
+    entry.bestMove = category === "best" || category === "brilliant" || entry.bestMove === true
+      || (Number.isFinite(entry.lossCp) && entry.lossCp === 0 && entry.bestUci && entry.playedUci && entry.bestUci === entry.playedUci);
+    if (typeof window.SupaChessMovePedagogy?.attachToGrade === "function") {
+      try {
+        const fenBefore = entry.fenBefore
+          || (Array.isArray(state.positionFenHistory) ? state.positionFenHistory[ply - 1] : null);
+        const uci = entry.playedUci || entry.uci || null;
+        if (fenBefore && uci) {
+          window.SupaChessMovePedagogy.attachToGrade(entry, {
+            fenBefore,
+            uci,
+            san: entry.san || null,
+            bestUci: entry.bestUci || entry.bestMoveUci || null,
+            bestSan: entry.bestSan || null,
+            lossCp: Number.isFinite(entry.lossCp) ? entry.lossCp : null,
+          });
+        }
+      } catch (_pedErr) { /* ignore */ }
+    }
+  }
   renderMoveGradeSummary();
   renderHistory();
+  try {
+    window.dispatchEvent(new CustomEvent("supachess:move-grade-recorded", {
+      detail: { ply, color, category, grade: entry || null },
+    }));
+  } catch (_evtErr) { /* ignore */ }
 }
+window.recordMoveGrade = recordMoveGrade;
 
 function renderMoveGradeSummary() {
   const wrap = $("move-grade-summary");
@@ -1468,8 +1505,14 @@ function finishEngineFeedback(pending, replyLine) {
     Number.isFinite(beforeScoreCp) && Number.isFinite(afterScoreCp);
   const card = moveFeedback.cards.get(pending.color);
   const trackSupaSelfPlay = state.gameMode === "supa-vs-supa";
+  const engineGradeMeta = {
+    fenBefore: pending.fen || null,
+    playedUci: pending.uci || null,
+    san: pending.san || null,
+    bestUci: pending.beforeBestUci || null,
+  };
   if (!comparable) {
-    recordMoveGrade(pending.ply, pending.color, "unrated", { lossCp: null });
+    recordMoveGrade(pending.ply, pending.color, "unrated", { lossCp: null, ...engineGradeMeta });
     if (typeof gamesAutoSave === "function") gamesAutoSave();
     if ((!card || card.token !== pending.token) && !trackSupaSelfPlay) return;
     if (boardUI.lastMove && boardUI.lastMove.to === pending.square) {
@@ -1484,7 +1527,11 @@ function finishEngineFeedback(pending, replyLine) {
   const deltaCp = Math.max(0, beforeScoreCp + afterScoreCp);
   const cand = { deltaCp, line: { ...replyLine, pv: [pending.uci, ...replyLine.pv] } };
   const brilliant = isBrilliantCandidate(pending.fen, cand);
-  recordMoveGrade(pending.ply, pending.color, moveGradeCategory(deltaCp, brilliant, pending.uci === pending.beforeBestUci), { lossCp: deltaCp });
+  recordMoveGrade(pending.ply, pending.color, moveGradeCategory(deltaCp, brilliant, pending.uci === pending.beforeBestUci), {
+    lossCp: deltaCp,
+    bestMove: pending.uci === pending.beforeBestUci,
+    ...engineGradeMeta,
+  });
   const grade = moveGrade(deltaCp, brilliant, pending.uci === pending.beforeBestUci);
   if (isLiveMoveAnalysisUiVisible()) moveFeedback.show({ san: pending.san, color: pending.color, moveNumber: pending.moveNumber, square: pending.square,
     deltaCp, brilliant, best: pending.uci === pending.beforeBestUci, token: pending.token, source: pending.cand && pending.cand.brilliantSource || (pending.cand && pending.cand.supaBrilliant ? "SupaEngine" : null) });
@@ -1881,7 +1928,15 @@ function playMoveAndEvaluate(moveObj, uci, fenBefore) {
   recordMoveGrade(ply, userMoveColor, "unrated", {
     noTrainingAids: typeof gamesTrainingAidsActive === "function" && !gamesTrainingAidsActive(),
     lossCp: null,
+    fenBefore,
+    playedUci: uci,
+    san: mv.san,
+    bestUci: state.candidates[0] ? state.candidates[0].uci : null,
+    bestSan: state.candidates[0] ? state.candidates[0].san : null,
   });
+  if (window.SupaChessExperimentalMoves?.recordPlayedTag) {
+    window.SupaChessExperimentalMoves.recordPlayedTag(ply, userMoveColor, fenBefore, uci, mv.san, {});
+  }
   if (isLiveMoveAnalysisUiVisible()) moveFeedback.show({ san: mv.san, color: mv.color, moveNumber: moveNumberFromFen(fenBefore), square: mv.to });
   boardUI.lastMove = { from: mv.from, to: mv.to, san: mv.san, grade: null, evaluation: null };
   state.evalHistory.push(null);
@@ -1894,6 +1949,7 @@ function playMoveAndEvaluate(moveObj, uci, fenBefore) {
     fenBefore,
     fenAfter: state.chess.fen(),
     bestLine: state.candidates[0] ? state.candidates[0].line : null,
+    bestUci: state.candidates[0] ? state.candidates[0].uci : null,
     bestSan: state.candidates[0] ? state.candidates[0].san : null,
   };
   window.dispatchEvent(new CustomEvent("supachess:player-move-evaluated", { detail: { fenBefore, color: userMoveColor, userMoveSan: mv.san, bestMoveSan: state.candidates[0]?.san || null, lossCp: null, ply } }));
@@ -1942,6 +1998,9 @@ async function evaluatePlayedMoveAsync(pending) {
     lossCp: deltaCp,
     bestSan: pending.bestSan || null,
     bestUci: pending.bestUci || null,
+    fenBefore: pending.fenBefore || null,
+    playedUci: pending.uci || null,
+    san: pending.san || null,
   });
   if (window.SupaChessExperimentalMoves?.recordPlayedTag && pending.fenBefore && pending.uci) {
     window.SupaChessExperimentalMoves.recordPlayedTag(
@@ -2089,18 +2148,23 @@ function commitUserMove(moveObj, cand, forced) {
     }
   }
   const bestCand = state.candidates && state.candidates[0] ? state.candidates[0] : null;
-  recordMoveGrade(state.chess.history().length, userMoveColor,
+  const tagUci = moveObj.from + moveObj.to + (moveObj.promotion || "");
+  const userPly = state.chess.history().length;
+  recordMoveGrade(userPly, userMoveColor,
     moveGradeCategory(cand ? cand.deltaCp : null, brilliant, cand?.rank === 1),
     {
       noTrainingAids: typeof gamesTrainingAidsActive === "function" && !gamesTrainingAidsActive() && !forced,
       lossCp: cand && Number.isFinite(cand.deltaCp) ? cand.deltaCp : null,
       bestSan: bestCand && bestCand.san ? bestCand.san : null,
       bestUci: bestCand && bestCand.uci ? bestCand.uci : null,
+      fenBefore,
+      playedUci: tagUci,
+      san: mv.san,
+      bestMove: cand?.rank === 1,
     });
   if (window.SupaChessExperimentalMoves?.recordPlayedTag) {
-    const tagUci = moveObj.from + moveObj.to + (moveObj.promotion || "");
     const tag = window.SupaChessExperimentalMoves.recordPlayedTag(
-      state.chess.history().length, userMoveColor, fenBefore, tagUci, mv.san,
+      userPly, userMoveColor, fenBefore, tagUci, mv.san,
       {
         bestUci: bestCand && bestCand.uci ? bestCand.uci : null,
         bestSan: bestCand && bestCand.san ? bestCand.san : null,

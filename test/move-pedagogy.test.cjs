@@ -58,3 +58,28 @@ test("le catalogue expose les sept familles avec question et piège",()=>{
   }
   assert.equal(pedagogy.describeType("inconnu"),null);
 });
+
+test("attachToGrade persiste moveTypes et pedagogyPrimary sur le grade",()=>{
+  const grade={ply:1,color:"w",category:"best",lossCp:0,bestMove:true};
+  const pack=pedagogy.attachToGrade(grade,{
+    fenBefore:"1r2k3/b7/8/8/3N4/8/8/4K3 w - - 0 1",
+    uci:"d4c6",
+    san:"Nc6",
+  });
+  assert.equal(pack.type,"dual");
+  assert.equal(grade.pedagogyPrimary,"dual");
+  assert.ok(grade.moveTypes.includes("dual"));
+  assert.equal(grade.playedUci,"d4c6");
+  assert.ok(Array.isArray(grade.pedagogyTags)&&grade.pedagogyTags.length>=1);
+});
+
+test("buildDisplayChips combine meilleur coup et type pédagogique",()=>{
+  const grade={
+    ply:1,color:"w",category:"best",bestMove:true,lossCp:0,
+    pedagogyTags:[{type:"anchored",label:"⚓ Coup ancré",detail:"Protège e4"}],
+  };
+  const chips=pedagogy.buildDisplayChips(grade,null);
+  assert.ok(chips.some((c)=>c.id==="best"));
+  assert.ok(chips.some((c)=>c.id==="anchored"));
+  assert.ok(chips.length>=2);
+});

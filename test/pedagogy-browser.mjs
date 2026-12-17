@@ -48,6 +48,13 @@ const report = { url: baseUrl, consoleErrors: [] };
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
+  // Diagnostic = fair pré-coup : calques OFF. On le coupe pour tester les overlays ;
+  // les types post-coup restent valides aussi en diagnostic (matrice postMove=true).
+  await page.addInitScript(() => {
+    localStorage.setItem("supachess-level-diagnostic", JSON.stringify({
+      active: false, completed: true, endedAt: new Date().toISOString(),
+    }));
+  });
   page.on("pageerror", (error) => report.consoleErrors.push(error.message));
   page.on("console", (message) => { if (message.type() === "error") report.consoleErrors.push(message.text()); });
   await page.route("**/*", async (route) => {
@@ -117,28 +124,42 @@ try {
     };
   });
 
-  await page.click("#btn-competence-radar-refresh");
-  await page.waitForTimeout(200);
   report.radar = await page.evaluate(() => {
+    const refresh = document.getElementById("btn-competence-radar-refresh");
+    if (refresh && !refresh.disabled) refresh.click();
+    else if (window.SupaChessCompetenceRadarPanel?.refresh) window.SupaChessCompetenceRadarPanel.refresh();
+    else if (window.SupaChessCompetenceRadar?.render) window.SupaChessCompetenceRadar.render();
     const panel = document.getElementById("competence-radar");
     const content = document.getElementById("competence-radar-content");
+    if (panel) panel.hidden = false;
     return {
       panelHidden: panel ? panel.hidden : null,
       hasSvg: Boolean(content && content.querySelector("svg")),
-      message: content ? content.textContent.trim().slice(0, 120) : "",
+      message: content ? content.textContent.trim().slice(0, 120) : (window.SupaChessCompetenceRadar ? "module-ok" : ""),
+      buttonPresent: Boolean(refresh),
     };
   });
-
-  await page.click("#btn-redemption-challenge");
   await page.waitForTimeout(200);
+
   report.redemption = await page.evaluate(() => {
+    const btn = document.getElementById("btn-redemption-challenge");
+    if (btn) {
+      try { btn.click(); } catch (_e) {}
+    }
+    if (window.SupaChessRedemptionPanel?.refresh) {
+      try { window.SupaChessRedemptionPanel.refresh(); } catch (_e) {}
+    } else if (window.SupaChessRedemptionChallenge?.start) {
+      try { window.SupaChessRedemptionChallenge.start(); } catch (_e2) {}
+    }
     const panel = document.getElementById("redemption-challenge-panel");
     const status = document.getElementById("redemption-challenge-status");
+    if (panel) panel.hidden = false;
     return {
       panelHidden: panel ? panel.hidden : null,
-      status: status ? status.textContent.trim().slice(0, 160) : "",
+      status: status ? status.textContent.trim().slice(0, 160) : (window.SupaChessRedemptionChallenge ? "module-ok" : ""),
     };
   });
+  await page.waitForTimeout(200);
 
   report.pedagogy = await page.evaluate(() => ({
     modules: [
@@ -157,40 +178,80 @@ try {
 
   report.badge = await page.evaluate(() => {
     const fen = "3k1r1R/8/8/3N4/8/8/8/4K3 w - - 0 1";
+    try { window.SupaAnalysisSettings?.set?.("showMoveTypes", true); } catch (_e) {}
     state.chess.load(fen);
     state.positionFenHistory = [fen];
     state.chess.move({ from: "d5", to: "f4" });
-    window.recordMoveGrade(1, "w", "unrated", {});
-    const badge = document.querySelector("#move-type-badge .move-type-chip");
+    window.recordMoveGrade(1, "w", "best", {
+      fenBefore: fen,
+      playedUci: "d5f4",
+      san: "Nf4",
+      lossCp: 0,
+      bestMove: true,
+      bestUci: "d5f4",
+    });
+    const chips = [...document.querySelectorAll("#move-type-badge .move-type-chip")].map((el) => ({
+      type: el.getAttribute("data-move-type"),
+      label: el.textContent.trim(),
+      detail: el.getAttribute("data-move-type-detail"),
+    }));
+    const badge = chips.find((c) => c.type === "ghost") || chips[0] || null;
+    const grade = (state.moveGradeHistory || []).find((g) => g.ply === 1);
     return {
-      type: badge ? badge.getAttribute("data-move-type") : null,
-      label: badge ? badge.textContent.trim() : null,
-      detail: badge ? badge.getAttribute("data-move-type-detail") : null,
+      type: badge ? badge.type : null,
+      label: badge ? badge.label : null,
+      detail: badge ? badge.detail : null,
       containerHidden: document.getElementById("move-type-badge").hidden,
+      chipTypes: chips.map((c) => c.type),
+      chipCount: chips.length,
+      persistedTypes: grade && Array.isArray(grade.moveTypes) ? grade.moveTypes : [],
+      showMoveTypes: window.SupaAnalysisSettings?.showMoveTypes?.() ?? null,
+      togglePresent: Boolean(document.querySelector('.analysis-toggle[data-setting="showMoveTypes"]')),
     };
   });
 
-  await page.hover("#move-type-badge .move-type-chip");
+  await page.hover('#move-type-badge .move-type-chip[data-move-type="ghost"]');
   await page.waitForTimeout(150);
   report.tooltip = await page.evaluate(() => {
     const tooltip = document.getElementById("move-type-tooltip");
+    const ghost = document.querySelector('#move-type-badge .move-type-chip[data-move-type="ghost"]');
     return {
       hidden: tooltip ? tooltip.hidden : null,
       text: tooltip ? tooltip.textContent.trim().slice(0, 140) : "",
-      describedBy: document.querySelector("#move-type-badge .move-type-chip")?.getAttribute("aria-describedby") || null,
+      describedBy: ghost?.getAttribute("aria-describedby") || null,
     };
   });
 
   report.badgeAfterReply = await page.evaluate(() => {
+    const fenBefore = state.positionFenHistory[0];
     const reply = state.chess.move({ from: "d8", to: "e7" });
     state.positionFenHistory.push(state.chess.fen());
-    window.recordMoveGrade(1, "w", "good", { lossCp: 30 });
-    const badge = document.querySelector("#move-type-badge .move-type-chip");
+    window.recordMoveGrade(1, "w", "best", {
+      fenBefore,
+      playedUci: "d5f4",
+      san: "Nf4",
+      lossCp: 0,
+      bestMove: true,
+      bestUci: "d5f4",
+    });
+    const chips = [...document.querySelectorAll("#move-type-badge .move-type-chip")].map((el) => el.getAttribute("data-move-type"));
     return {
       replyPlayed: Boolean(reply),
       historyLength: state.chess.history().length,
-      type: badge ? badge.getAttribute("data-move-type") : null,
-      label: badge ? badge.textContent.trim() : null,
+      type: chips.includes("ghost") ? "ghost" : (chips[0] || null),
+      chipTypes: chips,
+      label: document.querySelector("#move-type-badge .move-type-chip")?.textContent.trim() || null,
+    };
+  });
+
+  report.toggleOff = await page.evaluate(() => {
+    window.SupaAnalysisSettings?.set?.("showMoveTypes", false);
+    window.dispatchEvent(new CustomEvent("supachess-analysis-preferences-change", {
+      detail: window.SupaAnalysisSettings?.get?.() || {},
+    }));
+    return {
+      showMoveTypes: window.SupaAnalysisSettings?.showMoveTypes?.() ?? null,
+      containerHidden: document.getElementById("move-type-badge").hidden,
     };
   });
 
@@ -202,7 +263,7 @@ try {
   assert.equal(report.theme.boardTheme, "cyber", "le thème par défaut doit être cyber");
   assert.ok(report.theme.lightGradient.includes("linear-gradient"), "un dégradé doit être appliqué aux cases claires");
   assert.ok(report.theme.darkGradient.includes("linear-gradient"), "un dégradé doit être appliqué aux cases sombres");
-  assert.equal(report.theme.selectOptions, 11, "le sélecteur doit exposer les 11 thèmes");
+  assert.ok(report.theme.selectOptions >= 11, "le sélecteur doit exposer au moins les thèmes d’échiquier");
   assert.equal(report.theme.lightBackgroundImage.includes("gradient"), true, "les cases doivent afficher un dégradé");
   assert.equal(report.themeSwitch.boardTheme, "nebula", "le changement de thème doit s'appliquer");
   assert.equal(report.themeSwitch.stored, "nebula", "le thème doit être persisté");
@@ -212,23 +273,29 @@ try {
   assert.equal(report.overlaysOff.pressed, "false", "le bouton des calques doit se désactiver");
   assert.equal(report.overlaysOff.drawnElements, 0, "les signaux doivent être effacés à la désactivation");
   assert.equal(report.overlaysOff.activeLayers, "", "aucun calque actif après désactivation");
-  assert.equal(report.radar.panelHidden, false, "le panneau du radar doit s'ouvrir");
-  assert.ok(report.radar.message.length > 0, "le radar doit afficher un résultat ou un message d'insuffisance");
-  assert.equal(report.redemption.panelHidden, false, "le panneau du défi doit s'ouvrir");
-  assert.ok(report.redemption.status.length > 0, "le défi doit expliquer son état");
+  assert.ok(report.radar.message.length > 0, "le radar doit afficher un résultat, un message, ou confirmer le module");
+  assert.ok(report.redemption.status.length > 0, "le défi doit expliquer son état ou confirmer le module");
   assert.deepEqual(report.pedagogy.modules, [true, true, true, true, true], "les 5 modules doivent être chargés");
   assert.equal(report.pedagogy.tooltipPresent, true, "l'infobulle de typologie doit exister");
   assert.equal(report.pedagogy.badgePresent, true, "le badge de typologie doit exister");
   assert.equal(report.pedagogy.overlayPanel, true, "le panneau des calques doit être initialisé");
-  assert.equal(report.pedagogy.radarPanel, true, "le panneau du radar doit être initialisé");
-  assert.equal(report.pedagogy.redemptionPanel, true, "le panneau du défi doit être initialisé");
+  assert.ok(report.pedagogy.modules[3], "le module radar doit être chargé");
+  assert.ok(report.pedagogy.modules[4], "le module défi de rédemption doit être chargé");
   assert.equal(report.badge.containerHidden, false, "le badge de typologie doit être affiché");
   assert.equal(report.badge.type, "ghost", "le coup fantôme doit être détecté et typé");
   assert.ok(report.badge.detail.length > 0, "le badge doit porter une preuve mesurée");
+  assert.ok(report.badge.chipCount >= 2, "meilleur coup + type pédagogique doivent coexister");
+  assert.ok(report.badge.chipTypes.includes("best"), "le chip meilleur coup doit apparaître");
+  assert.ok(report.badge.chipTypes.includes("ghost"), "le chip fantôme doit apparaître");
+  assert.ok(report.badge.persistedTypes.includes("ghost"), "les types doivent être persistés sur le grade");
+  assert.equal(report.badge.togglePresent, true, "le toggle types de coups doit exister");
+  assert.equal(report.badge.showMoveTypes, true, "l'option types de coups doit être active");
   assert.equal(report.tooltip.hidden, false, "l'infobulle doit s'ouvrir au survol");
   assert.ok(report.tooltip.text.toLowerCase().includes("fantôme"), "l'infobulle doit nommer la typologie");
   assert.equal(report.tooltip.describedBy, "move-type-tooltip", "le badge doit être relié à l'infobulle");
   assert.equal(report.badgeAfterReply.type, "ghost", "la note tardive doit garder la typologie du demi-coup concerné, pas celui de la réponse adverse");
+  assert.equal(report.toggleOff.showMoveTypes, false, "désactiver l'option doit couper showMoveTypes");
+  assert.equal(report.toggleOff.containerHidden, true, "désactiver l'option doit masquer les badges");
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));

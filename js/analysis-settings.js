@@ -10,7 +10,7 @@
     if (declared === "game" || declared === "analysis") return declared;
     return document.getElementById("board") ? "game" : "analysis";
   })();
-  const defaults = { showAcpl:true, detailedMetrics:true, showArrows:true, multiPv: 4 };
+  const defaults = { showAcpl:true, detailedMetrics:true, showArrows:true, showMoveTypes:true, multiPv: 4 };
   function loadMultiPv() {
     try {
       const scoped = localStorage.getItem(MULTIPV_STORAGE_KEY + ":" + surface);
@@ -34,6 +34,7 @@
         showAcpl: typeof saved.showAcpl === "boolean" ? saved.showAcpl : defaults.showAcpl,
         detailedMetrics: typeof saved.detailedMetrics === "boolean" ? saved.detailedMetrics : defaults.detailedMetrics,
         showArrows: typeof saved.showArrows === "boolean" ? saved.showArrows : defaults.showArrows,
+        showMoveTypes: typeof saved.showMoveTypes === "boolean" ? saved.showMoveTypes : defaults.showMoveTypes,
         multiPv: loadMultiPv()
       };
     } catch (_) { return { ...defaults }; }
@@ -45,6 +46,7 @@
       saved.showAcpl = preferences.showAcpl;
       saved.detailedMetrics = preferences.detailedMetrics;
       saved.showArrows = preferences.showArrows;
+      saved.showMoveTypes = preferences.showMoveTypes;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
     } catch (_) {}
     try { localStorage.setItem(MULTIPV_STORAGE_KEY + ":" + surface, String(preferences.multiPv)); } catch (_) {}
@@ -60,20 +62,42 @@
   }
   function isCorrectionExercise() { return Boolean(window.SupaChessIsCorrectionExercise?.()); }
   function sync() { render(); window.SupaChessRenderBoard?.(); }
+  function postMoveTypesAllowed() {
+    if (typeof window.SupaChessPostMoveAnalysisAllowed === "function") {
+      try { return Boolean(window.SupaChessPostMoveAnalysisAllowed()); } catch (_) { return true; }
+    }
+    return true;
+  }
   function render() {
     const root = document.documentElement;
     root.dataset.showAcpl = String(preferences.showAcpl);
     root.dataset.detailedMetrics = String(preferences.detailedMetrics);
     root.dataset.engineArrows = String(preferences.showArrows && !trainingAidsLocked());
+    root.dataset.showMoveTypes = String(preferences.showMoveTypes && postMoveTypesAllowed());
     document.querySelectorAll(".analysis-toggle[data-setting]").forEach(button => {
       const value = Boolean(preferences[button.dataset.setting]);
-      const effectiveValue = button.dataset.setting === "showArrows" && trainingAidsLocked() ? false : value;
+      let effectiveValue = value;
+      let locked = false;
+      if (button.dataset.setting === "showArrows" && trainingAidsLocked()) {
+        effectiveValue = false;
+        locked = true;
+      }
+      // showMoveTypes = affichage POST-coup : pas verrouillé par le fair pré-coup ;
+      // seulement masqué si la matrice interdit toute analyse post-coup.
+      if (button.dataset.setting === "showMoveTypes" && !postMoveTypesAllowed()) {
+        effectiveValue = false;
+        locked = true;
+      }
       button.setAttribute("aria-checked", String(effectiveValue));
       button.setAttribute("aria-pressed", String(effectiveValue));
-      const locked = button.dataset.setting === "showArrows" && trainingAidsLocked();
       button.disabled = locked;
-      if (locked) button.title = window.SupaChessGameTypeAids?.lockReasonFr?.() || "Flèches désactivées pour ce type de partie";
-      else if (button.dataset.setting === "showArrows") button.removeAttribute("title");
+      if (locked && button.dataset.setting === "showArrows") {
+        button.title = window.SupaChessGameTypeAids?.lockReasonFr?.() || "Flèches désactivées pour ce type de partie";
+      } else if (locked && button.dataset.setting === "showMoveTypes") {
+        button.title = "Types de coups masqués : ce type de partie n’autorise pas l’analyse après coup.";
+      } else if (button.dataset.setting === "showArrows" || button.dataset.setting === "showMoveTypes") {
+        button.removeAttribute("title");
+      }
     });
     const slider = document.getElementById("analysis-multipv");
     const output = document.getElementById("analysis-multipv-value");
@@ -82,7 +106,9 @@
   }
   function update(key, value) {
     if (key === "showArrows" && trainingAidsLocked() && Boolean(value)) return;
-    if (key === "multiPv") preferences.multiPv = Math.max(1, Math.min(4, Number(value) || defaults.multiPv));    else if (Object.prototype.hasOwnProperty.call(defaults, key) && key !== "multiPv") preferences[key] = Boolean(value);
+    if (key === "showMoveTypes" && !postMoveTypesAllowed() && Boolean(value)) return;
+    if (key === "multiPv") preferences.multiPv = Math.max(1, Math.min(4, Number(value) || defaults.multiPv));
+    else if (Object.prototype.hasOwnProperty.call(defaults, key) && key !== "multiPv") preferences[key] = Boolean(value);
     else return;
     save(); render();
     window.dispatchEvent(new CustomEvent("supachess-analysis-preferences-change", { detail: { ...preferences } }));
@@ -98,6 +124,7 @@
     showArrows: () => preferences.showArrows && !trainingAidsLocked(),
     showAcpl: () => preferences.showAcpl,
     detailedMetrics: () => preferences.detailedMetrics,
+    showMoveTypes: () => preferences.showMoveTypes && postMoveTypesAllowed(),
     set: update
   };
   window.SupaAnalysisSettings = api;

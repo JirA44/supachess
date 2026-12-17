@@ -477,12 +477,128 @@ const SupaChessMovePedagogy = (() => {
     return "";
   }
 
+  const GRADE_DISPLAY = {
+    brilliant: { id: "brilliant", shortLabel: "!! Brillant", label: "Coup brillant", question: "Le moteur confirme un motif brillant." },
+    best: { id: "best", shortLabel: "★ Meilleur coup", label: "Meilleur coup", question: "Stockfish retient ce demi-coup comme meilleur." },
+    "very-good": { id: "very-good", shortLabel: "! Très bon", label: "Très bon coup", question: "Perte très faible face au meilleur coup." },
+    good: { id: "good", shortLabel: "✓ Bon", label: "Bon coup", question: "Perte limitée face au meilleur coup." },
+    ok: { id: "ok", shortLabel: "= OK", label: "Coup OK", question: "Coup acceptable, légèrement inférieur au meilleur." },
+    inaccuracy: { id: "inaccuracy", shortLabel: "?! Imprécis", label: "Imprécision", question: "Perte mesurée : imprécision." },
+    error: { id: "error", shortLabel: "? Erreur", label: "Erreur", question: "Perte mesurée : erreur." },
+    mistake: { id: "mistake", shortLabel: "? Erreur", label: "Erreur", question: "Perte mesurée : erreur." },
+    blunder: { id: "blunder", shortLabel: "?? Gaffe", label: "Gaffe", question: "Perte mesurée : gaffe." },
+  };
+
+  /** Option UI + politique post-coup (jamais une aide pré-coup). */
+  function liveTypesDisplayAllowed(opts) {
+    const options = opts || {};
+    const settings = typeof window !== "undefined" ? window.SupaAnalysisSettings : null;
+    if (settings && typeof settings.showMoveTypes === "function" && !settings.showMoveTypes()) return false;
+    if (options.force) return true;
+    try {
+      const game = typeof state !== "undefined" ? state : (window.SupaChessGameState || null);
+      if (game && (game.phase === "gameover" || game.abandoned || game.stopped)) return true;
+      if (typeof window !== "undefined" && window.reviewState && window.reviewState.displayActive) return true;
+    } catch (_e) { /* ignore */ }
+    if (typeof window !== "undefined" && typeof window.SupaChessPostMoveAnalysisAllowed === "function") {
+      try { if (!window.SupaChessPostMoveAnalysisAllowed()) return false; } catch (_e2) { return false; }
+    }
+    return true;
+  }
+
+  /**
+   * Calcule et attache les types pédagogiques sur un objet grade (live ou post-partie).
+   * Mutates grade ; retourne le pack classifyMoveAllTags (ou null).
+   */
+  function attachToGrade(grade, context) {
+    if (!grade || typeof grade !== "object") return null;
+    const ctx = context || {};
+    const fenBefore = ctx.fenBefore || grade.fenBefore || null;
+    const uci = ctx.uci || grade.playedUci || grade.uci || null;
+    if (!fenBefore || !uci) return null;
+    const pack = classifyMoveAllTags({
+      fenBefore,
+      uci,
+      san: ctx.san || grade.san || null,
+      bestUci: ctx.bestUci || grade.bestUci || grade.bestMoveUci || null,
+      bestSan: ctx.bestSan || grade.bestSan || null,
+      lossCp: Number.isFinite(ctx.lossCp) ? ctx.lossCp
+        : (Number.isFinite(grade.lossCp) ? grade.lossCp : null),
+    });
+    grade.fenBefore = fenBefore;
+    grade.playedUci = uci;
+    if (ctx.san || grade.san) grade.san = ctx.san || grade.san;
+    grade.moveTypes = Array.isArray(pack.allTypes) ? pack.allTypes.slice() : [];
+    grade.pedagogyPrimary = pack.type || null;
+    grade.pedagogyStatus = pack.status || null;
+    grade.pedagogyTags = Array.isArray(pack.tags)
+      ? pack.tags.map((t) => ({
+        type: t.type,
+        label: t.label || (describeType(t.type) || {}).label || t.type,
+        confidence: t.confidence || null,
+        detail: detailFor(t),
+      }))
+      : [];
+    if (grade.bestMove == null) {
+      grade.bestMove = grade.category === "best" || grade.category === "brilliant"
+        || (grade.bestUci && grade.playedUci && grade.bestUci === grade.playedUci
+          && Number.isFinite(grade.lossCp) && grade.lossCp === 0);
+    }
+    return pack;
+  }
+
+  function buildDisplayChips(grade, classification) {
+    const chips = [];
+    const cat = grade && grade.category ? String(grade.category) : "";
+    const showBest = Boolean(grade && (grade.bestMove || cat === "best" || cat === "brilliant"));
+    if (showBest) {
+      const meta = GRADE_DISPLAY[cat === "brilliant" ? "brilliant" : "best"];
+      chips.push({
+        id: meta.id,
+        kind: "grade",
+        shortLabel: meta.shortLabel,
+        label: meta.label,
+        question: meta.question,
+        detail: Number.isFinite(grade && grade.lossCp) ? `Perte ${grade.lossCp} cp.` : "Meilleur coup moteur.",
+      });
+    } else if (cat && GRADE_DISPLAY[cat] && cat !== "unrated") {
+      const meta = GRADE_DISPLAY[cat];
+      chips.push({
+        id: meta.id,
+        kind: "grade",
+        shortLabel: meta.shortLabel,
+        label: meta.label,
+        question: meta.question,
+        detail: Number.isFinite(grade && grade.lossCp)
+          ? `Perte ${(grade.lossCp / 100).toFixed(2)} p.`
+          : "",
+      });
+    }
+    const tagList = classification && Array.isArray(classification.tags) && classification.tags.length
+      ? classification.tags
+      : (grade && Array.isArray(grade.pedagogyTags) ? grade.pedagogyTags : []);
+    tagList.forEach((tag) => {
+      const typeId = tag.type || tag;
+      if (!typeId || chips.some((c) => c.id === typeId)) return;
+      const entry = describeType(typeId);
+      if (!entry && typeof typeId !== "string") return;
+      chips.push({
+        id: typeId,
+        kind: "pedagogy",
+        shortLabel: (entry && entry.shortLabel) || (tag.label) || typeId,
+        label: (entry && entry.label) || tag.label || typeId,
+        question: (entry && entry.question) || "",
+        detail: tag.detail || detailFor(tag) || "",
+      });
+    });
+    return chips;
+  }
+
   function initPedagogyBadges(options) {
     if (typeof document === "undefined" || typeof window === "undefined") return null;
     const settings = options || {};
     const container = settings.container || document.getElementById("move-type-badge");
-    const original = window.recordMoveGrade;
-    if (typeof original !== "function") return null;
+    if (!container) return null;
 
     function appState() {
       try { return typeof state !== "undefined" ? state : (window.SupaChessGameState || null); } catch (_error) { return null; }
@@ -490,57 +606,112 @@ const SupaChessMovePedagogy = (() => {
 
     function render(ply) {
       if (!container) return;
+      if (!liveTypesDisplayAllowed()) {
+        container.hidden = true;
+        container.replaceChildren();
+        return;
+      }
       const game = appState();
       const chess = game && game.chess;
       if (!chess) return;
       const fenBefore = Array.isArray(game.positionFenHistory) ? game.positionFenHistory[ply - 1] : null;
-      if (!fenBefore) return;
       const history = typeof chess.history === "function" ? chess.history({ verbose: true }) : [];
       const move = history[ply - 1];
-      if (!move) return;
-      const uci = move.from + move.to + (move.promotion ? move.promotion : "");
       const grade = Array.isArray(game.moveGradeHistory)
         ? game.moveGradeHistory.find((g) => Number(g.ply) === Number(ply))
         : null;
-      const classification = classifyMove({
-        fenBefore,
-        uci,
-        san: move.san,
-        lossCp: grade && Number.isFinite(grade.lossCp) ? grade.lossCp : null,
-        bestUci: grade && grade.bestUci ? grade.bestUci : null,
-        bestSan: grade && grade.bestSan ? grade.bestSan : null,
-      });
-      if (!classification || !classification.type) {
+      const uci = (grade && (grade.playedUci || grade.uci))
+        || (move ? move.from + move.to + (move.promotion ? move.promotion : "") : null);
+      const fen = (grade && grade.fenBefore) || fenBefore;
+      if (!fen || !uci) {
+        container.hidden = true;
+        container.replaceChildren();
+        return;
+      }
+      let classification = null;
+      if (grade) {
+        classification = attachToGrade(grade, {
+          fenBefore: fen,
+          uci,
+          san: (grade && grade.san) || (move && move.san) || null,
+        });
+      } else {
+        classification = classifyMoveAllTags({
+          fenBefore: fen,
+          uci,
+          san: move && move.san,
+        });
+      }
+      const chips = buildDisplayChips(grade, classification);
+      if (!chips.length) {
         container.hidden = true;
         container.replaceChildren();
         return;
       }
       container.hidden = false;
       container.replaceChildren();
-      const tagList = classification.tags && classification.tags.length
-        ? classification.tags
-        : [classification];
-      tagList.forEach((tag) => {
-        const entry = describeType(tag.type, settings.catalogue);
-        if (!entry) return;
+      chips.forEach((chip) => {
         const badge = document.createElement("span");
-        badge.className = "move-type-chip move-type-" + tag.type;
-        badge.setAttribute("data-move-type", tag.type);
-        badge.setAttribute("data-move-type-detail", detailFor(tag));
+        badge.className = "move-type-chip move-type-" + chip.id
+          + (chip.kind === "grade" ? " move-type-grade" : "");
+        badge.setAttribute("data-move-type", chip.id);
+        badge.setAttribute("data-move-type-detail", chip.detail || "");
         badge.setAttribute("tabindex", "0");
         badge.setAttribute("role", "button");
-        badge.setAttribute("aria-label", `${entry.label} — ${entry.question}`);
-        badge.textContent = entry.shortLabel || entry.label;
+        badge.setAttribute("aria-label", `${chip.label}${chip.question ? " — " + chip.question : ""}`);
+        badge.textContent = chip.shortLabel;
         container.appendChild(badge);
       });
     }
 
-    window.recordMoveGrade = function (ply, color, category, metadata) {
-      const result = original.apply(this, arguments);
-      try { render(Number(ply)); } catch (_error) {}
-      return result;
-    };
-    return { render };
+    function wrapRecordMoveGrade() {
+      if (window.__supaPedagogyGradeWrapped) return Boolean(window.recordMoveGrade);
+      if (typeof window.recordMoveGrade !== "function") return false;
+      const original = window.recordMoveGrade;
+      window.recordMoveGrade = function (ply) {
+        const result = original.apply(this, arguments);
+        try { render(Number(ply)); } catch (_error) {}
+        return result;
+      };
+      window.__supaPedagogyGradeWrapped = true;
+      return true;
+    }
+
+    wrapRecordMoveGrade();
+    if (!window.__supaPedagogyGradeWrapped) {
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries += 1;
+        if (wrapRecordMoveGrade() || tries > 40) clearInterval(timer);
+      }, 50);
+    }
+
+    window.addEventListener("supachess:move-grade-recorded", (event) => {
+      const ply = Number(event && event.detail && event.detail.ply);
+      if (Number.isFinite(ply) && ply > 0) {
+        try { render(ply); } catch (_e) {}
+      }
+    });
+    window.addEventListener("supachess:player-move-evaluated", (event) => {
+      const ply = Number(event && event.detail && event.detail.ply);
+      if (Number.isFinite(ply) && ply > 0) {
+        try { render(ply); } catch (_e) {}
+      }
+    });
+    window.addEventListener("supachess-analysis-preferences-change", () => {
+      const game = appState();
+      const ply = game && Array.isArray(game.moveGradeHistory) && game.moveGradeHistory.length
+        ? game.moveGradeHistory[game.moveGradeHistory.length - 1].ply
+        : (game && game.chess && typeof game.chess.history === "function" ? game.chess.history().length : 0);
+      if (ply > 0) {
+        try { render(ply); } catch (_e) {}
+      } else if (!liveTypesDisplayAllowed()) {
+        container.hidden = true;
+        container.replaceChildren();
+      }
+    });
+
+    return { render, liveTypesDisplayAllowed };
   }
 
   function initMoveTypeTooltips(root, options) {
@@ -571,7 +742,12 @@ const SupaChessMovePedagogy = (() => {
       if (!anchor || typeof anchor.getAttribute !== "function") return;
       const typeId = anchor.getAttribute("data-move-type");
       if (!typeId) return;
-      const entry = describeType(typeId, catalogue);
+      const gradeMeta = GRADE_DISPLAY[typeId];
+      const entry = describeType(typeId, catalogue) || (gradeMeta ? {
+        label: gradeMeta.label,
+        definition: gradeMeta.question,
+        question: gradeMeta.question,
+      } : null);
       if (!entry) return;
       const detail = anchor.getAttribute("data-move-type-detail") || "";
       tooltip.replaceChildren();
@@ -580,7 +756,7 @@ const SupaChessMovePedagogy = (() => {
       title.textContent = entry.label;
       const definition = document.createElement("span");
       definition.className = "move-type-tooltip-definition";
-      definition.textContent = entry.definition;
+      definition.textContent = entry.definition || entry.question || "";
       const question = document.createElement("span");
       question.className = "move-type-tooltip-question";
       question.textContent = entry.question;
@@ -661,6 +837,7 @@ const SupaChessMovePedagogy = (() => {
     TYPE_IDS,
     TYPE_ORDER,
     PIECE_VALUES,
+    GRADE_DISPLAY,
     attacksSquare,
     attackersOf,
     legalCapturesOn,
@@ -668,6 +845,9 @@ const SupaChessMovePedagogy = (() => {
     classifyMoveAllTags,
     describeType,
     detailFor,
+    attachToGrade,
+    buildDisplayChips,
+    liveTypesDisplayAllowed,
     initMoveTypeTooltips,
     initPedagogyBadges,
   };
