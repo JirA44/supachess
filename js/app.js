@@ -72,6 +72,21 @@ function isReviewDisplayActive() {
 let correctionExerciseModeActive = false;
 let correctionModeRestore = null;
 function isUnassistedAidLockActive() { return state.unassistedGame && !correctionExerciseModeActive && !isReviewDisplayActive(); }
+
+/** UI live (bulles / notes sur cases) : respect unassisted + toggle pré-partie. Calcul grades toujours actif. */
+function isLiveMoveAnalysisUiVisible(opts = {}) {
+  const trackSupaSelfPlay = opts.allowSupaSelfPlay && state.gameMode === "supa-vs-supa";
+  if (trackSupaSelfPlay) return true;
+  if (state.unassistedGame) return false;
+  if (opts.gameOver || state.phase === "gameover" || isReviewDisplayActive()) return true;
+  return window.SupaLiveAnalysis?.shouldShowLiveUi?.({ gameOver: false }) !== false;
+}
+
+function syncLiveAnalysisLockFromGame() {
+  const ply = state.chess?.history?.()?.length || 0;
+  const gameOver = state.phase === "gameover" || Boolean(state.abandoned) || Boolean(state.stopped);
+  window.SupaLiveAnalysis?.syncFromPly?.(ply, { gameOver });
+}
 function isDiagnosticControlLockActive() {
   return isLevelDiagnosticActive() && !correctionExerciseModeActive;
 }
@@ -726,6 +741,8 @@ function newGame(options = {}) {
   boardUI.legalTargets = [];
   boardUI.legalTargetHints = {};
   hideCoach();
+  window.SupaLiveAnalysis?.unlockForNewGame?.();
+  syncLiveAnalysisLockFromGame();
   if (typeof gamesNewEntry === "function") gamesNewEntry();
   renderAll();
   renderPlayerClocks();
@@ -770,6 +787,7 @@ function abandonCurrentGame() {
   if (typeof gamesAutoSave === "function") gamesAutoSave();
   setStatus("Partie terminée — défaite par abandon.");
   window.dispatchEvent(new CustomEvent("supachess:game-over", { detail: { reason: "abandoned", message: "Partie terminée — défaite par abandon." } }));
+  syncLiveAnalysisLockFromGame();
   renderAll();
 }
 
@@ -797,6 +815,7 @@ function stopCurrentGame() {
   if (typeof gamesAutoSave === "function") gamesAutoSave();
   setStatus("Partie arrêtée — résultat non décidé, aucune défaite enregistrée.");
   window.dispatchEvent(new CustomEvent("supachess:game-over", { detail: { reason: "stopped", message: "Partie arrêtée — résultat non décidé." } }));
+  syncLiveAnalysisLockFromGame();
   renderAll();
 }
 
@@ -912,6 +931,7 @@ async function startTurn() {
     if (window.SupaCoachLearning) window.SupaCoachLearning.markTurnStart();
     state.phase = "userTurn";
     startPlayerClock(state.chess.turn());
+    window.SupaChessUpgrade?.supaCoach?.startPlayerTurnTimer?.();
     syncPauseButton();
     setStatus("À toi de jouer les " + (state.chess.turn() === "w" ? "Blancs" : "Noirs") + " : formule ton plan, puis change de camp pour réfuter ton idée.");
     renderBoard();
@@ -966,6 +986,7 @@ async function analyzeForUser() {
   }
   state.phase = "userTurn";
   startPlayerClock(state.chess.turn());
+  window.SupaChessUpgrade?.supaCoach?.startPlayerTurnTimer?.();
   if (state.unassistedGame) {
     setStatus(isManualMode() ? "Mode sans aide — jouez les coups des deux côtés, aucun conseil affiché." : "À vous de jouer — partie sans aide, aucun indice ni évaluation affiché.");
   } else if (isManualMode()) {
@@ -1154,8 +1175,9 @@ async function playEngineMove() {
     // Eval AVANT (POV engine) = top-1 de son analyse ; APRÈS = top-1 de la
     // prochaine analyse MultiPV utilisateur (déjà lancée pour son tour).
     moveFeedback.clearPreview();
-    if (!state.unassistedGame) moveFeedback.show({ san: mv.san, color: engineColor, moveNumber: moveNumberFromFen(fen), square: mv.to, token: gen });
-    boardUI.lastMove = { from: mv.from, to: mv.to, san: mv.san, grade: state.unassistedGame ? null : moveGrade(null) };
+    if (isLiveMoveAnalysisUiVisible()) moveFeedback.show({ san: mv.san, color: engineColor, moveNumber: moveNumberFromFen(fen), square: mv.to, token: gen });
+    boardUI.lastMove = { from: mv.from, to: mv.to, san: mv.san, grade: isLiveMoveAnalysisUiVisible({ allowSupaSelfPlay: true }) ? moveGrade(null) : null };
+    syncLiveAnalysisLockFromGame();
     if (baseline.lines.length) {
       const pending = { color: engineColor, beforeCp: clampCpFromLine(baseline.lines[0]),
         beforeValue: scoreValue(baseline.lines[0]),
@@ -1293,8 +1315,8 @@ function finishEngineFeedback(pending, replyLine) {
     if ((!card || card.token !== pending.token) && !trackSupaSelfPlay) return;
     if (boardUI.lastMove && boardUI.lastMove.to === pending.square) {
       boardUI.lastMove.grade = null;
-      boardUI.lastMove.evaluation = state.unassistedGame && !trackSupaSelfPlay ? null : replyLine && (replyLine.scoreCp != null || replyLine.mate != null)
-        ? formatScore(replyLine, pending.color === "b") : "—";
+      boardUI.lastMove.evaluation = isLiveMoveAnalysisUiVisible({ allowSupaSelfPlay: true }) && replyLine && (replyLine.scoreCp != null || replyLine.mate != null)
+        ? formatScore(replyLine, pending.color === "b") : (isLiveMoveAnalysisUiVisible({ allowSupaSelfPlay: true }) ? "—" : null);
       renderBoard();
     }
     return;
@@ -1305,12 +1327,13 @@ function finishEngineFeedback(pending, replyLine) {
   const brilliant = isBrilliantCandidate(pending.fen, cand);
   recordMoveGrade(pending.ply, pending.color, moveGradeCategory(deltaCp, brilliant, pending.uci === pending.beforeBestUci), { lossCp: deltaCp });
   const grade = moveGrade(deltaCp, brilliant, pending.uci === pending.beforeBestUci);
-  if (!state.unassistedGame) moveFeedback.show({ san: pending.san, color: pending.color, moveNumber: pending.moveNumber, square: pending.square,
+  if (isLiveMoveAnalysisUiVisible()) moveFeedback.show({ san: pending.san, color: pending.color, moveNumber: pending.moveNumber, square: pending.square,
     deltaCp, brilliant, best: pending.uci === pending.beforeBestUci, token: pending.token, source: pending.cand && pending.cand.brilliantSource || (pending.cand && pending.cand.supaBrilliant ? "SupaEngine" : null) });
   if (boardUI.lastMove && boardUI.lastMove.to === pending.square) {
-    boardUI.lastMove.grade = state.unassistedGame && !trackSupaSelfPlay ? null : grade;
-    boardUI.lastMove.evaluation = state.unassistedGame && !trackSupaSelfPlay ? null : replyLine && (replyLine.scoreCp !== null || replyLine.mate !== null)
-      ? formatScore(replyLine, pending.color === "b") : "—";
+    const showLive = isLiveMoveAnalysisUiVisible({ allowSupaSelfPlay: true });
+    boardUI.lastMove.grade = showLive ? grade : null;
+    boardUI.lastMove.evaluation = showLive && replyLine && (replyLine.scoreCp !== null || replyLine.mate !== null)
+      ? formatScore(replyLine, pending.color === "b") : (showLive ? "—" : null);
     renderBoard();
   }
   if (typeof gamesAutoSave === "function") gamesAutoSave();
@@ -1523,7 +1546,7 @@ function playMoveAndEvaluate(moveObj, uci, fenBefore) {
     noTrainingAids: typeof gamesTrainingAidsActive === "function" && !gamesTrainingAidsActive(),
     lossCp: null,
   });
-  if (!state.unassistedGame) moveFeedback.show({ san: mv.san, color: mv.color, moveNumber: moveNumberFromFen(fenBefore), square: mv.to });
+  if (isLiveMoveAnalysisUiVisible()) moveFeedback.show({ san: mv.san, color: mv.color, moveNumber: moveNumberFromFen(fenBefore), square: mv.to });
   boardUI.lastMove = { from: mv.from, to: mv.to, san: mv.san, grade: null, evaluation: null };
   state.evalHistory.push(null);
   boardUI.dots = [];
@@ -1531,7 +1554,8 @@ function playMoveAndEvaluate(moveObj, uci, fenBefore) {
   state.positionFenHistory.push(state.chess.fen());
   recordSessionMoveSample(null, userMoveColor);
   state.pendingPostMove = {
-    uci, san: mv.san, ply, color: userMoveColor, gameToken: state.gameToken, fenBefore,
+    uci, san: mv.san, ply, color: userMoveColor, gameToken: state.gameToken,
+    fenBefore,
     fenAfter: state.chess.fen(),
     bestLine: state.candidates[0] ? state.candidates[0].line : null,
     bestSan: state.candidates[0] ? state.candidates[0].san : null,
@@ -1539,6 +1563,7 @@ function playMoveAndEvaluate(moveObj, uci, fenBefore) {
   window.dispatchEvent(new CustomEvent("supachess:player-move-evaluated", { detail: { fenBefore, color: userMoveColor, userMoveSan: mv.san, bestMoveSan: state.candidates[0]?.san || null, lossCp: null, ply } }));
   if (typeof gamesAutoSave === "function") gamesAutoSave();
   hideCoach();
+  syncLiveAnalysisLockFromGame();
   renderAll();
   startTurn();
   evaluatePlayedMoveAsync(state.pendingPostMove);
@@ -1583,7 +1608,7 @@ async function evaluatePlayedMoveAsync(pending) {
   if (pending.bestLine) {
     recordAccuracy(pending.color, clampCpFromLine(pending.bestLine), clampCpFromLine(line), pending.ply);
   }
-  if (!state.unassistedGame) {
+  if (isLiveMoveAnalysisUiVisible()) {
     moveFeedback.show({ san: pending.san, color: pending.color, moveNumber: Math.ceil(pending.ply / 2), square: pending.uci.slice(2, 4), deltaCp });
   }
   if (deltaCp > thresholdCp()) {
@@ -1594,6 +1619,13 @@ async function evaluatePlayedMoveAsync(pending) {
     setStatus("Coup joué — le coach commente la perte.");
     renderStats();
   }
+  notifySupaCoachBrain({
+    fenBefore: pending.fenBefore,
+    userMoveSan: pending.san,
+    bestMoveSan: pending.bestSan,
+    evalBefore: pending.bestLine ? clampCpFromLine(pending.bestLine) : null,
+    evalAfter: clampCpFromLine(line),
+  });
   if (state.pendingPostMove && state.pendingPostMove.ply === pending.ply) state.pendingPostMove = null;
 }
 
@@ -1713,11 +1745,12 @@ function commitUserMove(moveObj, cand, forced) {
     moveGradeCategory(cand ? cand.deltaCp : null, brilliant, cand?.rank === 1),
     { noTrainingAids: typeof gamesTrainingAidsActive === "function" && !gamesTrainingAidsActive() && !forced, lossCp: cand && Number.isFinite(cand.deltaCp) ? cand.deltaCp : null });
   if (forced && typeof gamesMarkTrainingAidUsed === "function") gamesMarkTrainingAidUsed();
-  if (!state.unassistedGame) moveFeedback.show({ san: mv.san, color: mv.color, moveNumber: moveNumberFromFen(fenBefore), square: mv.to,
+  if (isLiveMoveAnalysisUiVisible()) moveFeedback.show({ san: mv.san, color: mv.color, moveNumber: moveNumberFromFen(fenBefore), square: mv.to,
     deltaCp: cand ? cand.deltaCp : null, brilliant, best: cand?.rank === 1, source: cand?.brilliantSource || (cand?.supaBrilliant ? "SupaEngine" : null) });
   const evaluation = cand && cand.line && (cand.line.scoreCp !== null || cand.line.mate !== null)
     ? formatScore(cand.line, userMoveColor === "w") : "—";
-  boardUI.lastMove = { from: mv.from, to: mv.to, san: mv.san, grade: state.unassistedGame ? null : grade, evaluation: state.unassistedGame ? null : evaluation };
+  const showLiveGrade = isLiveMoveAnalysisUiVisible({ allowSupaSelfPlay: true });
+  boardUI.lastMove = { from: mv.from, to: mv.to, san: mv.san, grade: showLiveGrade ? grade : null, evaluation: showLiveGrade ? evaluation : null };
   // Précision du coup utilisateur : avant = meilleur candidat, après = candidat joué.
   if (cand && state.candidates.length) {
     recordAccuracy(userMoveColor,
@@ -1733,6 +1766,15 @@ function commitUserMove(moveObj, cand, forced) {
   state.pendingMove = null;
   if (typeof gamesAutoSave === "function") gamesAutoSave();
   hideCoach();
+  notifySupaCoachBrain({
+    fenBefore,
+    userMoveSan: mv.san,
+    bestMoveSan: state.candidates[0] ? state.candidates[0].san : null,
+    evalBefore: state.candidates[0] ? clampCpFromLine(state.candidates[0].line) : null,
+    evalAfter: cand ? clampCpFromLine(cand.line) : null,
+    forcedOverCoachCount: forced ? 1 : 0,
+  });
+  syncLiveAnalysisLockFromGame();
   renderAll();
   warmLegalMovesAfter(state.chess.fen());
   startTurn();
@@ -1790,12 +1832,25 @@ function checkGameOver() {
   refreshLevelDiagnosticProgress();
   setStatus(msg);
   window.dispatchEvent(new CustomEvent("supachess:game-over", { detail: { reason: "finished", message: msg } }));
+  syncLiveAnalysisLockFromGame();
+  applyAdaptiveEloAndProfile(msg);
   renderBoard();
+  renderMoveGradeSummary();
   return true;
 }
 
 /* ── Rendu ── */
-function renderAll() { renderBoard(); renderCandidatesList(); renderHistory(); renderStats(); renderMoveGradeSummary(); syncBestMoveButton(); syncUndoButton(); syncPauseButton(); }
+function renderAll() {
+  syncLiveAnalysisLockFromGame();
+  renderBoard();
+  renderCandidatesList();
+  renderHistory();
+  renderStats();
+  renderMoveGradeSummary();
+  syncBestMoveButton();
+  syncUndoButton();
+  syncPauseButton();
+}
 function syncPauseButton() {
   const button = $("btn-pause-game");
   if (!button) return;
@@ -2528,6 +2583,51 @@ $("btn-fen").addEventListener("click", () => {
   renderAll();
   startTurn();
 });
+
+function notifySupaCoachBrain(payload) {
+  try {
+    if (state.unassistedGame && state.gameMode !== "supa-vs-supa") return;
+    window.SupaChessUpgrade?.supaCoach?.onPlayerMoveEvaluated?.(payload);
+  } catch (_) {}
+}
+
+function applyAdaptiveEloAndProfile(statusMsg) {
+  try {
+    if (state.gameMode === "supa-vs-supa" || state.gameMode === "self-play") return;
+    const Manager = window.SupaChessUpgrade?.AdaptiveEloManager;
+    if (!Manager) return;
+    const manager = window.SupaChessUpgrade.adaptiveElo || new Manager(Number($("sel-elo")?.value) || 1600);
+    window.SupaChessUpgrade.adaptiveElo = manager;
+    const userWon = /gagné/.test(String(statusMsg || ""));
+    const userLost = /perdu|abandon/.test(String(statusMsg || ""));
+    const result = userWon ? "win" : userLost ? "loss" : "draw";
+    const grades = state.moveGradeHistory || [];
+    const blundersCount = grades.filter((g) => g.category === "blunder" && g.color === state.userColor).length;
+    const userAcc = (state.accuracy?.[state.userColor] || []).filter(Number.isFinite);
+    const accuracyPct = userAcc.length ? userAcc.reduce((a, b) => a + b, 0) / userAcc.length : 0;
+    const outcome = manager.recordGameOutcome({ result, accuracyPct, blundersCount });
+    manager.snapToSelectOptions($("sel-elo"));
+    if (outcome?.coachAdvice) {
+      const summary = $("supa-brain-summary");
+      if (summary) summary.textContent = outcome.coachAdvice;
+    }
+    const tracker = window.SupaChessUpgrade?.profileTracker;
+    if (tracker) {
+      const metrics = tracker.metricsFromMoveGrades(grades.filter((g) => g.color === state.userColor));
+      tracker.updateAfterGame(metrics, $("supa-skill-radar-box"));
+    }
+  } catch (_) {}
+}
+
+try {
+  window.SupaChessUpgrade = window.SupaChessUpgrade || {};
+  if (window.SupaChessUpgrade.connectSupaCoachBrain) {
+    window.SupaChessUpgrade.supaCoach = window.SupaChessUpgrade.connectSupaCoachBrain();
+  }
+  if (window.SupaChessUpgrade.AdaptiveEloManager) {
+    window.SupaChessUpgrade.adaptiveElo = new window.SupaChessUpgrade.AdaptiveEloManager(Number($("sel-elo")?.value) || 1600);
+  }
+} catch (_) {}
 
 applyLevelDiagnosticLock();
 refreshLevelDiagnosticProgress();

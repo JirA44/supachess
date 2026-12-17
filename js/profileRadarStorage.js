@@ -1,67 +1,147 @@
+/* Persistance / export du Radar 5 axes + badges VIP. */
+"use strict";
 (function (global) {
-  "use strict";
-  const KEY = "supachess_player_radar_v1";
-  const AXES = ["safety", "tactics", "structure", "initiative", "endgame"];
-  const LABELS = ["Sécurité", "Tactique", "Structure", "Initiative", "Finales"];
-  const defaults = () => ({ gamesAnalyzed: 0, radar: { safety: 60, tactics: 60, structure: 60, initiative: 60, endgame: 60 }, unlockedBadges: [], history: [] });
-  function valid(p) { return p && Number.isInteger(p.gamesAnalyzed) && p.gamesAnalyzed >= 0 && p.radar && AXES.every(k => Number.isFinite(p.radar[k]) && p.radar[k] >= 0 && p.radar[k] <= 100) && Array.isArray(p.unlockedBadges) && Array.isArray(p.history); }
+  const PROFILE_KEY = "supachess_player_radar_v1";
+
   class PlayerProfileTracker {
-    constructor() { let saved = null; try { saved = JSON.parse(global.localStorage.getItem(KEY) || "null"); } catch (_) {} this.profile = valid(saved) ? saved : defaults(); }
-    updateAfterGame(metrics) {
-      if (!metrics || typeof metrics !== "object") return this.profile;
-      const alpha = .25; this.profile.gamesAnalyzed++;
-      AXES.forEach(axis => { const n = Number(metrics[axis]); if (Number.isFinite(n)) this.profile.radar[axis] = Math.max(0, Math.min(100, Math.round(this.profile.radar[axis] * (1-alpha) + n * alpha))); });
+    constructor() {
+      this.profile = this.load() || {
+        gamesAnalyzed: 0,
+        radar: {
+          safety: 60,
+          tactics: 60,
+          structure: 60,
+          initiative: 60,
+          endgame: 60,
+        },
+        unlockedBadges: [],
+      };
+    }
+
+    updateAfterGame(gameMetrics, radarContainerEl) {
+      this.profile.gamesAnalyzed++;
+      const alpha = 0.25;
+      for (const axis of ["safety", "tactics", "structure", "initiative", "endgame"]) {
+        if (typeof gameMetrics[axis] === "number") {
+          const current = this.profile.radar[axis];
+          const updated = Math.round(current * (1 - alpha) + gameMetrics[axis] * alpha);
+          this.profile.radar[axis] = Math.max(5, Math.min(100, updated));
+        }
+      }
       this.checkMilestones();
-      this.profile.history.push({ date: Date.now(), ...this.profile.radar }); this.profile.history = this.profile.history.slice(-50);
-      this.save(); this.render(); return this.profile;
+      this.save();
+      this.renderBadges();
+      if (radarContainerEl && global.SupaChessUpgrade?.renderSkillRadar) {
+        global.SupaChessUpgrade.renderSkillRadar(radarContainerEl, this.profile.radar);
+      } else if (radarContainerEl) {
+        this.renderSimpleRadar(radarContainerEl, this.profile.radar);
+      }
+      return this.profile;
     }
+
+    renderSimpleRadar(container, radar) {
+      if (!container) return;
+      const axes = [
+        ["safety", "Sécurité"],
+        ["tactics", "Tactique"],
+        ["structure", "Structure"],
+        ["initiative", "Initiative"],
+        ["endgame", "Finales"],
+      ];
+      container.innerHTML = axes.map(([key, label]) => {
+        const value = radar[key] || 0;
+        return `<div class="supa-radar-bar"><span>${label}</span><strong>${value}</strong>
+          <i style="display:block;height:8px;border-radius:999px;background:linear-gradient(90deg,#0284c7,#9333ea);width:${value}%"></i></div>`;
+      }).join("");
+    }
+
     checkMilestones() {
-      const r=this.profile.radar, rules=[["iron_shield","Bouclier d’acier",r.safety>=85],["tactical_vision","Œil de lynx",r.tactics>=85],["pawn_architect","Architecte de structure",r.structure>=85],["initiative_master","Maître de l’initiative",r.initiative>=85],["endgame_master","Maître des finales",r.endgame>=85]];
-      rules.forEach(([id,label,ok])=>{if(ok&&!this.profile.unlockedBadges.some(b=>b.id===id))this.profile.unlockedBadges.push({id,label,date:Date.now()});});
+      const r = this.profile.radar;
+      const rules = [
+        { id: "iron_shield", label: "🛡️ Bouclier d’Acier (Sécurité ≥ 85)", cond: r.safety >= 85 },
+        { id: "tactical_vision", label: "⚡ Œil de Lynx (Tactique ≥ 85)", cond: r.tactics >= 85 },
+        { id: "pawn_architect", label: "⚓ Architecte (Structure ≥ 85)", cond: r.structure >= 85 },
+        { id: "syzygy_master", label: "👑 Maître des Finales (Finales ≥ 85)", cond: r.endgame >= 85 },
+      ];
+      for (const rule of rules) {
+        if (rule.cond && !this.profile.unlockedBadges.includes(rule.id)) {
+          this.profile.unlockedBadges.push(rule.id);
+        }
+      }
+      this._badgeRules = rules;
     }
-    render() {
-      const box=global.document?.getElementById("supa-skill-radar-box"); if(!box)return;
-      const r=this.profile.radar, cx=120, cy=112, radius=78;
-      const point=(i,value)=>{const a=-Math.PI/2+i*2*Math.PI/5,rr=radius*value/100;return [cx+Math.cos(a)*rr,cy+Math.sin(a)*rr];};
-      const polygon=AXES.map((a,i)=>point(i,r[a]).join(",")).join(" ");
-      const rings=[25,50,75,100].map(v=>'<polygon points="'+AXES.map((a,i)=>point(i,v).join(",")).join(" ")+'" fill="none" stroke="#2563eb" stroke-opacity=".55"/>').join("");
-      const labels=LABELS.map((l,i)=>{const [x,y]=point(i,118);return '<text x="'+x+'" y="'+y+'" fill="#c4e7ff" font-size="9" text-anchor="middle">'+l+'</text>';}).join("");
-      box.innerHTML='<div class="supa-radar-visual"><svg viewBox="0 0 240 230" role="img" aria-label="Radar de compétences sur cinq axes">'+rings+'<polygon points="'+polygon+'" fill="url(#radarFill)" stroke="#67e8f9" stroke-width="2"/><defs><linearGradient id="radarFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#06b6d4" stop-opacity=".58"/><stop offset="1" stop-color="#a21caf" stop-opacity=".48"/></linearGradient></defs>'+labels+'</svg><div class="supa-radar-values">'+AXES.map((a,i)=>'<span>'+LABELS[i]+' : <strong>'+r[a]+'/100</strong></span>').join("")+'</div></div><p>'+this.profile.gamesAnalyzed+' partie(s) analysée(s). Indicateurs pédagogiques estimatifs, pas une mesure Elo.</p>';
-      const badges=global.document.getElementById("supa-unlocked-badges");
-      if(badges)badges.innerHTML=this.profile.unlockedBadges.map(b=>'<span class="supa-radar-badge">'+String(b.label).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</span>').join("")||'<span>Aucun badge débloqué pour le moment.</span>';
+
+    renderBadges() {
+      if (typeof document === "undefined") return;
+      const box = document.getElementById("supa-unlocked-badges");
+      if (!box) return;
+      this.checkMilestones();
+      const rules = this._badgeRules || [];
+      const unlocked = new Set(this.profile.unlockedBadges);
+      box.innerHTML = rules
+        .filter((rule) => unlocked.has(rule.id))
+        .map((rule) => `<span class="supa-badge">${rule.label}</span>`)
+        .join("");
     }
+
     exportProfileJson() {
-      const blob=new Blob([JSON.stringify(this.profile,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=global.document.createElement("a");
-      a.href=url;a.download="supachess-profil-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(url);
+      const dataStr = JSON.stringify(this.profile, null, 2);
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `supachess-profil-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
     }
-    importProfileJson(file) {
-      return file.text().then(text=>{const parsed=JSON.parse(text);if(!valid(parsed))throw new Error("Fichier de profil SupaChess invalide.");this.profile=parsed;this.save();this.render();return this.profile;});
+
+    metricsFromMoveGrades(moveGrades) {
+      const grades = Array.isArray(moveGrades) ? moveGrades : [];
+      const rated = grades.filter((g) => g && g.category && g.category !== "unrated");
+      if (!rated.length) {
+        return { safety: 60, tactics: 60, structure: 60, initiative: 60, endgame: 60 };
+      }
+      const blunders = rated.filter((g) => g.category === "blunder").length;
+      const errors = rated.filter((g) => g.category === "error" || g.category === "mistake").length;
+      const goods = rated.filter((g) => ["brilliant", "best", "very-good", "good"].includes(g.category)).length;
+      const losses = rated.map((g) => Number(g.lossCp)).filter(Number.isFinite);
+      const meanLoss = losses.length ? losses.reduce((a, b) => a + b, 0) / losses.length : 40;
+      const safety = Math.max(5, Math.min(100, Math.round(100 - (blunders / rated.length) * 120 - meanLoss / 4)));
+      const tactics = Math.max(5, Math.min(100, Math.round(100 - (errors / rated.length) * 100)));
+      const structure = Math.max(5, Math.min(100, Math.round(55 + (goods / rated.length) * 45)));
+      const initiative = Math.max(5, Math.min(100, Math.round(50 + (goods / Math.max(1, rated.length)) * 50 - blunders * 5)));
+      const endgame = Math.max(5, Math.min(100, Math.round(60 + (goods - errors) * 3)));
+      return { safety, tactics, structure, initiative, endgame };
     }
-    save(){try{global.localStorage.setItem(KEY,JSON.stringify(this.profile));}catch(_){}}
+
+    load() {
+      try { return JSON.parse(localStorage.getItem(PROFILE_KEY)); }
+      catch { return null; }
+    }
+
+    save() {
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(this.profile)); }
+      catch (_) {}
+    }
   }
-  const tracker=new PlayerProfileTracker();
-  global.SupaChessUpgrade=global.SupaChessUpgrade||{};
-  global.SupaChessUpgrade.PlayerProfileTracker=PlayerProfileTracker;
-  global.SupaChessPlayerProfile=tracker;
-  global.addEventListener("supachess:game-over",()=> {
-    const games=(()=>{try{return JSON.parse(global.localStorage.getItem("supachess_games")||"[]");}catch(_){return [];}})();
-    const g=games[games.length-1]; if(!g||g.profileRadarProcessed||g.manualMode||g.selfPlayMode||(g.engineName&&!/Stockfish/i.test(g.engineName))||g.abandoned||g.stopped||g.termination||g.result==="*")return;
-    const grades=Array.isArray(g.moveGrades)?g.moveGrades:[];
-    const side=g.userColor||"w", mine=grades.filter(x=>x.color===side), total=Math.max(1,mine.length);
-    const good=mine.filter(x=>["brilliant","best","very-good","good"].includes(x.category)).length;
-    const errors=mine.filter(x=>["inaccuracy","error","blunder"].includes(x.category)).length;
-    const accuracy=Number(side==="w"?g.accuracyW:g.accuracyB);
-    const acc=Number.isFinite(accuracy)?accuracy:60;
-    const metrics={safety:Math.max(5,100-errors/total*100),tactics:Math.max(5,Math.min(100,good/total*100)),structure:Math.max(5,Math.min(100,acc*.75+25)),initiative:Math.max(5,Math.min(100,good/total*85+15)),endgame:Math.max(5,Math.min(100,acc))};
-    tracker.updateAfterGame(metrics);g.profileRadarProcessed=true;try{global.localStorage.setItem("supachess_games",JSON.stringify(games));}catch(_){}
-  });
-  global.document?.addEventListener("DOMContentLoaded",()=>{
-    tracker.render();
-    global.document.getElementById("btn-export-profile")?.addEventListener("click",()=>tracker.exportProfileJson());
-    global.document.getElementById("input-import-profile")?.addEventListener("change",async e=>{
-      const file=e.target.files&&e.target.files[0]; if(!file)return;
-      const status=global.document.getElementById("supa-profile-status");
-      try{await tracker.importProfileJson(file);if(status)status.textContent="Profil importé et vérifié localement.";}catch(err){if(status)status.textContent=err.message||"Fichier de profil invalide.";}finally{e.target.value="";}
-    });
-  },{once:true});
-})(window);
+
+  function bootProfileUi() {
+    if (!global.SupaChessUpgrade) return;
+    const tracker = new PlayerProfileTracker();
+    global.SupaChessUpgrade.profileTracker = tracker;
+    const radarBox = document.getElementById("supa-skill-radar-box");
+    tracker.renderSimpleRadar(radarBox, tracker.profile.radar);
+    tracker.renderBadges();
+    document.getElementById("btn-export-profile")?.addEventListener("click", () => tracker.exportProfileJson());
+  }
+
+  global.SupaChessUpgrade = global.SupaChessUpgrade || {};
+  global.SupaChessUpgrade.PlayerProfileTracker = PlayerProfileTracker;
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootProfileUi);
+    else bootProfileUi();
+  }
+  if (typeof module !== "undefined" && module.exports) module.exports = { PlayerProfileTracker };
+})(typeof window !== "undefined" ? window : globalThis);

@@ -131,7 +131,7 @@ test("les fonctions avancées protégées sont balisées dans le HTML", () => {
 
 test("les mentions légales signalent les parties à compléter", () => {
   const legal = readPage("mentions-legales.html");
-  assert.match(legal, /\[A COMPLETER/);
+  assert.match(legal, /\[A (?:COMPLETER|CONFIRMER)/);
   assert.match(legal, /Conditions générales de vente/);
   assert.match(legal, /RGPD/);
   assert.match(legal, /4,99 € \/ mois/);

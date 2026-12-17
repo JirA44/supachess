@@ -94,6 +94,23 @@ npm test                        # 212 automated checks (node:test)
 npm run test:routine-browser    # Playwright check of the routine panel and the shield in a real game
 ```
 
+## Pedagogy: board themes, overlays, move types, competence radar
+
+Five browser modules add teaching aids to the play page; every displayed value is computed from the real position, nothing is hard-coded.
+
+- **Gradient board themes** (`js/board-themes.js`) — 11 themes, each with a deterministic gradient per square colour, persisted in `localStorage` (`supachess_board_theme`, with a fallback to the legacy key).
+- **Teaching overlays** (`js/board-overlays.js`) — the *Calques pédagogiques* button draws the engine best move, opponent threats, hanging pieces, pins and pawn breaks as SVG on the board. Recomputed only on position change.
+- **Move typologies** (`js/move-pedagogy.js`) — after each graded half-move, a badge names the demonstrated pattern (double threat, ghost move, anchored defence, probe) with the measured proof; an accessible tooltip opens on hover and keyboard focus.
+- **Competence radar** (`js/competence-radar.js`) — five axes computed from the player's stored graded half-moves; below 8 samples it explicitly reports *insufficient data* instead of a score.
+- **Défi de Rédemption** (`js/redemption-challenge.js`) — replays the three worst graded mistakes from the FEN before the move and asks for 6 quality half-moves each.
+
+See [`docs/PEDAGOGIE_CALQUES_TYPOLOGIES.md`](docs/PEDAGOGIE_CALQUES_TYPOLOGIES.md) for the full French documentation (detection rules, data sources, limits).
+
+```bash
+npm test                        # 257 automated checks (node:test)
+npm run test:pedagogy-browser   # practical check in Edge (Playwright): themes, overlays, badge, tooltip, panels
+```
+
 ## Getting started
 
 ```bash

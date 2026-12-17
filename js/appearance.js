@@ -1,16 +1,24 @@
-/* Réglages d’apparence de l’échiquier SupaChess — conservés sur cet appareil. */
+/* Réglages d’apparence SupaChess — site (chrome UI) + échiquier + pièces + psy.
+   Conservés sur cet appareil. */
 "use strict";
 (() => {
   const STORAGE_KEY = "supachess-board-appearance-v1";
-  const boardThemes = [
-    { id:"green", label:"Vert classique", light:"#eeeed2", dark:"#769656" },
-    { id:"blue", label:"Bleu", light:"#e8edf5", dark:"#7892ad" },
-    { id:"wood", label:"Bois", light:"#f0d9b5", dark:"#b58863" },
-    { id:"slate", label:"Ardoise", light:"#e2e6ed", dark:"#788394" },
-    { id:"purple", label:"Violet", light:"#f0e8f7", dark:"#9a7ab2" },
-    { id:"gray", label:"Gris", light:"#e4e4e1", dark:"#888985" },
-    { id:"sand", label:"Sable", light:"#f4e7c8", dark:"#c4a06a" },
-    { id:"midnight", label:"Nuit", light:"#cbd5e1", dark:"#334155" },
+  const themesApi = typeof window !== "undefined" ? window.SupaChessBoardThemes : null;
+  const siteThemesApi = typeof window !== "undefined" ? window.SupaChessSiteThemes : null;
+  const boardThemes = themesApi ? themesApi.themes : [
+    { id:"cyber", label:"Cyber", light:"#dbeafe", dark:"#1d4ed8" },
+    { id:"emerald", label:"Émeraude", light:"#d1fae5", dark:"#047857" },
+    { id:"nebula", label:"Nébuleuse", light:"#ede9fe", dark:"#6d28d9" },
+    { id:"green", label:"Vert classique", light:"#e8f5c8", dark:"#769656" },
+    { id:"blue", label:"Bleu", light:"#c7ddff", dark:"#2f5f9e" },
+    { id:"wood", label:"Bois", light:"#f0d9b5", dark:"#a9714a" },
+    { id:"amber", label:"Ambre", light:"#fef3c7", dark:"#b45309" },
+    { id:"ocean", label:"Océan", light:"#cffafe", dark:"#0e7490" },
+    { id:"lava", label:"Lave", light:"#ffedd5", dark:"#c2410c" },
+    { id:"rose", label:"Rose", light:"#fce7f3", dark:"#be185d" },
+  ];
+  const siteThemes = siteThemesApi ? siteThemesApi.themes : [
+    { id: "midnight", label: "Minuit cyan", swatch: ["#020106", "#0d1d59", "#38bdf8"] },
   ];
   const pieceThemes = [
     { id:"classic", label:"Classique", sample:"♞" },
@@ -21,13 +29,25 @@
   ];
   const psychedelicPalettes = ["rainbow", "neon", "pastel"];
   const psychedelicEffects = ["liquid", "spiral", "waves", "prism", "plasma", "aurora", "kaleidoscope", "tunnel", "ripples", "pulse"];
-  const DEFAULTS = { board:"green", pieces:"classic", psychedelic:true, psychedelicIntensity:55, psychedelicSpeed:100, psychedelicPalette:"rainbow", psychedelicEffect:"liquid" };
+  const DEFAULTS = {
+    site: siteThemesApi ? siteThemesApi.DEFAULT_THEME : "midnight",
+    board: themesApi ? themesApi.DEFAULT_THEME : "green",
+    pieces: "classic",
+    psychedelic: true,
+    psychedelicIntensity: 55,
+    psychedelicSpeed: 100,
+    psychedelicPalette: "rainbow",
+    psychedelicEffect: "liquid",
+  };
   const clamp = (value, min, max, fallback) => Number.isFinite(Number(value)) ? Math.min(max, Math.max(min, Number(value))) : fallback;
   function load() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
       return {
-        board: boardThemes.some(x => x.id === saved.board) ? saved.board : "green",
+        site: siteThemesApi
+          ? siteThemesApi.readStoredThemeId(localStorage)
+          : (siteThemes.some((x) => x.id === saved.site) ? saved.site : DEFAULTS.site),
+        board: themesApi ? themesApi.readStoredThemeId(localStorage) : (boardThemes.some(x => x.id === saved.board) ? saved.board : DEFAULTS.board),
         pieces: pieceThemes.some(x => x.id === saved.pieces) ? saved.pieces : "classic",
         psychedelic: saved.psychedelic !== false,
         psychedelicIntensity: clamp(saved.psychedelicIntensity, 0, 100, DEFAULTS.psychedelicIntensity),
@@ -40,6 +60,7 @@
   let current = load();
   const api = {
     get: () => ({ ...current }),
+    setSite: value => { if (siteThemes.some(theme => theme.id === value) || (siteThemesApi && siteThemesApi.themeById(value))) { current.site = siteThemesApi ? siteThemesApi.sanitizeThemeId(value) : value; apply(true); } },
     setBoard: value => { if (boardThemes.some(theme => theme.id === value)) { current.board = value; apply(true); } },
     setPieces: value => { if (pieceThemes.some(theme => theme.id === value)) { current.pieces = value; apply(true); } },
     setPsychedelic: value => { current.psychedelic = Boolean(value); apply(true); },
@@ -51,7 +72,17 @@
   };
   window.SupaAppearanceSettings = api;
   function apply(save = false) {
-    document.documentElement.dataset.boardTheme = current.board;
+    if (siteThemesApi) current.site = siteThemesApi.sanitizeThemeId(current.site);
+    else if (!siteThemes.some((theme) => theme.id === current.site)) current.site = DEFAULTS.site;
+    // Sanitize anciens ids (ex. gray → amber) pour que le thème sélectionné s’applique vraiment
+    if (themesApi) current.board = themesApi.sanitizeThemeId(current.board);
+    else if (!boardThemes.some((theme) => theme.id === current.board)) current.board = DEFAULTS.board;
+
+    if (siteThemesApi) siteThemesApi.applyTheme(document.documentElement, current.site);
+    else document.documentElement.dataset.siteTheme = current.site;
+
+    if (themesApi) themesApi.applyTheme(document.documentElement, current.board);
+    else document.documentElement.dataset.boardTheme = current.board;
     document.documentElement.dataset.pieceTheme = current.pieces;
     const root = document.documentElement;
     root.dataset.psychedelic = String(current.psychedelic);
@@ -63,10 +94,13 @@
     root.style.setProperty("--psychedelic-color-duration", (22 * 100 / current.psychedelicSpeed).toFixed(1) + "s");
     if (save) {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(current)); } catch (_) {}
+      if (siteThemesApi) siteThemesApi.writeStoredThemeId(localStorage, current.site);
+      if (themesApi) themesApi.writeStoredThemeId(localStorage, current.board);
     }
     render();
   }
   function render() {
+    const siteRoot = document.getElementById("site-theme-options");
     const boardRoot = document.getElementById("board-theme-options");
     const pieceRoot = document.getElementById("piece-theme-options");
     const psychedelicToggle = document.getElementById("psychedelic-mode-toggle");
@@ -83,6 +117,42 @@
     if (speedValue) speedValue.value = current.psychedelicSpeed + " %";
     if (palette) palette.value = current.psychedelicPalette;
     if (effect) effect.value = current.psychedelicEffect;
+
+    if (siteRoot) {
+      siteRoot.innerHTML = "";
+      siteThemes.forEach((theme) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "appearance-choice site-theme-choice";
+        button.dataset.theme = theme.id;
+        button.title = theme.label;
+        button.setAttribute("aria-label", "Thème du site : " + theme.label);
+        button.setAttribute("aria-pressed", String(current.site === theme.id));
+        const swatch = siteThemesApi
+          ? siteThemesApi.themeSwatchVariables(theme)
+          : { "--site-swatch-a": theme.swatch[0], "--site-swatch-b": theme.swatch[1], "--site-swatch-c": theme.swatch[2] };
+        for (const [name, value] of Object.entries(swatch)) button.style.setProperty(name, value);
+        button.innerHTML = '<span class="site-theme-swatch" aria-hidden="true"><i></i><i></i><i></i></span><span class="appearance-choice-label">'+theme.label+'</span>';
+        siteRoot.appendChild(button);
+      });
+    }
+    const siteSelect = document.getElementById("sel-site-theme");
+    if (siteSelect) {
+      siteSelect.replaceChildren();
+      siteThemes.forEach((theme) => {
+        const option = document.createElement("option");
+        option.value = theme.id;
+        option.textContent = theme.label;
+        siteSelect.appendChild(option);
+      });
+      siteSelect.value = current.site;
+    }
+    const siteHint = document.getElementById("site-theme-visibility-hint");
+    if (siteHint) {
+      siteHint.textContent = "Thème du site actif : " + (siteThemes.find((t) => t.id === current.site)?.label || current.site)
+        + ". Indépendant de l’échiquier ; le mode psychédélique n’écrase pas le fond de page.";
+    }
+
     boardRoot.innerHTML = "";
     boardThemes.forEach(theme => {
       const button = document.createElement("button");
@@ -92,11 +162,29 @@
       button.title = theme.label;
       button.setAttribute("aria-label", theme.label);
       button.setAttribute("aria-pressed", String(current.board === theme.id));
-      button.style.setProperty("--preview-light", theme.light);
-      button.style.setProperty("--preview-dark", theme.dark);
+      const swatch = themesApi ? themesApi.themeSwatchVariables(theme) : { "--preview-light": theme.light, "--preview-dark": theme.dark };
+      for (const [name, value] of Object.entries(swatch)) button.style.setProperty(name, value);
       button.innerHTML = '<span class="board-theme-swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="appearance-choice-label">'+theme.label+'</span>';
       boardRoot.appendChild(button);
     });
+    const boardSelect = document.getElementById("sel-board-theme");
+    if (boardSelect) {
+      // Toujours reconstruire : évite un <select> figé avec d’anciens ids (gray, etc.)
+      boardSelect.replaceChildren();
+      boardThemes.forEach(theme => {
+        const option = document.createElement("option");
+        option.value = theme.id;
+        option.textContent = theme.label;
+        boardSelect.appendChild(option);
+      });
+      boardSelect.value = current.board;
+    }
+    const themeHint = document.getElementById("board-theme-visibility-hint");
+    if (themeHint) {
+      themeHint.textContent = current.psychedelic
+        ? "Mode psychédélique ON : il peut masquer les couleurs du thème d’échiquier. Désactive-le pour voir le plateau choisi."
+        : "Thème d’échiquier visible (dégradés actifs).";
+    }
     pieceRoot.innerHTML = "";
     pieceThemes.forEach(theme => {
       const button = document.createElement("button");
@@ -115,11 +203,34 @@
       psychedelicToggle.innerHTML = '<span class="psychedelic-orb" aria-hidden="true">✺</span><span class="appearance-choice-label">'+(current.psychedelic ? "Mode activé" : "Mode désactivé")+'</span>';
     }
   }
+  function selectSiteTheme(themeId) {
+    if (!siteThemes.some((theme) => theme.id === themeId) && !(siteThemesApi && siteThemesApi.themeById(themeId))) return;
+    current.site = siteThemesApi ? siteThemesApi.sanitizeThemeId(themeId) : themeId;
+    apply(true);
+    render();
+    window.dispatchEvent(new CustomEvent("supachess:appearance-change", { detail: api.get() }));
+  }
+  function selectBoardTheme(themeId) {
+    if (!boardThemes.some((theme) => theme.id === themeId) && !(themesApi && themesApi.themeById(themeId))) return;
+    current.board = themesApi ? themesApi.sanitizeThemeId(themeId) : themeId;
+    // Le mode psychédélique recouvrait les cases → thèmes d’échiquier « cassés » à la sélection.
+    // On le coupe automatiquement pour rendre le plateau choisi visible.
+    if (current.psychedelic) current.psychedelic = false;
+    apply(true);
+    render();
+    window.dispatchEvent(new CustomEvent("supachess:appearance-change", { detail: api.get() }));
+    try { window.SupaChessRenderBoard?.(); } catch (_) {}
+  }
+
+  document.getElementById("site-theme-options")?.addEventListener("click", event => {
+    const button = event.target.closest("button[data-theme]");
+    if (!button) return;
+    selectSiteTheme(button.dataset.theme);
+  });
   document.getElementById("board-theme-options")?.addEventListener("click", event => {
     const button = event.target.closest("button[data-theme]");
     if (!button) return;
-    current.board = button.dataset.theme;
-    apply(true);
+    selectBoardTheme(button.dataset.theme);
   });
   document.getElementById("piece-theme-options")?.addEventListener("click", event => {
     const button = event.target.closest("button[data-theme]");
@@ -145,5 +256,12 @@
   document.getElementById("appearance-reset")?.addEventListener("click", () => {
     api.reset();
   });
+  document.getElementById("sel-site-theme")?.addEventListener("change", event => {
+    selectSiteTheme(event.target.value);
+  });
+  document.getElementById("sel-board-theme")?.addEventListener("change", event => {
+    selectBoardTheme(event.target.value);
+  });
   apply(false);
+  render();
 })();
