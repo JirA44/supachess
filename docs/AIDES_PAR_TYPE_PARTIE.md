@@ -36,3 +36,7 @@ Fichier : `js/game-type-aids.js`
 - `state.gameMode` : `vs-engine` · `self-play` · `supa-vs-supa` · (`vs-human` / `pvp` réservés)
 - Surcouches : diagnostic localStorage · `unassistedGame` · mode manuel (`sel-elo=manual`) · revue · correction
 - Classement chrono (`classic1m`…`classic10m`) : parties **sans aides** uniquement
+
+## Niveau Stockfish en partie
+
+Une fois la partie démarrée (`phase` ≠ `init` / `gameover`), `#sel-elo` et `#sel-engine` sont **verrouillés** (`syncOpponentLevelLock`). Aucun changement mid-game ; le réglage redevient libre à la fin ou pour une nouvelle partie.

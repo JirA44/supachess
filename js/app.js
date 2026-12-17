@@ -672,13 +672,38 @@ function estimateOpponentFideLikeElo(elo, thinkTimeMs) {
   const timeAdjustment = 35 * Math.log2(thinkTimeMs / 3000);
   return Math.max(800, Math.min(3500, Math.round((base + timeAdjustment) / 10) * 10));
 }
+/** Niveau / moteur adverse : figés dès le démarrage jusqu’à fin de partie. */
+function isOpponentLevelLockedInGame() {
+  return Boolean(state && state.phase && state.phase !== "init" && state.phase !== "gameover");
+}
+function syncOpponentLevelLock() {
+  const locked = isOpponentLevelLockedInGame();
+  const engineId = selectedOpponentEngineId();
+  const elo = $("sel-elo");
+  const engine = $("sel-engine");
+  if (elo) {
+    elo.disabled = locked || engineId === "berserk";
+    elo.title = locked
+      ? "Niveau Stockfish verrouillé pendant la partie — modifiable à la fin ou pour une nouvelle partie."
+      : engineId === "berserk"
+        ? "Elo non réglable avec Berserk 14."
+        : "Choisis le niveau Stockfish avant de démarrer la partie.";
+  }
+  if (engine) {
+    engine.disabled = locked;
+    engine.title = locked
+      ? "Moteur adverse verrouillé pendant la partie — modifiable à la fin ou pour une nouvelle partie."
+      : "Choix du moteur avant de démarrer la partie.";
+  }
+}
+window.SupaChessSyncOpponentLevelLock = syncOpponentLevelLock;
+
 function updateOpponentFideEstimate() {
   const output = $("opponent-fide-estimate");
   const accuracyOutput = $("opponent-accuracy-estimate");
   if (!output) return;
   const engineId = selectedOpponentEngineId();
-  const eloSelect = $("sel-elo");
-  if (eloSelect) eloSelect.disabled = engineId === "berserk";
+  syncOpponentLevelLock();
   const engineNote = $("engine-choice-note");
   if (engineNote && engineId === "berserk") engineNote.textContent = "Choix appliqué à la prochaine partie. Berserk 14 joue à sa force native, sans réglage Elo. Le temps de réflexion choisi contrôle sa recherche. L’évaluation et la classification des coups restent assurées par Stockfish 19.";
   else if (engineNote) engineNote.textContent = "Choix appliqué à la prochaine partie. Stockfish sert aussi à évaluer les coups. Berserk 14 est un moteur indépendant en WebAssembly, chargé au premier usage; son réglage Elo ne peut pas être limité.";
@@ -797,6 +822,7 @@ function newGame(options = {}) {
   window.SupaChessExperimentalMoves?.resetForNewGame?.();
   syncLiveAnalysisLockFromGame();
   if (typeof gamesNewEntry === "function") gamesNewEntry();
+  syncOpponentLevelLock();
   renderAll();
   renderPlayerClocks();
   startTurn();
@@ -1946,6 +1972,7 @@ function checkGameOver() {
   window.dispatchEvent(new CustomEvent("supachess:game-over", { detail: { reason: "finished", message: msg } }));
   syncLiveAnalysisLockFromGame();
   applyAdaptiveEloAndProfile(msg);
+  syncOpponentLevelLock();
   renderBoard();
   renderMoveGradeSummary();
   return true;
@@ -1954,6 +1981,7 @@ function checkGameOver() {
 /* ── Rendu ── */
 function renderAll() {
   syncLiveAnalysisLockFromGame();
+  syncOpponentLevelLock();
   renderBoard();
   renderCandidatesList();
   renderHistory();
@@ -2556,19 +2584,28 @@ $("btn-best-move").addEventListener("click", () => {
   hideCoach();
   commitUserMove(uciToMoveObj(best.uci), best, true);
 });
-function onOpponentSettingsChange() {
+function onOpponentSettingsChange(event) {
+  const sourceId = event && event.target ? event.target.id : "";
+  // Niveau / moteur : jamais de changement mid-game (verrou UI + garde logique).
+  if ((sourceId === "sel-elo" || sourceId === "sel-engine") && isOpponentLevelLockedInGame()) {
+    syncOpponentLevelLock();
+    setStatus("Niveau Stockfish verrouillé pendant la partie — change-le à la fin ou en lançant une nouvelle partie.");
+    return;
+  }
   updateOpponentFideEstimate();
-  // Recalcule aussi si le niveau ou le temps change pendant une partie.
+  // Temps d’analyse : pas de recalcul mid-game non plus (évite de changer la force adverse en cours).
   if (state.paused || state.phase === "gameover" || state.phase === "init") return;
+  if (sourceId === "sel-movetime" && isOpponentLevelLockedInGame()) {
+    setStatus("Temps de réflexion figé pour cette partie — il s’appliquera à la prochaine.");
+    return;
+  }
   state.gen++;
   state.pendingMove = null;
   hideCoach();
   startTurn();
 }
 $("sel-elo").addEventListener("change", onOpponentSettingsChange);
-$("sel-engine")?.addEventListener("change", () => {
-  onOpponentSettingsChange();
-});
+$("sel-engine")?.addEventListener("change", onOpponentSettingsChange);
 $("sel-movetime").addEventListener("change", onOpponentSettingsChange);
 restorePlayerClockSettings();
 for (const id of ["sel-clock-white", "sel-clock-black", "sel-clock-increment"]) {
