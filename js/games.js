@@ -131,17 +131,18 @@ function gamesNewEntry() {
   const estimate = hasEngineSetting && !usesBerserk && typeof estimateOpponentFideLikeElo === "function"
     ? estimateOpponentFideLikeElo(setting, thinkTime)
     : null;
-  const selfPlayMode = state.gameMode === "self-play" || state.gameMode === "supa-vs-supa" ? state.gameMode : null;
+  const selfPlayMode = state.gameMode === "self-play" || state.gameMode === "supa-vs-supa" || state.gameMode === "vs-human" ? state.gameMode : null;
   let accountUid = null;
   try { accountUid = window.firebase && window.firebase.auth && window.firebase.auth().currentUser
     ? window.firebase.auth().currentUser.uid : null; } catch (_) {}
   currentGameMetadata = {
-    engineName: state.gameMode === "supa-vs-supa" ? "Supa contre Supa · " + (usesBerserk ? "Berserk 14" : "Stockfish 19") : manual ? null : (usesBerserk ? "Berserk 14 · WebAssembly · 1 thread" : (state.engine && state.engine.engineName) || "Stockfish 19"),
+    engineName: state.gameMode === "supa-vs-supa" ? "Supa contre Supa · " + (usesBerserk ? "Berserk 14" : "Stockfish 19") : (state.gameMode === "vs-human" || manual) ? null : (usesBerserk ? "Berserk 14 · WebAssembly · 1 thread" : (state.engine && state.engine.engineName) || "Stockfish 19"),
     selfPlayMode,
+    gameMode: state.gameMode || "vs-engine",
     manualMode: manual,
     clockMs: { ...(state.clockMs || { w: 0, b: 0 }) },
     userColor: state.userColor,
-    playerName: state.gameMode === "supa-vs-supa" ? "Supa Blancs" : state.gameMode === "self-play" ? "Joueur · deux camps" : gamesCurrentPlayerName(),
+    playerName: state.gameMode === "supa-vs-supa" ? "Supa Blancs" : state.gameMode === "vs-human" ? "PvP local · 2 joueurs" : state.gameMode === "self-play" ? "Joueur · deux camps" : gamesCurrentPlayerName(),
     accountUid,
     gameNumber,
     stockfishRatingEstimate: Number.isFinite(estimate) ? estimate : null,

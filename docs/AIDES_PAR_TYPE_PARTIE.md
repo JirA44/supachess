@@ -9,7 +9,7 @@ Ce n’est pas un interrupteur « anti-triche » global : c’est une **matrice 
 | Type | Aides pré-coup | Analyse après demi-coup joué | Missclick |
 | --- | --- | --- | --- |
 | Diagnostic de niveau | OFF | OK | **1** / partie |
-| Vs autre joueur (humain / PvP, réservé) | OFF | OK après le coup joué | 0 |
+| Vs autre joueur (humain / PvP local 2J) | OFF | OK après le coup joué | 0 |
 | Vs moteur sans aide (classé / mesuré) | OFF | OFF (calcul silencieux pour la revue de fin) | 0 |
 | Contre soi-même | OFF | OFF live | 0 |
 | Supa contre Supa | OFF (sauf barre d’éval spectateur) | OK (notes) | 0 |
@@ -33,7 +33,7 @@ Fichier : `js/game-type-aids.js`
 
 ## Inventaire des modes code
 
-- `state.gameMode` : `vs-engine` · `self-play` · `supa-vs-supa` · (`vs-human` / `pvp` réservés)
+- `state.gameMode` : `vs-engine` · `self-play` · `supa-vs-supa` · `vs-human` (PvP local 2 joueurs même écran ; aliases `human` / `pvp` / `online` résolus vers `vs_human` dans la matrice — **pas** de matchmaking réseau)
 - Surcouches : diagnostic localStorage · `unassistedGame` · mode manuel (`sel-elo=manual`) · revue · correction
 - Classement chrono (`classic1m`…`classic10m`) : parties **sans aides** uniquement
 

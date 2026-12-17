@@ -42,10 +42,25 @@ test("resolve : diagnostic prioritaire sur unassisted", () => {
   }), "diagnostic");
 });
 
-test("resolve : vs-human réservé", () => {
+test("resolve : vs-human / pvp / human → vs_human", () => {
   assert.equal(api.resolveCurrentGameType({
     diagnostic: false, unassisted: false, gameMode: "vs-human", correction: false, review: false, manual: false,
   }), "vs_human");
+  assert.equal(api.resolveCurrentGameType({
+    diagnostic: false, unassisted: true, gameMode: "pvp", correction: false, review: false, manual: true,
+  }), "vs_human");
+  assert.equal(api.resolveCurrentGameType({
+    diagnostic: false, unassisted: true, gameMode: "human", correction: false, review: false, manual: false,
+  }), "vs_human");
+});
+
+test("matrice : vs_human post-coup OK, pré-coup OFF", () => {
+  const p = api.aidsPolicyForGameType("vs_human");
+  assert.equal(p.postMoveAnalysis, true);
+  assert.equal(p.preMoveAids, false);
+  assert.equal(api.preMoveAidsAllowed({
+    diagnostic: false, unassisted: true, gameMode: "vs-human", correction: false, review: false, manual: true,
+  }), false);
 });
 
 test("resolve : self-play et unassisted moteur", () => {

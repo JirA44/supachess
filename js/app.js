@@ -676,27 +676,52 @@ function estimateOpponentFideLikeElo(elo, thinkTimeMs) {
 function isOpponentLevelLockedInGame() {
   return Boolean(state && state.phase && state.phase !== "init" && state.phase !== "gameover");
 }
+function isVsHumanMode() {
+  return state.gameMode === "vs-human";
+}
+/** Elo / moteur N/A en PvP humain local — masquer les sélecteurs. */
+function syncHumanOpponentUi() {
+  const pvp = isVsHumanMode();
+  const engineControls = $("opponent-engine-controls");
+  const pvpNote = $("pvp-human-note");
+  const colorSel = $("sel-color");
+  if (engineControls) engineControls.hidden = pvp;
+  if (pvpNote) pvpNote.hidden = !pvp;
+  if (colorSel) {
+    colorSel.disabled = pvp;
+    colorSel.title = pvp
+      ? "Couleur N/A en partie locale 2 joueurs — chaque camp joue à tour de rôle."
+      : "La couleur que tu joues dans la prochaine partie";
+  }
+}
 function syncOpponentLevelLock() {
   const locked = isOpponentLevelLockedInGame();
   const engineId = selectedOpponentEngineId();
   const elo = $("sel-elo");
   const engine = $("sel-engine");
+  const pvp = isVsHumanMode();
   if (elo) {
-    elo.disabled = locked || engineId === "berserk";
-    elo.title = locked
-      ? "Niveau Stockfish verrouillé pendant la partie — modifiable à la fin ou pour une nouvelle partie."
-      : engineId === "berserk"
-        ? "Elo non réglable avec Berserk 14."
-        : "Choisis le niveau Stockfish avant de démarrer la partie.";
+    elo.disabled = pvp || locked || engineId === "berserk";
+    elo.title = pvp
+      ? "Elo N/A — partie contre un joueur humain (local 2J)."
+      : locked
+        ? "Niveau Stockfish verrouillé pendant la partie — modifiable à la fin ou pour une nouvelle partie."
+        : engineId === "berserk"
+          ? "Elo non réglable avec Berserk 14."
+          : "Choisis le niveau Stockfish avant de démarrer la partie.";
   }
   if (engine) {
-    engine.disabled = locked;
-    engine.title = locked
-      ? "Moteur adverse verrouillé pendant la partie — modifiable à la fin ou pour une nouvelle partie."
-      : "Choix du moteur avant de démarrer la partie.";
+    engine.disabled = pvp || locked;
+    engine.title = pvp
+      ? "Moteur N/A — partie contre un joueur humain (local 2J)."
+      : locked
+        ? "Moteur adverse verrouillé pendant la partie — modifiable à la fin ou pour une nouvelle partie."
+        : "Choix du moteur avant de démarrer la partie.";
   }
+  syncHumanOpponentUi();
 }
 window.SupaChessSyncOpponentLevelLock = syncOpponentLevelLock;
+window.SupaChessIsVsHumanMode = isVsHumanMode;
 
 function updateOpponentFideEstimate() {
   const output = $("opponent-fide-estimate");
@@ -707,6 +732,11 @@ function updateOpponentFideEstimate() {
   const engineNote = $("engine-choice-note");
   if (engineNote && engineId === "berserk") engineNote.textContent = "Choix appliqué à la prochaine partie. Berserk 14 joue à sa force native, sans réglage Elo. Le temps de réflexion choisi contrôle sa recherche. L’évaluation et la classification des coups restent assurées par Stockfish 19.";
   else if (engineNote) engineNote.textContent = "Choix appliqué à la prochaine partie. Stockfish sert aussi à évaluer les coups. Berserk 14 est un moteur indépendant en WebAssembly, chargé au premier usage; son réglage Elo ne peut pas être limité.";
+  if (isVsHumanMode()) {
+    output.textContent = "PvP local 2 joueurs — aucun moteur, Elo N/A";
+    if (accuracyOutput) accuracyOutput.textContent = "Aides pré-coup OFF (fair-play). Analyse après demi-coup joué possible.";
+    return;
+  }
   if (engineId === "berserk") {
     output.textContent = "Berserk 14 · pleine force native · niveau FIDE-like non mesuré";
     if (accuracyOutput) accuracyOutput.textContent = "La sélection Elo Stockfish ne s’applique pas à Berserk; le temps de réflexion reste réglable.";
@@ -765,7 +795,7 @@ async function init() {
 
 function newGame(options = {}) {
   window.SupaChessPrepareNewGame?.();
-  state.gameMode = ["self-play", "supa-vs-supa"].includes(options.gameMode) ? options.gameMode : "vs-engine";
+  state.gameMode = ["self-play", "supa-vs-supa", "vs-human"].includes(options.gameMode) ? options.gameMode : "vs-engine";
   state.gameOpponentEngineId = selectedOpponentEngineId();
   stopPlayerClock();
   state.paused = false;
@@ -807,7 +837,7 @@ function newGame(options = {}) {
   state.fenHistory = [fenKey(state.chess.fen())];
   state.positionFenHistory = [state.chess.fen()];
   state.evalHistory = [];
-  state.userColor = state.gameMode === "supa-vs-supa" ? "w" : $("sel-color").value;
+  state.userColor = (state.gameMode === "supa-vs-supa" || state.gameMode === "vs-human") ? "w" : $("sel-color").value;
   boardUI.setFlipped(state.userColor === "b");
   boardUI.mateFall = null;
   boardUI.mateFallAnimated = false;
@@ -823,6 +853,7 @@ function newGame(options = {}) {
   syncLiveAnalysisLockFromGame();
   if (typeof gamesNewEntry === "function") gamesNewEntry();
   syncOpponentLevelLock();
+  updateOpponentFideEstimate();
   renderAll();
   renderPlayerClocks();
   startTurn();
@@ -834,6 +865,13 @@ function startSelfPlayGame() {
   updateOpponentFideEstimate();
   newGame({ unassisted: true, gameMode: "self-play" });
 }
+/** PvP local 2 joueurs même écran — type matrice vs_human (aides pré-coup OFF). */
+function startHumanVsHumanGame() {
+  if (isLevelDiagnosticActive()) { setStatus("Termine ou désactive le diagnostic avant de lancer une partie vs joueur."); return; }
+  $("sel-elo").value = "manual";
+  updateOpponentFideEstimate();
+  newGame({ unassisted: true, gameMode: "vs-human" });
+}
 function startSupaVsSupaGame() {
   if (isLevelDiagnosticActive()) { setStatus("Termine ou désactive le diagnostic avant de lancer une partie Supa contre Supa."); return; }
   if ($("sel-elo").value === "manual") $("sel-elo").value = "1600";
@@ -841,6 +879,7 @@ function startSupaVsSupaGame() {
   newGame({ unassisted: true, clocksEnabled: false, gameMode: "supa-vs-supa" });
 }
 window.SupaChessStartSelfPlay = startSelfPlayGame;
+window.SupaChessStartHumanVsHuman = startHumanVsHumanGame;
 window.SupaChessStartSupaVsSupa = startSupaVsSupaGame;
 
 function abandonCurrentGame() {
@@ -999,13 +1038,26 @@ function fenKey(fen) { return fen.split(" ").slice(0, 4).join(" "); }
 /* ── Boucle de jeu ── */
 async function startTurn() {
   if (state.paused || checkGameOver()) { syncPauseButton(); return; }
-  if (state.gameMode === "self-play" || state.gameMode === "supa-vs-supa" || isManualMode() || state.chess.turn() === state.userColor) {
+  if (state.gameMode === "self-play" || state.gameMode === "vs-human" || state.gameMode === "supa-vs-supa" || isManualMode() || state.chess.turn() === state.userColor) {
     window.dispatchEvent(new CustomEvent("supachess:player-turn-start", { detail: { color: state.chess.turn(), fen: state.chess.fen() } }));
   }
   if (state.gameMode === "supa-vs-supa") {
     state.phase = "engineThinking";
     syncPauseButton();
     await playEngineMove();
+    return;
+  }
+  if (state.gameMode === "vs-human") {
+    if (window.SupaCoachLearning) window.SupaCoachLearning.markTurnStart();
+    state.phase = "userTurn";
+    // Même écran : pivoter pour que le camp au trait soit en bas.
+    boardUI.setFlipped(state.chess.turn() === "b");
+    $("btn-flip-board")?.setAttribute("aria-pressed", String(boardUI.flipped));
+    startPlayerClock(state.chess.turn());
+    window.SupaChessUpgrade?.supaCoach?.startPlayerTurnTimer?.();
+    syncPauseButton();
+    setStatus("Tour des " + (state.chess.turn() === "w" ? "Blancs" : "Noirs") + " — partie locale 2 joueurs (aides pré-coup OFF).");
+    renderBoard();
     return;
   }
   if (state.gameMode === "self-play") {
@@ -1515,7 +1567,9 @@ function onSquareClick(sq) {
       return;
     }
   }
-  const selectableColor = isManualMode() ? state.chess.turn() : state.userColor;
+  const selectableColor = (isManualMode() || isVsHumanMode() || state.gameMode === "self-play")
+    ? state.chess.turn()
+    : state.userColor;
   if (piece && piece.color === selectableColor) {
     boardUI.selected = sq;
     if (state.unassistedGame) {
@@ -1959,9 +2013,12 @@ function checkGameOver() {
   boardUI.dots = [];
   let msg = "Partie terminée — ";
   if (c.in_checkmate()) {
+    const winner = c.turn() === "w" ? "Noirs" : "Blancs";
     msg += state.gameMode === "supa-vs-supa"
-      ? "échec et mat — Supa " + (c.turn() === "w" ? "Noirs" : "Blancs") + " gagne."
-      : c.turn() === state.userColor ? "échec et mat, vous avez perdu." : "échec et mat, vous avez gagné !";
+      ? "échec et mat — Supa " + winner + " gagne."
+      : state.gameMode === "vs-human" || state.gameMode === "self-play"
+        ? "échec et mat — " + winner + " gagnent."
+        : c.turn() === state.userColor ? "échec et mat, vous avez perdu." : "échec et mat, vous avez gagné !";
   } else if (c.in_stalemate()) msg += "pat (nulle).";
   else if (c.in_threefold_repetition()) msg += "nulle par répétition.";
   else if (c.insufficient_material()) msg += "nulle (matériel insuffisant).";
@@ -2066,7 +2123,7 @@ function syncBestMoveButton() {
     button.disabled = button.dataset.pending === "true";
     return;
   }
-  const allowedTurn = isManualMode() || state.chess.turn() === state.userColor;
+  const allowedTurn = isManualMode() || isVsHumanMode() || state.gameMode === "self-play" || state.chess.turn() === state.userColor;
   button.disabled = button.dataset.pending === "true" || !["userTurn", "coach"].includes(state.phase) ||
     !allowedTurn || !state.candidates.length;
 }
@@ -2526,6 +2583,7 @@ function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 
 /* ── Boutons ── */
 $("btn-new").addEventListener("click", () => newGame({ unassisted: false }));
+$("btn-vs-human")?.addEventListener("click", startHumanVsHumanGame);
 $("btn-self-play")?.addEventListener("click", startSelfPlayGame);
 $("btn-supa-vs-supa")?.addEventListener("click", startSupaVsSupaGame);
 $("btn-unassisted-game")?.addEventListener("click", () => newGame({ unassisted: true }));
@@ -2705,15 +2763,22 @@ $("btn-pgn").addEventListener("click", () => {
   const pad = (n) => String(n).padStart(2, "0");
   const playerName = typeof gamesCurrentPlayerName === "function" ? gamesCurrentPlayerName() : "Joueur";
   const gameNumber = typeof gamesCurrentNumber === "function" ? gamesCurrentNumber() : null;
+  const whiteName = state.gameMode === "vs-human" ? "Joueur Blancs"
+    : state.gameMode === "self-play" ? playerName + " · Blancs"
+    : state.userColor === "w" ? playerName : "Stockfish 19";
+  const blackName = state.gameMode === "vs-human" ? "Joueur Noirs"
+    : state.gameMode === "self-play" ? playerName + " · Noirs"
+    : state.userColor === "b" ? playerName : "Stockfish 19";
   state.chess.header(
-    "Event", "SupaChess entraînement",
+    "Event", state.gameMode === "vs-human" ? "SupaChess PvP local" : "SupaChess entraînement",
     "Site", "https://jira44.github.io/supachess/",
     "Date", `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`,
-    "White", state.userColor === "w" ? playerName : "Stockfish 19",
-    "Black", state.userColor === "b" ? playerName : "Stockfish 19",
+    "White", whiteName,
+    "Black", blackName,
     "SupaChessPlayerName", playerName,
     "SupaChessGameNumber", gameNumber == null ? "" : String(gameNumber),
     "SupaChessUserColor", state.userColor,
+    "SupaChessGameMode", state.gameMode || "vs-engine",
     "SupaChessTrainingAidsUsed", typeof gamesTrainingAidsActive === "function" && gamesTrainingAidsActive() ? "true" : "false",
     "SupaChessUnassistedMode", state.unassistedGame ? "true" : "false"
   );
@@ -2756,7 +2821,7 @@ function notifySupaCoachBrain(payload) {
 
 function applyAdaptiveEloAndProfile(statusMsg) {
   try {
-    if (state.gameMode === "supa-vs-supa" || state.gameMode === "self-play") return;
+    if (state.gameMode === "supa-vs-supa" || state.gameMode === "self-play" || state.gameMode === "vs-human") return;
     const Manager = window.SupaChessUpgrade?.AdaptiveEloManager;
     if (!Manager) return;
     const manager = window.SupaChessUpgrade.adaptiveElo || new Manager(Number($("sel-elo")?.value) || 1600);
