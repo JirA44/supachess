@@ -73,6 +73,7 @@ window.SupaChessJumpToPly = (ply) => {
 
 
 const boardUI = new BoardUI($("board"), onSquareClick);
+boardUI.resolvePlayedMoves = playedMovesForPosition;
 window.SupaChessBoardUI = boardUI;
 const DOTS_STORAGE_KEY = "supachess-show-candidate-dots";
 const MOVE_DOTS_STORAGE_KEY = "supachess-show-legal-move-dots";
@@ -1523,15 +1524,19 @@ function finishEngineFeedback(pending, replyLine) {
     }
     return;
   }
-  if ((!card || card.token !== pending.token) && !trackSupaSelfPlay) return;
   const deltaCp = Math.max(0, beforeScoreCp + afterScoreCp);
   const cand = { deltaCp, line: { ...replyLine, pv: [pending.uci, ...replyLine.pv] } };
   const brilliant = isBrilliantCandidate(pending.fen, cand);
   recordMoveGrade(pending.ply, pending.color, moveGradeCategory(deltaCp, brilliant, pending.uci === pending.beforeBestUci), {
     lossCp: deltaCp,
     bestMove: pending.uci === pending.beforeBestUci,
+    evaluation: formatScore(replyLine, pending.color === "b"),
     ...engineGradeMeta,
   });
+  if ((!card || card.token !== pending.token) && !trackSupaSelfPlay) {
+    renderBoard();
+    return;
+  }
   const grade = moveGrade(deltaCp, brilliant, pending.uci === pending.beforeBestUci);
   if (isLiveMoveAnalysisUiVisible()) moveFeedback.show({ san: pending.san, color: pending.color, moveNumber: pending.moveNumber, square: pending.square,
     deltaCp, brilliant, best: pending.uci === pending.beforeBestUci, token: pending.token, source: pending.cand && pending.cand.brilliantSource || (pending.cand && pending.cand.supaBrilliant ? "SupaEngine" : null) });
@@ -1967,8 +1972,19 @@ function playMoveAndEvaluate(moveObj, uci, fenBefore) {
 async function evaluatePlayedMoveAsync(pending) {
   if (!pending) return;
   const fenAfter = pending.fenAfter;
+  const stillValid = () => state.gameToken === pending.gameToken &&
+    state.positionFenHistory[pending.ply] === fenAfter &&
+    state.positionFenHistory[pending.ply - 1] === pending.fenBefore;
   let line = null;
   try {
+    // Manual games may have no prior MultiPV. Comparing a move to itself
+    // would give every such move a perfect grade.
+    if (!pending.bestLine && isLiveMoveAnalysisUiVisible()) {
+      const before = await state.engine.analyze({ fen: pending.fenBefore, multipv: 1, movetime: 300, elo: 0 });
+      if (!stillValid()) return;
+      pending.bestLine = before?.lines?.[0];
+      pending.bestUci = pending.bestLine?.pv?.[0] || null;
+    }
     const res = await state.engine.analyze({ fen: fenAfter, multipv: 1, movetime: 600, elo: 0 });
     if (res && res.lines && res.lines.length) {
       const l = res.lines[0];
@@ -1982,13 +1998,13 @@ async function evaluatePlayedMoveAsync(pending) {
   } catch (error) {
     line = null;
   }
-  if (state.gameToken !== pending.gameToken) return; // nouvelle partie : abandon de l'analyse
-  if (state.positionFenHistory[pending.ply - 1] !== fenAfter) return; // partie rejouée ou abandonnée
+  if (!stillValid()) return;
   if (!line) {
     setStatus("Analyse du coup indisponible — la note du coup reste « en cours ».");
     return;
   }
-  const bestLine = pending.bestLine || line;
+  const bestLine = pending.bestLine;
+  if (!bestLine) return;
   const deltaCp = Math.max(0, scoreValue(bestLine) - scoreValue(line));
   window.dispatchEvent(new CustomEvent("supachess:player-move-evaluated", { detail: { fenBefore: pending.fenBefore, color: pending.color, userMoveSan: pending.san, bestMoveSan: pending.bestSan || null, lossCp: deltaCp, ply: pending.ply } }));
   const brilliant = false;
@@ -1996,12 +2012,14 @@ async function evaluatePlayedMoveAsync(pending) {
   recordMoveGrade(pending.ply, pending.color, category, {
     noTrainingAids: typeof gamesTrainingAidsActive === "function" && !gamesTrainingAidsActive(),
     lossCp: deltaCp,
+    evaluation: formatScore(line, pending.color === "w"),
     bestSan: pending.bestSan || null,
     bestUci: pending.bestUci || null,
     fenBefore: pending.fenBefore || null,
     playedUci: pending.uci || null,
     san: pending.san || null,
   });
+  renderBoard();
   if (window.SupaChessExperimentalMoves?.recordPlayedTag && pending.fenBefore && pending.uci) {
     window.SupaChessExperimentalMoves.recordPlayedTag(
       pending.ply, pending.color, pending.fenBefore, pending.uci, pending.san,
@@ -2011,6 +2029,8 @@ async function evaluatePlayedMoveAsync(pending) {
   if (pending.bestLine) {
     recordAccuracy(pending.color, clampCpFromLine(pending.bestLine), clampCpFromLine(line), pending.ply);
   }
+  // Historical analysis still counts, but cannot replace a newer move of this side.
+  if (state.positionFenHistory.length - 1 >= pending.ply + 2) return;
   if (isLiveMoveAnalysisUiVisible()) {
     moveFeedback.show({ san: pending.san, color: pending.color, moveNumber: Math.ceil(pending.ply / 2), square: pending.uci.slice(2, 4), deltaCp });
   }
@@ -2155,6 +2175,8 @@ function commitUserMove(moveObj, cand, forced) {
     {
       noTrainingAids: typeof gamesTrainingAidsActive === "function" && !gamesTrainingAidsActive() && !forced,
       lossCp: cand && Number.isFinite(cand.deltaCp) ? cand.deltaCp : null,
+      evaluation: cand?.line && (cand.line.scoreCp != null || cand.line.mate != null)
+        ? formatScore(cand.line, userMoveColor === "w") : "—",
       bestSan: bestCand && bestCand.san ? bestCand.san : null,
       bestUci: bestCand && bestCand.uci ? bestCand.uci : null,
       fenBefore,
@@ -2364,6 +2386,43 @@ function syncBestMoveButton() {
   button.disabled = button.dataset.pending === "true" || !["userTurn", "coach"].includes(state.phase) ||
     !allowedTurn || !state.candidates.length;
 }
+// One badge per side. Derive it from the displayed plies so undo, capture,
+// delayed analysis and replay navigation never resurrect an older badge.
+function playedMovesForPosition(chess) {
+  if (chess !== state.chess) return {};
+  if (!isLiveMoveAnalysisUiVisible({ allowSupaSelfPlay: true })) return {};
+  const result = {};
+  const review = typeof reviewState !== "undefined" ? reviewState : null;
+  if (review?.returnState && !review.exercise &&
+      (review.variation || review.fens[state.replayIdx] === chess.fen())) {
+    for (let i = Math.max(0, state.replayIdx - 2); i < state.replayIdx; i++) {
+      const variation = review.variation;
+      const branchMove = variation && variation.moves[i - variation.basePly];
+      const move = branchMove || review.moves[i];
+      const info = branchMove ? { category: "best", deltaCp: 0 } : review.grades[i];
+      if (!move || !info) continue;
+      result[move.color] = { ...move, evaluation: (branchMove && i === state.replayIdx - 1
+        ? boardUI.lastMove?.evaluation : info.evaluation) || "—",
+        grade: moveGrade(info.deltaCp, info.brilliant, info.category === "best", info.category) };
+    }
+    return result;
+  }
+  const positions = state.positionFenHistory;
+  const ply = positions.length - 1;
+  if (ply < 1 || positions[ply] !== chess.fen() || review?.exercise || review?.variation) {
+    return boardUI.lastMove?.grade ? { [chess.turn() === "w" ? "b" : "w"]: boardUI.lastMove } : {};
+  }
+  for (let n = Math.max(1, ply - 1); n <= ply; n++) {
+    const entry = state.moveGradeHistory.find(item => item.ply === n);
+    if (!entry?.playedUci || (entry.fenBefore && entry.fenBefore !== positions[n - 1])) continue;
+    result[entry.color] = {
+      to: entry.playedUci.slice(2, 4), san: entry.san, evaluation: entry.evaluation || "—",
+      grade: moveGrade(entry.lossCp, entry.category === "brilliant", entry.bestMove, entry.category)
+    };
+  }
+  return result;
+}
+
 function renderBoard() {
   const multipv = window.SupaAnalysisSettings?.getMultiPv() || 4;
   const showArrows = Boolean(window.SupaAnalysisSettings?.showArrows());

@@ -385,6 +385,8 @@ class BoardUI {
     if (activeCandidateTooltipAnchor) hideCandidateMoveTooltip();
     this._ensureCells();
     const board = chess.board();
+    // Keep the last-move highlight independent from the two grading badges.
+    this.playedByColor = this.resolvePlayedMoves?.(chess);
     for (let row = 0; row < 8; row++) {
       for (let file = 0; file < 8; file++) {
         const sq = String.fromCharCode(97 + file) + (8 - row);
@@ -420,7 +422,9 @@ class BoardUI {
       state.piece.className = "";
     }
 
-    const playedError = Boolean(this.lastMove && this.lastMove.to === sq && this.lastMove.grade && this.lastMove.grade.tone === "bad");
+    const played = this.playedByColor ? this.playedByColor[piece?.color] : this.lastMove;
+    const playedGrade = played?.to === sq ? played.grade : null;
+    const playedError = playedGrade?.tone === "bad";
     const previewError = Boolean(this.previewDot && this.previewDot.square === sq && this.previewDot.quality === "bad");
 
     const classes = ["sq", state.light ? "light" : "dark"];
@@ -460,7 +464,7 @@ class BoardUI {
       state.badMarker.className = "bad-move-marker";
       state.badMarker.textContent = "!";
       state.badMarker.title = playedError
-        ? `${this.lastMove.san || "Coup joué"} — ${this.lastMove.grade.label}`
+        ? `${played.san || "Coup joué"} — ${playedGrade.label}`
         : this.previewDot.title || "Coup testé : erreur";
       state.badMarker.setAttribute("aria-label", state.badMarker.title);
     } else {
@@ -509,14 +513,14 @@ class BoardUI {
       state.preview.title = "";
     }
 
-    if (this.lastMove && this.lastMove.to === sq && this.lastMove.grade) {
-      const grade = this.lastMove.grade;
+    if (playedGrade) {
+      const grade = playedGrade;
       const rating = grade.rating === null ? "…" : grade.rating;
       state.played.className = "played-move-bubble tone-" + grade.tone + " grade-" + (grade.category || "unrated");
-      state.playedGrade.textContent = `${grade.symbol}${rating}`;
-      state.playedEval.textContent = this.lastMove.evaluation;
-      state.played.title = `${this.lastMove.san || "Coup joué"} · ${grade.rating === null ? "analyse en cours" : grade.label}`;
-      state.played.setAttribute("aria-label", `${state.played.title} · évaluation ${this.lastMove.evaluation || "indisponible"}`);
+      state.playedGrade.textContent = grade.rating === null ? "…" : `${grade.symbol}${rating}`;
+      state.playedEval.textContent = played.evaluation || "";
+      state.played.title = `${played.san || "Coup joué"} · ${grade.rating === null ? "analyse en cours" : grade.label}`;
+      state.played.setAttribute("aria-label", `${state.played.title} · évaluation ${played.evaluation || "indisponible"}`);
     } else {
       state.played.className = "";
       state.playedGrade.textContent = "";
