@@ -1655,7 +1655,15 @@ async function evaluatePlayedMoveAsync(pending) {
   recordMoveGrade(pending.ply, pending.color, category, {
     noTrainingAids: typeof gamesTrainingAidsActive === "function" && !gamesTrainingAidsActive(),
     lossCp: deltaCp,
+    bestSan: pending.bestSan || null,
+    bestUci: pending.bestUci || null,
   });
+  if (window.SupaChessExperimentalMoves?.recordPlayedTag && pending.fenBefore && pending.uci) {
+    window.SupaChessExperimentalMoves.recordPlayedTag(
+      pending.ply, pending.color, pending.fenBefore, pending.uci, pending.san,
+      { bestUci: pending.bestUci || null, bestSan: pending.bestSan || null, lossCp: deltaCp }
+    );
+  }
   if (pending.bestLine) {
     recordAccuracy(pending.color, clampCpFromLine(pending.bestLine), clampCpFromLine(line), pending.ply);
   }
@@ -1795,12 +1803,25 @@ function commitUserMove(moveObj, cand, forced) {
       if (lesson) window.SupaCoachLearning.showLesson(lesson);
     }
   }
+  const bestCand = state.candidates && state.candidates[0] ? state.candidates[0] : null;
   recordMoveGrade(state.chess.history().length, userMoveColor,
     moveGradeCategory(cand ? cand.deltaCp : null, brilliant, cand?.rank === 1),
-    { noTrainingAids: typeof gamesTrainingAidsActive === "function" && !gamesTrainingAidsActive() && !forced, lossCp: cand && Number.isFinite(cand.deltaCp) ? cand.deltaCp : null });
+    {
+      noTrainingAids: typeof gamesTrainingAidsActive === "function" && !gamesTrainingAidsActive() && !forced,
+      lossCp: cand && Number.isFinite(cand.deltaCp) ? cand.deltaCp : null,
+      bestSan: bestCand && bestCand.san ? bestCand.san : null,
+      bestUci: bestCand && bestCand.uci ? bestCand.uci : null,
+    });
   if (window.SupaChessExperimentalMoves?.recordPlayedTag) {
     const tagUci = moveObj.from + moveObj.to + (moveObj.promotion || "");
-    const tag = window.SupaChessExperimentalMoves.recordPlayedTag(state.chess.history().length, userMoveColor, fenBefore, tagUci, mv.san);
+    const tag = window.SupaChessExperimentalMoves.recordPlayedTag(
+      state.chess.history().length, userMoveColor, fenBefore, tagUci, mv.san,
+      {
+        bestUci: bestCand && bestCand.uci ? bestCand.uci : null,
+        bestSan: bestCand && bestCand.san ? bestCand.san : null,
+        lossCp: cand && Number.isFinite(cand.deltaCp) ? cand.deltaCp : null,
+      }
+    );
     if (tag && tag.type && isLiveMoveAnalysisUiVisible()) window.SupaChessExperimentalMoves.maybeCoachOnTag(tag);
   }
   if (forced && typeof gamesMarkTrainingAidUsed === "function") gamesMarkTrainingAidUsed();
@@ -2171,6 +2192,10 @@ function renderHistory() {
     }
   }
   $("move-history").innerHTML = html || "<em>Aucun coup joué.</em>";
+  try {
+    window.SupaChessUpgrade?.afterRenderHistory?.();
+    window.SupaChessUpgrade?.renderEnrichedHistory?.();
+  } catch (_e) {}
 }
 /* Éval d'un coup joué en valeur côté Blancs : {cp} ou {mate} (positif = avantage Blancs). */
 function whitePovEval(line, moverIsWhite) {
@@ -2599,6 +2624,14 @@ $("btn-undo").addEventListener("click", () => {
 });
 $("btn-pgn").addEventListener("click", () => {
   if (state.chess.history().length === 0) { alert("Aucun coup joué."); return; }
+  if (typeof window.SupaChessUpgrade?.downloadEnrichedPgn === "function") {
+    window.SupaChessUpgrade.downloadEnrichedPgn();
+    return;
+  }
+  if (typeof window.SupaEnrichedPgn?.downloadEnrichedPgn === "function") {
+    window.SupaEnrichedPgn.downloadEnrichedPgn();
+    return;
+  }
   const d = new Date();
   const pad = (n) => String(n).padStart(2, "0");
   const playerName = typeof gamesCurrentPlayerName === "function" ? gamesCurrentPlayerName() : "Joueur";

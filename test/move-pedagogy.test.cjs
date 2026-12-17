@@ -47,8 +47,8 @@ test("entrées invalides traitées sans exception",()=>{
   assert.equal(pedagogy.classifyMove({fenBefore:"4k3/8/8/8/8/8/8/4K3 w - - 0 1",uci:"e2e5"}).status,"INVALID_MOVE");
 });
 
-test("le catalogue expose les quatre familles avec question et piège",()=>{
-  for(const id of ["dual","ghost","anchored","probe"]){
+test("le catalogue expose les sept familles avec question et piège",()=>{
+  for(const id of ["dual","ghost","anchored","probe","forced","tactical","missed"]){
     const entry=pedagogy.describeType(id);
     assert.ok(entry,id);
     assert.ok(entry.label.length>2,id);

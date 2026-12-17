@@ -140,22 +140,50 @@ const SupaChessExperimentalMoves = (() => {
 
   function tagMove(fenBefore, uci, extras) {
     const ped = pedagogy();
-    const base = ped && typeof ped.classifyMove === "function"
-      ? ped.classifyMove({ fenBefore, uci })
-      : { type: null, status: "ENGINE_UNAVAILABLE" };
-    const funcs = strategicFunctions(fenBefore, uci);
-    const tag = {
-      type: base.type || null,
-      label: base.label || (base.type && ped ? ped.describeType(base.type)?.label : null),
-      status: base.status,
-      confidence: base.confidence || null,
-      san: base.san || (extras && extras.san) || null,
+    const extra = extras || {};
+    const classifyInput = {
+      fenBefore,
       uci,
-      detail: ped && base.type ? ped.detailFor(base) : "",
+      san: extra.san || null,
+      bestUci: extra.bestUci || null,
+      bestSan: extra.bestSan || null,
+      lossCp: Number.isFinite(extra.lossCp) ? extra.lossCp : null,
+    };
+    const pack = ped && typeof ped.classifyMoveAllTags === "function"
+      ? ped.classifyMoveAllTags(classifyInput)
+      : (ped && typeof ped.classifyMove === "function"
+        ? (() => {
+          const base = ped.classifyMove(classifyInput);
+          return {
+            type: base.type,
+            label: base.label,
+            status: base.status,
+            confidence: base.confidence,
+            san: base.san,
+            tags: base.type ? [base] : [],
+            allTypes: base.type ? [base.type] : [],
+            signals: base.signals,
+            caveat: base.caveat,
+            primary: base.type ? base : null,
+          };
+        })()
+        : { type: null, status: "ENGINE_UNAVAILABLE", tags: [], allTypes: [] });
+    const funcs = strategicFunctions(fenBefore, uci);
+    const primary = pack.primary || (pack.type ? pack : null);
+    const tag = {
+      type: pack.type || null,
+      label: (primary && primary.label) || (pack.type && ped ? ped.describeType(pack.type)?.label : null),
+      status: pack.status,
+      confidence: (primary && primary.confidence) || pack.confidence || null,
+      san: pack.san || extra.san || null,
+      uci,
+      detail: ped && primary ? ped.detailFor(primary) : "",
       functions: funcs.functions,
       functionCount: funcs.count,
-      signals: base.signals || null,
-      caveat: base.caveat || null,
+      signals: (primary && primary.signals) || pack.signals || null,
+      caveat: (primary && primary.caveat) || pack.caveat || null,
+      tags: Array.isArray(pack.tags) ? pack.tags : [],
+      allTypes: Array.isArray(pack.allTypes) ? pack.allTypes : (pack.type ? [pack.type] : []),
     };
     if (!tag.label && tag.type && ped) {
       const entry = ped.describeType(tag.type);
@@ -166,22 +194,35 @@ const SupaChessExperimentalMoves = (() => {
 
   function tagCandidates(fen, candidates) {
     if (!Array.isArray(candidates) || !fen) return candidates;
+    const bestUci = candidates[0] && candidates[0].uci ? candidates[0].uci : null;
+    const bestSan = candidates[0] && candidates[0].san ? candidates[0].san : null;
     for (const cand of candidates) {
       if (!cand || !cand.uci) continue;
-      const tag = tagMove(fen, cand.uci, { san: cand.san });
+      const tag = tagMove(fen, cand.uci, {
+        san: cand.san,
+        bestUci,
+        bestSan,
+        lossCp: Number.isFinite(cand.deltaCp) ? cand.deltaCp : null,
+      });
       cand.pedagogy = tag;
       cand.moveType = tag.type;
       cand.moveTypeLabel = tag.label;
+      cand.moveTypes = tag.allTypes;
       cand.strategicFunctions = tag.functions;
       cand.strategicFunctionCount = tag.functionCount;
     }
     return candidates;
   }
 
-  function recordPlayedTag(ply, color, fenBefore, uci, san) {
-    const tag = tagMove(fenBefore, uci, { san });
+  function recordPlayedTag(ply, color, fenBefore, uci, san, extras) {
+    const extra = extras || {};
+    const tag = tagMove(fenBefore, uci, {
+      san,
+      bestUci: extra.bestUci || null,
+      bestSan: extra.bestSan || null,
+      lossCp: Number.isFinite(extra.lossCp) ? extra.lossCp : null,
+    });
     if (!tag.type && tag.functionCount < 2) {
-      // still store dual-eligible function count for stats even without typology
       if (tag.functionCount > 0) {
         state.tagsByPly[ply] = { ...tag, color, ply: Number(ply) };
       }
@@ -190,6 +231,14 @@ const SupaChessExperimentalMoves = (() => {
     state.tagsByPly[ply] = { ...tag, color, ply: Number(ply) };
     renderStats();
     return tag;
+  }
+
+  function getTagForPly(ply) {
+    return state.tagsByPly[ply] || state.tagsByPly[String(ply)] || null;
+  }
+
+  function getAllTagsByPly() {
+    return { ...state.tagsByPly };
   }
 
   /* ── Filtres de coups (ancré / double but) ─────────────────────────── */
@@ -502,14 +551,17 @@ const SupaChessExperimentalMoves = (() => {
     host.appendChild(title);
     const list = document.createElement("div");
     list.className = "experimental-legend-list";
-    ["ghost", "probe", "anchored", "dual"].forEach((id) => {
+    const legendIds = (pedagogy() && pedagogy().TYPE_IDS) || ["ghost", "probe", "anchored", "dual", "forced", "tactical", "missed"];
+    legendIds.forEach((id) => {
       const ped = pedagogy();
       const entry = (ped && ped.describeType(id)) || MODES[id];
+      if (!entry) return;
       const row = document.createElement("button");
       row.type = "button";
       row.className = "experimental-legend-item move-type-chip move-type-" + id;
       row.setAttribute("data-move-type", id);
-      row.setAttribute("data-move-type-detail", entry.definition + " · " + entry.question);
+      const detail = [entry.definition, entry.question, entry.example].filter(Boolean).join(" · ");
+      row.setAttribute("data-move-type-detail", detail);
       row.setAttribute("tabindex", "0");
       row.innerHTML = `<strong>${entry.label}</strong><span>${entry.definition}</span>`;
       list.appendChild(row);
@@ -524,19 +576,22 @@ const SupaChessExperimentalMoves = (() => {
     if (typeof document === "undefined") return;
     const host = document.getElementById("experimental-move-stats");
     if (!host) return;
-    const counts = {
-      w: { ghost: 0, probe: 0, anchored: 0, dual: 0 },
-      b: { ghost: 0, probe: 0, anchored: 0, dual: 0 },
-    };
-    const firstPly = {
-      w: { ghost: null, probe: null, anchored: null, dual: null },
-      b: { ghost: null, probe: null, anchored: null, dual: null },
-    };
+    const typeIds = (pedagogy() && pedagogy().TYPE_IDS) || ["ghost", "probe", "anchored", "dual", "forced", "tactical", "missed"];
+    const emptyCounts = () => Object.fromEntries(typeIds.map((id) => [id, 0]));
+    const emptyFirst = () => Object.fromEntries(typeIds.map((id) => [id, null]));
+    const counts = { w: emptyCounts(), b: emptyCounts() };
+    const firstPly = { w: emptyFirst(), b: emptyFirst() };
     Object.keys(state.tagsByPly).forEach((plyKey) => {
       const tag = state.tagsByPly[plyKey];
-      if (!tag || !tag.type || !counts[tag.color]) return;
-      counts[tag.color][tag.type] += 1;
-      if (firstPly[tag.color][tag.type] == null) firstPly[tag.color][tag.type] = Number(tag.ply);
+      if (!tag || !counts[tag.color]) return;
+      const types = Array.isArray(tag.allTypes) && tag.allTypes.length
+        ? tag.allTypes
+        : (tag.type ? [tag.type] : []);
+      types.forEach((typeId) => {
+        if (!(typeId in counts[tag.color])) return;
+        counts[tag.color][typeId] += 1;
+        if (firstPly[tag.color][typeId] == null) firstPly[tag.color][typeId] = Number(tag.ply);
+      });
     });
     host.replaceChildren();
     const heading = document.createElement("h3");
@@ -545,9 +600,9 @@ const SupaChessExperimentalMoves = (() => {
     const table = document.createElement("div");
     table.className = "experimental-stats-grid";
     table.setAttribute("role", "table");
-    ["ghost", "probe", "anchored", "dual"].forEach((typeId) => {
+    typeIds.forEach((typeId) => {
       const ped = pedagogy();
-      const label = (ped && ped.describeType(typeId)?.label) || MODES[typeId].label;
+      const label = (ped && ped.describeType(typeId)?.label) || (MODES[typeId] && MODES[typeId].label) || typeId;
       const row = document.createElement("div");
       row.className = "experimental-stats-row";
       row.setAttribute("role", "row");
@@ -593,10 +648,18 @@ const SupaChessExperimentalMoves = (() => {
   }
 
   function candidateBadgeHtml(cand) {
-    if (!cand || !cand.moveType) return "";
-    const label = cand.moveTypeLabel || cand.moveType;
-    const detail = cand.pedagogy && cand.pedagogy.detail ? cand.pedagogy.detail : "";
-    return `<span class="move-type-chip move-type-${cand.moveType} cl-move-type" data-move-type="${cand.moveType}" data-move-type-detail="${escapeAttr(detail)}" tabindex="0">${escapeHtml(label)}</span>`;
+    if (!cand) return "";
+    const ped = pedagogy();
+    const tags = cand.pedagogy && Array.isArray(cand.pedagogy.tags) && cand.pedagogy.tags.length
+      ? cand.pedagogy.tags
+      : (cand.moveType ? [{ type: cand.moveType, label: cand.moveTypeLabel }] : []);
+    if (!tags.length) return "";
+    return tags.map((tag) => {
+      const entry = ped && ped.describeType(tag.type);
+      const label = (entry && (entry.shortLabel || entry.label)) || tag.shortLabel || tag.label || tag.type;
+      const detail = ped && tag.signals ? ped.detailFor(tag) : (cand.pedagogy && cand.pedagogy.detail) || "";
+      return `<span class="move-type-chip move-type-${tag.type} cl-move-type" data-move-type="${tag.type}" data-move-type-detail="${escapeAttr(detail)}" tabindex="0">${escapeHtml(label)}</span>`;
+    }).join("");
   }
 
   function escapeHtml(value) {
@@ -709,6 +772,8 @@ const SupaChessExperimentalMoves = (() => {
     tagMove,
     tagCandidates,
     recordPlayedTag,
+    getTagForPly,
+    getAllTagsByPly,
     strategicFunctions,
     filterLegalMoves,
     filterLegalTargets,

@@ -211,15 +211,19 @@
           const side = moment.color === "w" ? "Blancs" : "Noirs";
           const san = moment.san || ("demi-coup #" + moment.ply);
           const lossTxt = moment.lossCp != null
-            ? ` · −${(moment.lossCp / 100).toFixed(2)} p`
+            ? (" · -" + (moment.lossCp / 100).toFixed(2) + " p")
             : "";
-          label.textContent = `${moveNo}${moment.color === "w" ? "." : "..."} ${san} (${side}) — ${CATEGORY_LABEL[moment.category] || moment.category}${lossTxt}`;
+          label.textContent = String(moveNo)
+            + (moment.color === "w" ? "." : "...")
+            + " " + san + " (" + side + ") — "
+            + (CATEGORY_LABEL[moment.category] || moment.category)
+            + lossTxt;
 
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "btn mini supa-silent-postgame-jump";
           btn.textContent = "Aller au coup";
-          btn.setAttribute("aria-label", `Aller au demi-coup ${moment.ply}`);
+          btn.setAttribute("aria-label", "Aller au demi-coup " + moment.ply);
           btn.addEventListener("click", () => jumpToPly(moment.ply));
 
           li.appendChild(label);
@@ -252,6 +256,6 @@
   });
   window.addEventListener("supachess:game-over", (ev) => {
     // Laisse le rendu move-grade / sync lock se faire, puis révèle.
-    queue Promise.resolve().then(() => recorder.reveal(ev.detail || {}));
+    setTimeout(function () { recorder.reveal(ev.detail || {}); }, 0);
   });
 })();

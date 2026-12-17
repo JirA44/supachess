@@ -52,24 +52,28 @@ Hugop a validé le paquet complet (« oui » / « oui tout »). Les modes s’ap
 
 UI : pastilles sous **Mode de jeu**, légende près des qualités, stats W/B près des notes, badges candidats, coach quand tagué. Tagging SF dans `buildCandidates` + coups joués.
 
-## 3. Typologies de coups (`js/move-pedagogy.js`)
+## 3. Typologies de coups (`js/move-pedagogy.js`) — 7 familles (2026-12-17)
 
-Après chaque demi-coup noté, un badge apparaît sous la bulle de note. Il
-s'agit d'un **diagnostic géométrique**, jamais d'unjugement de qualité.
+Après chaque demi-coup noté, des badges apparaissent (candidats, historique,
+coach). Diagnostic **géométrique** ou MultiPV — jamais un jugement inventé.
 
 | Type | Signification | Condition de détection |
 |---|---|---|
+| `forced` | Coup forcé | exactement **1** coup légal avant le demi-coup |
 | `dual` | Double menace | la pièce jouée attaque ≥ 2 pièces de valeur ≥ 3, ou donne échec en attaquant une pièce de valeur ≥ 3 |
+| `tactical` | Coup tactique | prise d'une pièce ≥ 3 **non défendue**, ou prise avec échec |
 | `ghost` | Coup fantôme | la case d'arrivée est attaquée mais **aucune prise adverse n'est légale** |
 | `anchored` | Coup ancré | la pièce jouée défend une pièce de son camp qui est attaquée |
 | `probe` | Sonde | la pièce jouée attaque une case sans prise ni gain immédiat |
+| `missed` | Coup manqué | `lossCp ≥ 30` vs MultiPV **et** le meilleur coup porte un motif pédagogique |
 
-- Chaque badge affiche une **preuve mesurée** (cases, pièces, attaquants).
-- L'infobulle s'ouvre au survol et au focus clavier (`role=tooltip`,
-  `aria-describedby`), et se ferme avec `Échap`.
-- Si aucun motif n'est démontré, aucun badge n'est affiché.
+- API : `classifyMove` (type primaire) + `classifyMoveAllTags` (tous les tags).
+- Infobulle : survol / focus (`role=tooltip`), `Échap` pour fermer.
+- Historique enrichi : `#supa-history-feed` (`js/enriched-history.js`).
+- PGN enrichi : bouton ⬇ PGN (`js/enriched-pgn.js`) — NAG + `[%eval]` + tags.
+- Façade : `js/supachess-upgrade.js` (réutilise les modules, pas de double-bind).
 
-Tests : `test/move-pedagogy.test.cjs` (7 contrôles).
+Tests : `test/move-pedagogy.test.cjs` + `test/enriched-upgrade.test.cjs`.
 
 ## 4. Radar de compétence (`js/competence-radar.js`)
 

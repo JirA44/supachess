@@ -1,10 +1,7 @@
 /* move-pedagogy.js — typologies pédagogiques des coups + infobulle accessible.
-   Quatre familles : ghost (coup fantôme), probe (coup de sonde),
-   anchored (coup ancré), dual (double menace).
-   Chaque classification est calculée sur la position AVANT le coup et sur la
-   position APRÈS le coup, avec des coups légaux vérifiés (défense possible ou
-   non) : aucune intention n'est inventée, seuls des signaux vérifiables sont
-   affichés. Exportable en CommonJS pour les tests node --test. */
+   Sept familles : ghost, probe, anchored, dual, forced, tactical, missed.
+   Classifications géométriques sur FEN avant/après ; « missed » exige MultiPV
+   (bestUci + lossCp). Aucune intention inventée. Exportable CommonJS. */
 "use strict";
 const SupaChessMovePedagogy = (() => {
   const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
@@ -17,38 +14,87 @@ const SupaChessMovePedagogy = (() => {
   const isValidSquare = (square) => typeof square === "string" && /^[a-h][1-8]$/.test(square);
   const pieceValue = (type) => (Object.prototype.hasOwnProperty.call(PIECE_VALUES, type) ? PIECE_VALUES[type] : 0);
 
+  /** Priorité du type primaire (hors missed sauf si seul). */
+  const TYPE_ORDER = ["forced", "dual", "tactical", "ghost", "anchored", "probe", "missed"];
+  const TYPE_IDS = TYPE_ORDER.slice();
+
   const TYPES = {
     dual: {
       id: "dual",
-      label: "Double menace",
+      label: "⚡ Double menace",
+      shortLabel: "⚡ Dual",
+      emoji: "⚡",
       definition: "Le coup crée deux menaces simultanées : l'adversaire ne peut pas tout parer en même temps.",
       question: "Quelles sont les deux menaces ? Laquelle l'adversaire doit-il ignorer ?",
       pitfall: "Une double menace n'est pas gagnante si la seconde cible est simplement reprise.",
       signals: ["Cavalier ou pièce attaquant deux pièces de valeur", "Échec accompagné d'une menace matériel"],
+      example: "Cc6 attaque simultanément Ta8 et Fa7.",
     },
     ghost: {
       id: "ghost",
-      label: "Coup fantôme",
-      definition: "La pièce jouée semble exposée, mais l'adversaire n'a aucune prise légale sur elle : la défense est impossible.",
+      label: "👻 Coup fantôme",
+      shortLabel: "👻 Fantôme",
+      emoji: "👻",
+      definition: "La pièce jouée semble exposée, mais l'adversaire n'a aucune prise légale sur elle.",
       question: "Pourquoi l'adversaire ne peut-il pas reprendre ? Quelle pièce l'en empêche ?",
-      pitfall: "L'absence de prise légale doit être vérifiée : une defense peut être bloquée par un clouage.",
+      pitfall: "L'absence de prise légale doit être vérifiée : une défense peut être bloquée par un clouage.",
       signals: ["Case d'arrivée attaquée géométriquement", "Aucune capture adverse légale sur cette case"],
+      example: "Cf4 est « attaqué » par Tf8 mais aucune prise légale n'existe.",
     },
     anchored: {
       id: "anchored",
-      label: "Coup ancré",
-      definition: "Le coup vient protéger une pièce de ton camp qui est attaquée : tu ancres la position avant de compter.",
-      question: "Quelle pièce es-tu en train de sauver ? La protection est-elle suficiente ?",
+      label: "⚓ Coup ancré",
+      shortLabel: "⚓ Ancré",
+      emoji: "⚓",
+      definition: "Le coup protège une pièce de ton camp qui est attaquée.",
+      question: "Quelle pièce es-tu en train de sauver ? La protection est-elle suffisante ?",
       pitfall: "Protéger une pièce déjà perdue ne sert à rien : vérifie d'abord si elle est récupérable.",
       signals: ["Pièce de ton camp attaquée et désormais défendue par la pièce jouée"],
+      example: "Fd3 défend le Ce4 attaqué par Ta4.",
     },
     probe: {
       id: "probe",
-      label: "Coup de sonde",
-      definition: "Coup calme qui teste la défense adverse sans engagement : tu obliges l'adversaire à répondre.",
+      label: "🔍 Coup de sonde",
+      shortLabel: "🔍 Sonde",
+      emoji: "🔍",
+      definition: "Coup calme qui teste la défense adverse sans engagement.",
       question: "Quelle pièce testes-tu ? Quelle réponse adverse caches-tu ?",
       pitfall: "Sonder une pièce bien défendue sans plan de suite fait perdre un tempo.",
       signals: ["Coup sans prise ni échec", "La pièce jouée attaque une pièce adverse de valeur"],
+      example: "Ta5 attaque Ta8 sans prise immédiate.",
+    },
+    forced: {
+      id: "forced",
+      label: "🔒 Coup forcé",
+      shortLabel: "🔒 Forcé",
+      emoji: "🔒",
+      definition: "Un seul coup légal est disponible dans cette position.",
+      question: "Pourquoi n'y a-t-il qu'un seul coup légal ?",
+      pitfall: "Un coup forcé n'est pas forcément bon stratégiquement.",
+      signals: ["Exactement 1 coup légal dans la position avant"],
+      example: "Échec avec une seule parade légale.",
+    },
+    tactical: {
+      id: "tactical",
+      label: "💥 Coup tactique",
+      shortLabel: "💥 Tactique",
+      emoji: "💥",
+      definition: "Prise d'une pièce non défendue (valeur ≥ 3) ou prise avec échec.",
+      question: "La pièce capturée était-elle défendue ? L'échec force-t-il une réponse ?",
+      pitfall: "Une prise « gratuite » peut cacher un clouage ou une contre-attaque.",
+      signals: ["Capture d'une pièce ≥ 3 sans défenseur avant le coup", "Capture avec échec"],
+      example: "Prise d'une tour non défendue, éventuellement avec échec.",
+    },
+    missed: {
+      id: "missed",
+      label: "❌ Coup manqué",
+      shortLabel: "❌ Manqué",
+      emoji: "❌",
+      definition: "Stockfish préfère un autre coup (perte ≥ 30 cp) qui portait un motif pédagogique mesurable.",
+      question: "Quel était le meilleur coup ? Quel motif as-tu laissé passer ?",
+      pitfall: "Ne confonds pas une préférence moteur profonde avec une gaffe évidente.",
+      signals: ["lossCp ≥ 30 vs meilleur coup MultiPV", "Le meilleur coup a un type pédagogique"],
+      example: "Tu joues a3 (−80 cp) alors que Cc6 (dual) était le top Stockfish.",
     },
   };
 
@@ -136,7 +182,6 @@ const SupaChessMovePedagogy = (() => {
     try { return new Ctor(fen); } catch (_error) { return null; }
   }
 
-  /* Coups légaux de l'adversaire qui prennent la case donnée. */
   function legalCapturesOn(chess, square) {
     let moves = [];
     try { moves = chess.moves({ verbose: true }) || []; } catch (_error) { moves = []; }
@@ -145,32 +190,38 @@ const SupaChessMovePedagogy = (() => {
       .map((move) => ({ from: move.from, to: move.to, san: move.san }));
   }
 
-  /* Classifie un coup à partir de la position AVANT le coup. */
-  function classifyMove(input) {
-    const data = input || {};
-    const fenBefore = data.fenBefore;
-    const uci = String(data.uci || "");
-    if (!fenBefore || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) {
-      return { type: null, status: "INVALID_INPUT" };
-    }
-    const before = positionFrom(fenBefore);
-    if (!before) return { type: null, status: "ENGINE_UNAVAILABLE" };
-    const after = positionFrom(fenBefore);
-    if (!after) return { type: null, status: "ENGINE_UNAVAILABLE" };
-    const played = after.move({
-      from: uci.slice(0, 2),
-      to: uci.slice(2, 4),
-      promotion: uci.length === 5 ? uci[4] : undefined,
-    });
-    if (!played) return { type: null, status: "INVALID_MOVE" };
+  function makeTag(typeId, payload) {
+    const entry = TYPES[typeId];
+    return {
+      type: typeId,
+      label: entry.label,
+      shortLabel: entry.shortLabel,
+      emoji: entry.emoji,
+      status: "OK",
+      ...payload,
+    };
+  }
+
+  function collectGeometricTags(before, after, played, uci) {
+    const tags = [];
     const mover = before.turn();
     const enemy = other(mover);
     const movedPiece = after.get(played.to);
     const isCapture = Boolean(played.captured);
     const isCheck = after.in_check();
 
-    /* 1. Double menace : la pièce jouée attaque deux pièces de valeur,
-          ou donne échec tout enattaquant une pièce de valeur. */
+    let legalCount = 0;
+    try { legalCount = before.moves().length; } catch (_e) { legalCount = 0; }
+    if (legalCount === 1) {
+      tags.push(makeTag("forced", {
+        confidence: "confirmed",
+        san: played.san,
+        uci,
+        signals: { legalCount: 1, move: { from: played.from, to: played.to } },
+        caveat: "Seul coup légal : la suite n'est pas forcément favorable.",
+      }));
+    }
+
     const attackedTargets = [];
     for (const square of SQUARES) {
       if (square === played.to) continue;
@@ -186,10 +237,7 @@ const SupaChessMovePedagogy = (() => {
       });
     }
     if (attackedTargets.length >= 2 || (isCheck && attackedTargets.length >= 1)) {
-      return {
-        type: "dual",
-        label: TYPES.dual.label,
-        status: "OK",
+      tags.push(makeTag("dual", {
         confidence: attackedTargets.length >= 2 ? "confirmed" : "candidate",
         san: played.san,
         uci,
@@ -201,19 +249,39 @@ const SupaChessMovePedagogy = (() => {
         caveat: attackedTargets.length >= 2
           ? "Les cibles peuvent rester défendues : la double menace n'est gagnante que si la défense ne peut pas tout sauver."
           : "Échec et menace combinés : vérifie si la défense peut néanmoins parer les deux.",
-      };
+      }));
     }
 
-    /* 2. Coup fantôme : la case d'arrivée est attaquée mais aucune prise
-          adverse n'est légale (défense impossible). */
+    if (isCapture && played.captured) {
+      const capValue = pieceValue(played.captured);
+      const defendersBefore = attackersOf(before, played.to, enemy);
+      const hangingCapture = capValue >= 3 && defendersBefore.length === 0;
+      const captureCheck = isCheck;
+      if (hangingCapture || captureCheck) {
+        tags.push(makeTag("tactical", {
+          confidence: hangingCapture ? "confirmed" : "candidate",
+          san: played.san,
+          uci,
+          signals: {
+            captured: played.captured,
+            value: capValue,
+            hanging: hangingCapture,
+            check: captureCheck,
+            defendersBefore,
+            move: { from: played.from, to: played.to },
+          },
+          caveat: hangingCapture
+            ? "Pièce capturée sans défenseur avant le coup — vérifie les clouages."
+            : "Prise avec échec : calcule les parades avant de compter le matériel.",
+        }));
+      }
+    }
+
     if (!isCapture && movedPiece && pieceValue(movedPiece.type) >= 3) {
       const geometricAttackers = attackersOf(after, played.to, enemy);
       const recaptures = legalCapturesOn(after, played.to);
       if (geometricAttackers.length && !recaptures.length) {
-        return {
-          type: "ghost",
-          label: TYPES.ghost.label,
-          status: "OK",
+        tags.push(makeTag("ghost", {
           confidence: "candidate",
           san: played.san,
           uci,
@@ -225,11 +293,10 @@ const SupaChessMovePedagogy = (() => {
             legalRecaptures: [],
           },
           caveat: "Les attaquants géométriques ne peuvent pas prendre : vérifie s'ils sont cloués ou occupés.",
-        };
+        }));
       }
     }
 
-    /* 3. Coup ancré : la pièce jouée défend une pièce de ton camp attaquée. */
     if (movedPiece) {
       for (const square of SQUARES) {
         if (square === played.to) continue;
@@ -238,10 +305,7 @@ const SupaChessMovePedagogy = (() => {
         const enemyAttackers = attackersOf(after, square, enemy);
         if (!enemyAttackers.length) continue;
         if (!attacksSquare(after, played.to, square)) continue;
-        return {
-          type: "anchored",
-          label: TYPES.anchored.label,
-          status: "OK",
+        tags.push(makeTag("anchored", {
           confidence: "candidate",
           san: played.san,
           uci,
@@ -253,16 +317,13 @@ const SupaChessMovePedagogy = (() => {
             anchoredBy: played.to,
           },
           caveat: "La pièce protégée reste attaquée : une protection unique peut ne pas suffire.",
-        };
+        }));
+        break;
       }
     }
 
-    /* 4. Coup de sonde : coup calme qui attaque une pièce adverse. */
     if (!isCapture && !isCheck && attackedTargets.length >= 1) {
-      return {
-        type: "probe",
-        label: TYPES.probe.label,
-        status: "OK",
+      tags.push(makeTag("probe", {
         confidence: "candidate",
         san: played.san,
         uci,
@@ -271,10 +332,113 @@ const SupaChessMovePedagogy = (() => {
           move: { from: played.from, to: played.to },
         },
         caveat: "Sonder ne suffit pas : vérifie que la réponse adverse ne t'est pas favorable.",
-      };
+      }));
     }
 
-    return { type: null, status: "NO_SPECIFIC_PATTERN", san: played.san, uci };
+    return tags;
+  }
+
+  function pickPrimary(tags) {
+    for (const id of TYPE_ORDER) {
+      const found = tags.find((t) => t.type === id);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  /**
+   * Retourne tous les tags applicables + type primaire.
+   * extras: { bestUci, lossCp, bestSan } pour le tag missed (MultiPV).
+   */
+  function classifyMoveAllTags(input) {
+    const data = input || {};
+    const fenBefore = data.fenBefore;
+    const uci = String(data.uci || "");
+    if (!fenBefore || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) {
+      return { tags: [], primary: null, type: null, status: "INVALID_INPUT" };
+    }
+    const before = positionFrom(fenBefore);
+    if (!before) return { tags: [], primary: null, type: null, status: "ENGINE_UNAVAILABLE" };
+    const after = positionFrom(fenBefore);
+    if (!after) return { tags: [], primary: null, type: null, status: "ENGINE_UNAVAILABLE" };
+    const played = after.move({
+      from: uci.slice(0, 2),
+      to: uci.slice(2, 4),
+      promotion: uci.length === 5 ? uci[4] : undefined,
+    });
+    if (!played) return { tags: [], primary: null, type: null, status: "INVALID_MOVE" };
+
+    const tags = collectGeometricTags(before, after, played, uci);
+
+    const bestUci = data.bestUci ? String(data.bestUci) : null;
+    const lossCp = Number(data.lossCp);
+    if (bestUci && bestUci !== uci && Number.isFinite(lossCp) && lossCp >= 30
+        && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(bestUci)) {
+      const bestPack = classifyMoveAllTags({ fenBefore, uci: bestUci });
+      const bestUseful = (bestPack.tags || []).filter((t) => t.type && t.type !== "missed");
+      if (bestUseful.length) {
+        const bestTypes = bestUseful.map((t) => t.type);
+        tags.push(makeTag("missed", {
+          confidence: "candidate",
+          san: played.san,
+          uci,
+          signals: {
+            lossCp,
+            bestUci,
+            bestSan: data.bestSan || bestPack.primary?.san || null,
+            bestTypes,
+            bestPrimary: bestPack.primary?.type || null,
+          },
+          caveat: "Écart moteur ≥ 30 cp : le motif du meilleur coup est mesuré, pas inventé.",
+        }));
+      }
+    }
+
+    const primary = pickPrimary(tags);
+    if (!primary) {
+      return {
+        tags: [],
+        primary: null,
+        type: null,
+        status: "NO_SPECIFIC_PATTERN",
+        san: played.san,
+        uci,
+      };
+    }
+    return {
+      tags,
+      primary,
+      type: primary.type,
+      label: primary.label,
+      status: "OK",
+      confidence: primary.confidence,
+      san: played.san,
+      uci,
+      signals: primary.signals,
+      caveat: primary.caveat,
+      allTypes: tags.map((t) => t.type),
+    };
+  }
+
+  /** Compat : un seul type primaire (comportement historique). */
+  function classifyMove(input) {
+    const pack = classifyMoveAllTags(input);
+    if (!pack.type) {
+      return {
+        type: null,
+        status: pack.status,
+        san: pack.san,
+        uci: pack.uci,
+        tags: pack.tags || [],
+        allTypes: [],
+      };
+    }
+    return {
+      ...pack.primary,
+      tags: pack.tags,
+      allTypes: pack.allTypes,
+      status: "OK",
+    };
   }
 
   function describeType(typeId, catalogue) {
@@ -282,7 +446,6 @@ const SupaChessMovePedagogy = (() => {
     return source ? { ...TYPES[typeId], ...source } : null;
   }
 
-  /* Preuve courte affichée sous le badge : uniquement des faits mesurés. */
   function detailFor(classification) {
     if (!classification || !classification.signals) return "";
     const signals = classification.signals;
@@ -300,11 +463,20 @@ const SupaChessMovePedagogy = (() => {
       const target = signals.target || {};
       return `Teste ${target.square || "?"} (${target.piece || "?"}).`;
     }
+    if (classification.type === "forced") {
+      return `Seul coup légal (${signals.legalCount || 1}).`;
+    }
+    if (classification.type === "tactical") {
+      return `Prise ${signals.captured || "?"} (valeur ${signals.value || "?"})${signals.hanging ? ", non défendue" : ""}${signals.check ? " · échec" : ""}.`;
+    }
+    if (classification.type === "missed") {
+      const best = signals.bestSan || signals.bestUci || "?";
+      const types = (signals.bestTypes || []).join(", ");
+      return `Meilleur : ${best} (−${Math.round(signals.lossCp || 0)} cp)${types ? " · motifs " + types : ""}.`;
+    }
     return "";
   }
 
-  /* Badge de typologie sous la bulle de note : l'infobulle s'ouvre au survol
-     et au focus clavier (role=tooltip, aria-describedby). */
   function initPedagogyBadges(options) {
     if (typeof document === "undefined" || typeof window === "undefined") return null;
     const settings = options || {};
@@ -327,24 +499,40 @@ const SupaChessMovePedagogy = (() => {
       const move = history[ply - 1];
       if (!move) return;
       const uci = move.from + move.to + (move.promotion ? move.promotion : "");
-      const classification = classifyMove({ fenBefore, uci, san: move.san });
+      const grade = Array.isArray(game.moveGradeHistory)
+        ? game.moveGradeHistory.find((g) => Number(g.ply) === Number(ply))
+        : null;
+      const classification = classifyMove({
+        fenBefore,
+        uci,
+        san: move.san,
+        lossCp: grade && Number.isFinite(grade.lossCp) ? grade.lossCp : null,
+        bestUci: grade && grade.bestUci ? grade.bestUci : null,
+        bestSan: grade && grade.bestSan ? grade.bestSan : null,
+      });
       if (!classification || !classification.type) {
         container.hidden = true;
         container.replaceChildren();
         return;
       }
-      const entry = describeType(classification.type, settings.catalogue);
       container.hidden = false;
       container.replaceChildren();
-      const badge = document.createElement("span");
-      badge.className = "move-type-chip move-type-" + classification.type;
-      badge.setAttribute("data-move-type", classification.type);
-      badge.setAttribute("data-move-type-detail", detailFor(classification));
-      badge.setAttribute("tabindex", "0");
-      badge.setAttribute("role", "button");
-      badge.setAttribute("aria-label", `${entry.label} — ${entry.question}`);
-      badge.textContent = entry.label;
-      container.appendChild(badge);
+      const tagList = classification.tags && classification.tags.length
+        ? classification.tags
+        : [classification];
+      tagList.forEach((tag) => {
+        const entry = describeType(tag.type, settings.catalogue);
+        if (!entry) return;
+        const badge = document.createElement("span");
+        badge.className = "move-type-chip move-type-" + tag.type;
+        badge.setAttribute("data-move-type", tag.type);
+        badge.setAttribute("data-move-type-detail", detailFor(tag));
+        badge.setAttribute("tabindex", "0");
+        badge.setAttribute("role", "button");
+        badge.setAttribute("aria-label", `${entry.label} — ${entry.question}`);
+        badge.textContent = entry.shortLabel || entry.label;
+        container.appendChild(badge);
+      });
     }
 
     window.recordMoveGrade = function (ply, color, category, metadata) {
@@ -354,8 +542,6 @@ const SupaChessMovePedagogy = (() => {
     };
     return { render };
   }
-
-  /* ── Infobulle accessible ─────────────────────────────────────────── */
 
   function initMoveTypeTooltips(root, options) {
     if (typeof document === "undefined") return null;
@@ -399,6 +585,12 @@ const SupaChessMovePedagogy = (() => {
       question.className = "move-type-tooltip-question";
       question.textContent = entry.question;
       tooltip.append(title, definition, question);
+      if (entry.example) {
+        const ex = document.createElement("span");
+        ex.className = "move-type-tooltip-detail";
+        ex.textContent = "Ex. : " + entry.example;
+        tooltip.appendChild(ex);
+      }
       if (detail) {
         const extra = document.createElement("span");
         extra.className = "move-type-tooltip-detail";
@@ -466,11 +658,14 @@ const SupaChessMovePedagogy = (() => {
 
   return {
     TYPES,
+    TYPE_IDS,
+    TYPE_ORDER,
     PIECE_VALUES,
     attacksSquare,
     attackersOf,
     legalCapturesOn,
     classifyMove,
+    classifyMoveAllTags,
     describeType,
     detailFor,
     initMoveTypeTooltips,
