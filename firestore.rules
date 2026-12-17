@@ -59,14 +59,18 @@ service cloud.firestore {
 
     match /site_stats/{docId} {
       allow read: if true;
+      // unique_devices = stable localStorage browser profiles (honest metric).
+      // unique_visitors = legacy UA-fingerprint counter (kept readable, no longer written by clients).
       allow create: if docId == 'counters'
-        && request.resource.data.keys().hasOnly(['total_visits', 'unique_visitors', 'registered_users'])
+        && request.resource.data.keys().hasOnly(['total_visits', 'unique_visitors', 'unique_devices', 'registered_users'])
         && request.resource.data.keys().size() == 1
         && (
           (request.resource.data.keys().hasAny(['total_visits'])
             && request.resource.data.total_visits is int && request.resource.data.total_visits == 1)
           || (request.resource.data.keys().hasAny(['unique_visitors'])
             && request.resource.data.unique_visitors is int && request.resource.data.unique_visitors == 1)
+          || (request.resource.data.keys().hasAny(['unique_devices'])
+            && request.resource.data.unique_devices is int && request.resource.data.unique_devices == 1)
           || (request.resource.data.keys().hasAny(['registered_users'])
             && request.resource.data.registered_users is int && request.resource.data.registered_users == 1)
         );
@@ -77,6 +81,8 @@ service cloud.firestore {
             && isCounterIncrement(request.resource.data, resource.data, 'total_visits'))
           || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['unique_visitors'])
             && isCounterIncrement(request.resource.data, resource.data, 'unique_visitors'))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['unique_devices'])
+            && isCounterIncrement(request.resource.data, resource.data, 'unique_devices'))
           || (request.resource.data.diff(resource.data).affectedKeys().hasAny(['registered_users'])
             && isCounterIncrement(request.resource.data, resource.data, 'registered_users')
             && validRegisteredIncrement())
