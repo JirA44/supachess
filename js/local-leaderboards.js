@@ -212,20 +212,35 @@
     });
   }
 
+  function challengeRowKey(row) {
+    if (!row || typeof row !== "object") return "";
+    var uid = String(row.uid || "");
+    var isDevice = row.scope === DEVICE_SCOPE || uid.indexOf("local:") === 0;
+    if (isDevice) return "local:" + String(row.displayName || "").toLowerCase();
+    return String(uid || row.displayName || "").toLowerCase();
+  }
+
   function mergeChallengeRows(cloudRows, localRows, limit) {
     limit = limit || 100;
     var map = Object.create(null);
+    // Cloud first, then local. Device rows always key by local:name so a prior
+    // profile-side merge cannot duplicate the same appareil score.
     tagCloudRows(cloudRows).forEach(function (row) {
       if (!row || !(Number(row.bestScore) > 0 || Number(row.played) > 0)) return;
-      var key = String(row.uid || row.displayName || "").toLowerCase();
+      var key = challengeRowKey(row);
       if (!key) return;
+      var prev = map[key];
+      if (prev && Number(prev.bestScore) > Number(row.bestScore)) return;
       map[key] = row;
     });
     (localRows || []).forEach(function (row) {
       if (!row) return;
-      var key = "local:" + String(row.displayName || "").toLowerCase();
-      // Prefer keeping both: cloud under uid, local under local:name — don't overwrite cloud by name.
-      if (map[key] && Number(map[key].bestScore) >= Number(row.bestScore)) return;
+      var key = challengeRowKey(row) || "local:" + String(row.displayName || "").toLowerCase();
+      if (!key) return;
+      var prev = map[key];
+      if (prev && Number(prev.bestScore) >= Number(row.bestScore) && prev.scope === DEVICE_SCOPE) return;
+      // Prefer the explicit device row when scores tie / local refresh.
+      if (prev && prev.scope === CLOUD_SCOPE && Number(prev.bestScore) > Number(row.bestScore)) return;
       map[key] = row;
     });
     return Object.keys(map)

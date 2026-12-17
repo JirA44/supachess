@@ -55,6 +55,22 @@ test("merge keeps local when cloud empty", () => {
   assert.equal(merged[0].scope, "device");
 });
 
+test("merge dedupes device rows already included by profile merge", () => {
+  const api = loadApi({});
+  const device = {
+    uid: "local:survival:Local",
+    displayName: "Local",
+    bestScore: 6,
+    played: 1,
+    scope: "device",
+    scopeLabel: "sur cet appareil",
+  };
+  const merged = api.mergeChallengeRows([device], [device], 10);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].bestScore, 6);
+  assert.equal(merged[0].scope, "device");
+});
+
 test("leaderboards.js is offline-first for challenges", () => {
   assert.match(LEADERBOARDS, /getLocalChallengeRanking/);
   assert.match(LEADERBOARDS, /mergeChallengeRows/);
