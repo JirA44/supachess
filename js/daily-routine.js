@@ -670,8 +670,8 @@
   function persist() {
     api.saveState(safeStorage(), routineState);
     try {
-      if (window.SupaChessProgressionPath && typeof window.SupaChessProgressionPath.syncCheckpoint === "function") {
-        window.SupaChessProgressionPath.syncCheckpoint({
+      if (window.SupaChessProgressionPath && typeof window.SupaChessProgressionPath.notifyProgressionUpdated === "function") {
+        window.SupaChessProgressionPath.notifyProgressionUpdated({
           storage: safeStorage(),
           routineApi: api,
           persistCheckpoint: true,

@@ -165,6 +165,24 @@ const SupaChessProgressionPath = (() => {
     return unfinished;
   }
 
+  function normalizeThemeProgress(raw) {
+    const out = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+    Object.keys(raw).forEach((themeId) => {
+      if (!THEME_IDS.includes(themeId)) return;
+      const entry = raw[themeId];
+      if (!entry || typeof entry !== "object") return;
+      const solved = Number(entry.solved);
+      const total = Number(entry.total);
+      if (!Number.isFinite(solved) || solved < 0) return;
+      const item = { solved: Math.floor(solved) };
+      if (Number.isFinite(total) && total > 0) item.total = Math.floor(total);
+      if (entry.nextPuzzleId) item.nextPuzzleId = String(entry.nextPuzzleId);
+      out[themeId] = item;
+    });
+    return out;
+  }
+
   function readTacticsProgress(storage) {
     const progress = readJson(storage, KEYS.tacticsProgress, {});
     const solvedRaw = readJson(storage, KEYS.tacticsSolved, []);
@@ -176,21 +194,48 @@ const SupaChessProgressionPath = (() => {
       : [];
     const lastTheme = progress && THEME_IDS.includes(progress.lastTheme) ? progress.lastTheme : null;
     const lastPuzzleId = progress && progress.lastPuzzleId ? String(progress.lastPuzzleId) : null;
+    const themeProgress = normalizeThemeProgress(progress && progress.themeProgress);
     return {
       progress: progress && typeof progress === "object" && !Array.isArray(progress) ? progress : {},
       solvedIds,
       completedCategories,
       lastTheme,
       lastPuzzleId,
+      themeProgress,
       lastActivityAt: progress && progress.lastActivityAt ? String(progress.lastActivityAt) : null,
     };
   }
 
-  function tacticsHref(theme, puzzleId) {
+  function resumePuzzleForTheme(tactics, theme) {
+    if (!theme || !tactics) return null;
+    const solved = new Set((tactics.solvedIds || []).map(String));
+    const themeEntry = tactics.themeProgress && tactics.themeProgress[theme];
+    const candidates = [
+      themeEntry && themeEntry.nextPuzzleId,
+      tactics.lastTheme === theme ? tactics.lastPuzzleId : null,
+    ];
+    for (const id of candidates) {
+      if (id && !solved.has(String(id))) return String(id);
+    }
+    return null;
+  }
+
+  function themeProgressEvidence(tactics, theme) {
+    const entry = tactics && tactics.themeProgress && theme ? tactics.themeProgress[theme] : null;
+    if (!entry) return "";
+    if (Number.isFinite(entry.total) && entry.total > 0) {
+      return entry.solved + "/" + entry.total + " puzzle(s) validé(s) sur ce motif";
+    }
+    return entry.solved + " puzzle(s) validé(s) sur ce motif (total pack non enregistré)";
+  }
+
+  function tacticsHref(theme, puzzleId, options) {
     const params = new URLSearchParams();
+    const settings = options || {};
     if (theme && theme !== "all") params.set("theme", theme);
     else if (theme === "all") params.set("theme", "all");
     if (puzzleId) params.set("puzzle", puzzleId);
+    if (settings.resume || puzzleId) params.set("resume", "1");
     const query = params.toString();
     return TACTICS_PAGE + (query ? "?" + query : "");
   }
@@ -295,31 +340,37 @@ const SupaChessProgressionPath = (() => {
 
     if (tactics.lastTheme && !tactics.completedCategories.includes(tactics.lastTheme)) {
       const label = THEME_LABELS[tactics.lastTheme] || tactics.lastTheme;
+      const puzzleId = resumePuzzleForTheme(tactics, tactics.lastTheme);
+      const progressLine = themeProgressEvidence(tactics, tactics.lastTheme);
       out.push({
         id: "tactics_resume",
         priority: PRIORITY.tactics_resume,
         title: "Reprendre l’étude « " + label + " »",
-        evidence: "Pack motif non terminé (dernière activité tactique enregistrée"
-          + (tactics.lastPuzzleId ? " · puzzle " + tactics.lastPuzzleId : "")
-          + ").",
-        href: tacticsHref(tactics.lastTheme, tactics.lastPuzzleId),
+        evidence: "Pack motif non terminé"
+          + (progressLine ? " · " + progressLine : "")
+          + (puzzleId ? " · reprise puzzle " + puzzleId : " · reprise au pack")
+          + ".",
+        href: tacticsHref(tactics.lastTheme, puzzleId, { resume: true }),
         cta: "Reprendre le thème tactique",
         kind: "tactics",
         resumable: true,
-        detail: { theme: tactics.lastTheme, puzzleId: tactics.lastPuzzleId },
+        detail: { theme: tactics.lastTheme, puzzleId: puzzleId },
       });
     } else if (tactics.solvedIds.length > 0 && incomplete) {
       const label = THEME_LABELS[incomplete] || incomplete;
+      const puzzleId = resumePuzzleForTheme(tactics, incomplete);
+      const progressLine = themeProgressEvidence(tactics, incomplete);
       out.push({
         id: "tactics_resume",
         priority: PRIORITY.tactics_resume,
         title: "Continuer les thèmes tactiques",
-        evidence: tactics.solvedIds.length + " puzzle(s) résolu(s) · prochain pack incomplet : " + label + ".",
-        href: tacticsHref(incomplete),
+        evidence: tactics.solvedIds.length + " puzzle(s) résolu(s) · prochain pack incomplet : " + label
+          + (progressLine ? " · " + progressLine : "") + ".",
+        href: tacticsHref(incomplete, puzzleId, { resume: true }),
         cta: "Ouvrir le pack motif",
         kind: "tactics",
         resumable: true,
-        detail: { theme: incomplete },
+        detail: { theme: incomplete, puzzleId: puzzleId },
       });
     }
 
@@ -328,35 +379,76 @@ const SupaChessProgressionPath = (() => {
       const theme = tactics.lastTheme && !tactics.completedCategories.includes(tactics.lastTheme)
         ? tactics.lastTheme
         : (incomplete || "all");
+      const puzzleId = theme && theme !== "all" ? resumePuzzleForTheme(tactics, theme) : null;
+      const progressLine = theme && theme !== "all" ? themeProgressEvidence(tactics, theme) : "";
       out.push({
         id: "tactics_weak",
         priority: PRIORITY.tactics_weak,
         title: "Étudier un thème tactique faible",
         evidence: "Radar Tactique = " + tacticsAxis.value + "/100"
           + (tacticsAxis.detail ? " · " + tacticsAxis.detail : "")
+          + (progressLine ? " · " + progressLine : "")
           + (issueCount > 0 ? " · " + issueCount + " erreur(s)/gaffe(s) notée(s) dans l’historique." : "."),
-        href: tacticsHref(theme),
+        href: tacticsHref(theme, puzzleId, { resume: Boolean(puzzleId || (theme && theme !== "all")) }),
         cta: "Ouvrir TRAINING_TACTICS",
         kind: "tactics",
         resumable: Boolean(theme && theme !== "all"),
-        detail: { theme: theme, radarValue: tacticsAxis.value, issueCount: issueCount },
+        detail: { theme: theme, puzzleId: puzzleId, radarValue: tacticsAxis.value, issueCount: issueCount },
       });
     } else if (issueCount >= 5 && !out.some((step) => step.kind === "tactics")) {
       const theme = incomplete || "all";
+      const puzzleId = theme && theme !== "all" ? resumePuzzleForTheme(tactics, theme) : null;
       out.push({
         id: "tactics_weak",
         priority: PRIORITY.tactics_weak,
         title: "Travailler les thèmes tactiques",
         evidence: issueCount + " erreur(s)/gaffe(s) notée(s) dans les parties analysées (pas de score inventé).",
-        href: tacticsHref(theme),
+        href: tacticsHref(theme, puzzleId, { resume: Boolean(puzzleId || (theme && theme !== "all")) }),
         cta: "Ouvrir les études de motifs",
         kind: "tactics",
         resumable: false,
-        detail: { theme: theme, issueCount: issueCount },
+        detail: { theme: theme, puzzleId: puzzleId, issueCount: issueCount },
       });
     }
 
     return out;
+  }
+
+  function buildThemeStudyBlocks(tactics) {
+    const data = tactics || {};
+    const progress = data.themeProgress || {};
+    const completed = new Set(data.completedCategories || []);
+    const blocks = [];
+    for (const themeId of THEME_IDS) {
+      const entry = progress[themeId];
+      const hasProgress = entry && (entry.solved > 0 || (Number.isFinite(entry.total) && entry.total > 0));
+      const isLast = data.lastTheme === themeId;
+      const isDone = completed.has(themeId);
+      if (!hasProgress && !isLast && !isDone) continue;
+      const puzzleId = resumePuzzleForTheme(data, themeId);
+      const label = THEME_LABELS[themeId] || themeId;
+      let evidence = "";
+      if (entry && Number.isFinite(entry.total) && entry.total > 0) {
+        evidence = entry.solved + "/" + entry.total + " validé(s)";
+      } else if (entry) {
+        evidence = entry.solved + " validé(s)";
+      } else if (isDone) {
+        evidence = "Pack marqué terminé";
+      } else {
+        evidence = "Pack ouvert, progression non encore synchronisée";
+      }
+      blocks.push({
+        theme: themeId,
+        label: label,
+        solved: entry ? entry.solved : (isDone ? null : 0),
+        total: entry && Number.isFinite(entry.total) ? entry.total : null,
+        done: isDone,
+        active: isLast && !isDone,
+        href: tacticsHref(themeId, isDone ? null : puzzleId, { resume: !isDone }),
+        evidence: evidence,
+      });
+    }
+    return blocks;
   }
 
   function normalizeCheckpoint(raw, identityKey) {
@@ -503,10 +595,12 @@ const SupaChessProgressionPath = (() => {
           priority: PRIORITY.radar_weak,
           title: "Travailler l’axe « " + axis.label + " »",
           evidence: "Radar calculé sur tes demi-coups notés : " + axis.label + " = " + axis.value + "/100" + (axis.detail ? " · " + axis.detail : "") + ".",
-          href: isTactics ? tacticsHref(incomplete || "all") : "book-lessons.html?next=1",
+          href: isTactics
+            ? tacticsHref(incomplete || "all", incomplete ? resumePuzzleForTheme(readTacticsProgress(storage), incomplete) : null, { resume: Boolean(incomplete) })
+            : "book-lessons.html?next=1",
           cta: isTactics ? "Ouvrir un pack motif" : "Ouvrir une leçon ciblée",
           kind: "radar",
-          resumable: false,
+          resumable: Boolean(isTactics && incomplete),
           detail: { axis: axis.key, value: axis.value },
         });
       }
@@ -598,6 +692,7 @@ const SupaChessProgressionPath = (() => {
       /* Keep stored checkpoint if still has href; do not invent a new one. */
     }
 
+    const tacticsSnapshot = readTacticsProgress(storage);
     return {
       generatedAt: now.toISOString(),
       todayKey,
@@ -605,6 +700,8 @@ const SupaChessProgressionPath = (() => {
       count: steps.length,
       steps,
       resume: resume,
+      tactics: tacticsSnapshot,
+      themeStudies: buildThemeStudyBlocks(tacticsSnapshot),
       emptyReason: steps.length
         ? null
         : "Aucune action prioritaire détectée à partir des données locales (diagnostic terminé, routine du jour faite, pas d’axe radar faible mesurable, pas de leçon/thème tactique en cours).",
@@ -617,15 +714,60 @@ const SupaChessProgressionPath = (() => {
     return report.resume || null;
   }
 
+  function notifyProgressionUpdated(options) {
+    const resume = syncCheckpoint(options);
+    refreshTopbarResume(options);
+    try {
+      if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+        window.dispatchEvent(new CustomEvent("supachess:progression-updated", { detail: { resume: resume } }));
+      }
+    } catch (_error) {
+      /* ignore */
+    }
+    return resume;
+  }
+
   function touchCheckpoint(partial, options) {
     const settings = options || {};
     const storage = settings.storage || (typeof localStorage !== "undefined" ? localStorage : null);
     const identityKey = resolveIdentityKey(settings);
     const current = getCheckpoint(storage, { identityKey: identityKey }) || {};
-    return writeCheckpoint(storage, Object.assign({}, current, partial || {}, {
+    const written = writeCheckpoint(storage, Object.assign({}, current, partial || {}, {
       updatedAt: new Date().toISOString(),
       source: (partial && partial.source) || "explicit",
     }), { identityKey: identityKey });
+    refreshTopbarResume(settings);
+    return written;
+  }
+
+  function refreshTopbarResume(options) {
+    if (typeof document === "undefined") return null;
+    const settings = options || {};
+    const storage = settings.storage || (typeof localStorage !== "undefined" ? localStorage : null);
+    const profileBtn = document.getElementById("topbar-profile-btn");
+    if (!profileBtn || !profileBtn.parentNode) return null;
+    let link = document.getElementById("topbar-resume-btn");
+    let resume = getCheckpoint(storage, settings);
+    if (!resume || !resume.href) {
+      const report = recommendNextSteps(Object.assign({}, settings, { persistCheckpoint: true, limit: 8 }));
+      resume = report.resume;
+    }
+    if (!resume || !resume.href) {
+      if (link) link.remove();
+      return null;
+    }
+    if (!link) {
+      link = document.createElement("a");
+      link.id = "topbar-resume-btn";
+      link.className = "topbar-resume-btn";
+      profileBtn.parentNode.insertBefore(link, profileBtn);
+    }
+    link.href = resume.href;
+    link.dataset.resumeKind = resume.kind || "";
+    link.textContent = "↩ Reprendre";
+    link.title = resume.title || "Reprendre où tu t’étais arrêté";
+    link.setAttribute("aria-label", (resume.cta || "Reprendre") + " : " + (resume.title || ""));
+    return link;
   }
 
   function escapeHtml(value) {
@@ -640,7 +782,7 @@ const SupaChessProgressionPath = (() => {
   function renderResumeBanner(resume) {
     if (!resume || !resume.href) return "";
     const cta = resume.cta || "Reprendre";
-    return '<section class="profile-resume-banner" aria-labelledby="profile-resume-title">' +
+    return '<section class="profile-resume-banner" aria-labelledby="profile-resume-title" data-resume-banner="1">' +
       '<div class="profile-resume-heading">' +
       '<h3 id="profile-resume-title">Reprendre</h3>' +
       '<p class="profile-progression-lead">Point de reprise exact enregistré sur cet appareil'
@@ -654,12 +796,44 @@ const SupaChessProgressionPath = (() => {
       "</a></div></section>";
   }
 
+  function renderTacticsThemesPanel(tactics) {
+    const blocks = buildThemeStudyBlocks(tactics);
+    if (!blocks.length) return "";
+    const items = blocks.map((block) => {
+      const percent = block.total && block.total > 0 && Number.isFinite(block.solved)
+        ? Math.max(0, Math.min(100, Math.round((block.solved / block.total) * 100)))
+        : null;
+      const meter = percent === null
+        ? ""
+        : '<span class="profile-motif-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'
+          + percent + '" aria-label="Progression ' + escapeHtml(block.label) + '">'
+          + '<span style="width:' + percent + '%"></span></span>';
+      const status = block.done ? "terminé" : (block.active ? "en cours" : "ouvert");
+      return '<li class="profile-motif-card' + (block.active ? " is-active" : "") + (block.done ? " is-done" : "")
+        + '" data-motif-theme="' + escapeHtml(block.theme) + '">'
+        + '<div class="profile-motif-body"><strong>' + escapeHtml(block.label) + "</strong>"
+        + '<p class="profile-progression-evidence">' + escapeHtml(block.evidence) + " · " + status + "</p>"
+        + meter + "</div>"
+        + '<a class="profile-progression-cta" href="' + escapeHtml(block.href) + '">'
+        + (block.done ? "Revoir le pack" : (block.active ? "Reprendre le pack" : "Ouvrir le pack"))
+        + "</a></li>";
+    }).join("");
+    return '<section class="profile-motif-studies" aria-labelledby="profile-motif-title">'
+      + '<div class="profile-progression-heading">'
+      + '<h3 id="profile-motif-title">Études de motifs tactiques</h3>'
+      + '<p class="profile-progression-lead">Progression par thème à partir des packs réellement ouverts ou validés sur cet appareil (aucun total inventé).</p>'
+      + "</div><ul class=\"profile-motif-list\">" + items + "</ul></section>";
+  }
+
   function renderProgressionPanel(report, options) {
     const settings = options || {};
     const limit = Number.isFinite(Number(settings.limit)) ? Number(settings.limit) : 3;
     const data = report || { steps: [], emptyReason: "Données indisponibles.", resume: null };
     const steps = Array.isArray(data.steps) ? data.steps.slice(0, limit) : [];
     const resumeHtml = renderResumeBanner(data.resume);
+    const storage = settings.storage || (typeof localStorage !== "undefined" ? localStorage : null);
+    const tactics = data.tactics || (storage ? readTacticsProgress(storage) : null);
+    const motifsHtml = settings.includeMotifs === false ? "" : renderTacticsThemesPanel(tactics);
     let cards = "";
     if (!steps.length) {
       cards = '<p class="profile-progression-empty">' + escapeHtml(data.emptyReason || "Pas encore assez de données locales pour recommander une étape.") + "</p>" +
@@ -680,7 +854,7 @@ const SupaChessProgressionPath = (() => {
       '<div class="profile-progression-heading">' +
       '<h3 id="profile-progression-title">Prochaines étapes</h3>' +
       '<p class="profile-progression-lead">Priorisées à partir de tes données locales uniquement (diagnostic, routine, thèmes tactiques, radar, erreurs, leçons, analyses).</p>' +
-      "</div>" + cards + "</section>";
+      "</div>" + cards + "</section>" + motifsHtml;
   }
 
   function renderProfileRadarSection(options) {
@@ -730,6 +904,14 @@ const SupaChessProgressionPath = (() => {
     return { host, report };
   }
 
+  if (typeof window !== "undefined" && typeof document !== "undefined") {
+    const bootTopbar = () => {
+      try { refreshTopbarResume({}); } catch (_error) { /* ignore */ }
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootTopbar);
+    else bootTopbar();
+  }
+
   return {
     KEYS,
     PRIORITY,
@@ -740,21 +922,31 @@ const SupaChessProgressionPath = (() => {
     resolveIdentityKey,
     recommendNextSteps,
     syncCheckpoint,
+    notifyProgressionUpdated,
     touchCheckpoint,
     getCheckpoint,
     writeCheckpoint,
     clearCheckpoint,
+    refreshTopbarResume,
     renderProgressionPanel,
     renderResumeBanner,
+    renderTacticsThemesPanel,
     renderProfileRadarSection,
     mountInProfile,
     weakRadarAxes,
     pendingAnalysisCount,
     unfinishedLessons,
     readTacticsProgress,
+    buildThemeStudyBlocks,
+    resumePuzzleForTheme,
     tacticsHref,
   };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = SupaChessProgressionPath;
-if (typeof window !== "undefined") window.SupaChessProgressionPath = SupaChessProgressionPath;
+if (typeof window !== "undefined") {
+  window.SupaChessProgressionPath = SupaChessProgressionPath;
+  window.refreshSupaChessTopbarResume = function (options) {
+    return SupaChessProgressionPath.refreshTopbarResume(options || {});
+  };
+}

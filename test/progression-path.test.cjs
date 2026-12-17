@@ -166,6 +166,10 @@ test("thème tactique en cours entre dans le chemin + checkpoint", () => {
       lastTheme: "fork",
       lastPuzzleId: "fork-2",
       lastActivityAt: "2026-12-17T09:00:00.000Z",
+      themeProgress: {
+        fork: { solved: 1, total: 12, nextPuzzleId: "fork-2" },
+        pin: { solved: 0, total: 4, nextPuzzleId: "pin-1" },
+      },
     }),
     supachess_tactics_v2: JSON.stringify(["fork-1"]),
   });
@@ -175,18 +179,54 @@ test("thème tactique en cours entre dans le chemin + checkpoint", () => {
   assert.match(tactics.href, /TRAINING_TACTICS\.html/);
   assert.match(tactics.href, /theme=fork/);
   assert.match(tactics.href, /puzzle=fork-2/);
+  assert.match(tactics.href, /resume=1/);
+  assert.match(tactics.evidence, /1\/12/);
   assert.equal(report.resume.kind, "tactics");
+  assert.ok(report.themeStudies.some((block) => block.theme === "fork" && block.solved === 1 && block.total === 12));
 });
 
-test("bannière Reprendre dans le HTML profil", () => {
+test("reprise mid-pack ignore un puzzle déjà résolu", () => {
+  const storage = memoryStorage({
+    "supachess-level-diagnostic": JSON.stringify({ active: false, completed: true, finishedAt: "2026-12-16T10:00:00.000Z" }),
+    "supachess-daily-routine-v1": JSON.stringify({
+      version: 1,
+      dayKey: "2026-12-17",
+      completed: true,
+      steps: { lesson: { done: true }, woodpecker: { done: true }, slowgame: { done: true } },
+      completedDays: ["2026-12-17"],
+    }),
+    chessnova_training_tactics: JSON.stringify({
+      completedCategories: [],
+      solvedPuzzleIds: ["fork-2"],
+      lastTheme: "fork",
+      lastPuzzleId: "fork-2",
+      themeProgress: { fork: { solved: 1, total: 12, nextPuzzleId: "fork-3" } },
+      lastActivityAt: "2026-12-17T09:00:00.000Z",
+    }),
+    supachess_tactics_v2: JSON.stringify(["fork-2"]),
+  });
+  const report = progression.recommendNextSteps({ storage, now: new Date("2026-12-17T10:00:00"), limit: 5, radarApi: radar });
+  const tactics = report.steps.find((step) => step.id === "tactics_resume");
+  assert.ok(tactics);
+  assert.match(tactics.href, /puzzle=fork-3/);
+  assert.equal(tactics.detail.puzzleId, "fork-3");
+});
+
+test("bannière Reprendre + blocs motifs dans le HTML profil", () => {
   const html = progression.renderProgressionPanel({
     resume: {
       kind: "tactics",
       title: "Reprendre l’étude « Fourchettes »",
       evidence: "Pack motif non terminé.",
-      href: "https://jira44.github.io/supachess-web/TRAINING_TACTICS.html?theme=fork",
+      href: "https://jira44.github.io/supachess-web/TRAINING_TACTICS.html?theme=fork&resume=1",
       cta: "Reprendre le thème tactique",
       identityKey: "guest",
+    },
+    tactics: {
+      lastTheme: "fork",
+      completedCategories: [],
+      solvedIds: ["fork-1"],
+      themeProgress: { fork: { solved: 1, total: 12, nextPuzzleId: "fork-2" } },
     },
     steps: [],
     emptyReason: "ok",
@@ -194,6 +234,9 @@ test("bannière Reprendre dans le HTML profil", () => {
   assert.match(html, /profile-resume-banner/);
   assert.match(html, /Reprendre le thème tactique/);
   assert.match(html, /theme=fork/);
+  assert.match(html, /profile-motif-studies/);
+  assert.match(html, /Fourchettes/);
+  assert.match(html, /1\/12/);
 });
 
 test("identité uid préférée pour la clé checkpoint", () => {

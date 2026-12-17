@@ -249,6 +249,9 @@ function reviewHistorySave(pgn, headers = {}, correctionExercises = [], analysis
   }
   reviewHistoryRender("PGN enregistré sur cet appareil.");
   if (typeof gamesRenderPanel === "function") gamesRenderPanel();
+  if (window.SupaChessProgressionPath && typeof window.SupaChessProgressionPath.notifyProgressionUpdated === "function") {
+    try { window.SupaChessProgressionPath.notifyProgressionUpdated({}); } catch (_progressionErr) { /* ignore */ }
+  }
   return true;
 }
 

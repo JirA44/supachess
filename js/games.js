@@ -427,6 +427,10 @@ function gamesAutoSave() {
   if (i >= 0) arr[i] = entry; else arr.push(entry);
   gamesStore(arr);
   if (gamesIsCompleted(entry) && window.SupaCoachLongitudinal) window.SupaCoachLongitudinal.recordGame(entry);
+  if (gamesIsCompleted(entry) && window.SupaChessProgressionPath
+      && typeof window.SupaChessProgressionPath.notifyProgressionUpdated === "function") {
+    try { window.SupaChessProgressionPath.notifyProgressionUpdated({}); } catch (_progressionErr) { /* ignore */ }
+  }
   gamesRenderPanel();
   gamesSubmitTimedRanking(entry);
 }
