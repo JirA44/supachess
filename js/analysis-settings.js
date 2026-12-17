@@ -51,6 +51,7 @@
   }
   function trainingAidsLocked() {
     if (window.SupaChessIsCorrectionExercise?.()) return false;
+    if (typeof window.SupaChessPreMoveAidsAllowed === "function") return !window.SupaChessPreMoveAidsAllowed();
     let diagnosticActive = false;
     try { diagnosticActive = Boolean(JSON.parse(localStorage.getItem("supachess-level-diagnostic") || "null")?.active); } catch (_) {}
     try {
@@ -71,7 +72,7 @@
       button.setAttribute("aria-pressed", String(effectiveValue));
       const locked = button.dataset.setting === "showArrows" && trainingAidsLocked();
       button.disabled = locked;
-      if (locked) button.title = "Flèches désactivées pendant le diagnostic ou une partie sans aide";
+      if (locked) button.title = window.SupaChessGameTypeAids?.lockReasonFr?.() || "Flèches désactivées pour ce type de partie";
       else if (button.dataset.setting === "showArrows") button.removeAttribute("title");
     });
     const slider = document.getElementById("analysis-multipv");

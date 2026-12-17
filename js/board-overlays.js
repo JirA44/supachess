@@ -288,7 +288,7 @@ const SupaChessBoardOverlays = (() => {
     const renderer = createOverlayRenderer(board);
     if (!renderer) return null;
     let enabled = false;
-    let diagnosticLocked = false;
+    let gameTypeLocked = false;
     let lastFen = "";
     let lastTime = 0;
 
@@ -298,20 +298,23 @@ const SupaChessBoardOverlays = (() => {
       } catch (_error) { return null; }
     }
 
-    function diagnosticActive() {
+    function preMoveAidsBlocked() {
       try {
+        if (typeof window !== "undefined" && typeof window.SupaChessPreMoveAidsAllowed === "function") {
+          return !window.SupaChessPreMoveAidsAllowed();
+        }
         const diagnostic = JSON.parse(localStorage.getItem("supachess-level-diagnostic") || "null");
         return Boolean(diagnostic && diagnostic.active);
       } catch (_error) { return false; }
     }
 
     function syncLockUi() {
-      button.disabled = diagnosticLocked;
-      if (diagnosticLocked) {
+      button.disabled = gameTypeLocked;
+      if (gameTypeLocked) {
         enabled = false;
         button.setAttribute("aria-pressed", "false");
-        button.textContent = "Calques pédagogiques : désactivés pendant le diagnostic";
-        button.title = "Aide désactivée pendant le diagnostic de niveau";
+        button.textContent = "Calques pédagogiques : OFF (type de partie)";
+        button.title = window.SupaChessGameTypeAids?.lockReasonFr?.() || "Calques désactivés pour ce type de partie";
         renderer.render({});
         return;
       }
@@ -322,15 +325,17 @@ const SupaChessBoardOverlays = (() => {
         : "Active l'affichage des signaux pédagogiques vérifiables sur l'échiquier.";
     }
 
-    function lockForDiagnostic(locked) {
-      diagnosticLocked = Boolean(locked) || diagnosticActive();
-      if (diagnosticLocked) enabled = false;
+    function lockForGameType(locked) {
+      gameTypeLocked = locked == null ? preMoveAidsBlocked() : Boolean(locked);
+      if (gameTypeLocked) enabled = false;
       syncLockUi();
-      if (!diagnosticLocked && enabled) update(true);
+      if (!gameTypeLocked && enabled) update(true);
     }
+    /** @deprecated alias — préférer lockForGameType */
+    function lockForDiagnostic(locked) { lockForGameType(locked); }
 
     function update(force) {
-      if (diagnosticLocked) {
+      if (gameTypeLocked) {
         renderer.render({});
         return;
       }
@@ -358,7 +363,7 @@ const SupaChessBoardOverlays = (() => {
     }
 
     button.addEventListener("click", () => {
-      if (diagnosticLocked) return;
+      if (gameTypeLocked) return;
       enabled = !enabled;
       syncLockUi();
       if (!enabled) renderer.render({});
@@ -373,11 +378,14 @@ const SupaChessBoardOverlays = (() => {
         return result;
       };
     }
-    lockForDiagnostic(diagnosticActive());
-    window.addEventListener("supachess:level-diagnostic-change", () => lockForDiagnostic(diagnosticActive()));
-    document.addEventListener("supachess:level-diagnostic-change", () => lockForDiagnostic(diagnosticActive()));
+    lockForGameType(preMoveAidsBlocked());
+    const resync = () => lockForGameType(preMoveAidsBlocked());
+    window.addEventListener("supachess:level-diagnostic-change", resync);
+    document.addEventListener("supachess:level-diagnostic-change", resync);
+    window.addEventListener("supachess:unassisted-mode-change", resync);
+    document.addEventListener("supachess:unassisted-mode-change", resync);
     renderer.render({});
-    return { update, renderer, isEnabled: () => enabled && !diagnosticLocked, lockForDiagnostic };
+    return { update, renderer, isEnabled: () => enabled && !gameTypeLocked, lockForGameType, lockForDiagnostic };
   }
 
   /* ── Rendu SVG ─────────────────────────────────────────────────────── */

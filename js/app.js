@@ -77,9 +77,12 @@ const DOTS_STORAGE_KEY = "supachess-show-candidate-dots";
 const MOVE_DOTS_STORAGE_KEY = "supachess-show-legal-move-dots";
 const EVALBAR_PREFERENCE_KEY = "supachess-evalbar-visible-v1";
 const LEVEL_DIAGNOSTIC_KEY = "supachess-level-diagnostic";
-/** 1 missclick (annulation) autorisé par partie — pas 3. */
+/** Plafond loisir par défaut ; la matrice `SupaChessGameTypeAids` prime (diag=1, fair=0, etc.). */
 const UNDO_LIMIT_PER_GAME = 1;
-function getUndoLimitPerGame() { return UNDO_LIMIT_PER_GAME; }
+function getUndoLimitPerGame() {
+  const limit = window.SupaChessGameTypeAids?.getMissclickLimit?.();
+  return Number.isFinite(limit) ? Math.max(0, limit) : UNDO_LIMIT_PER_GAME;
+}
 window.SupaChessGetUndoLimit = getUndoLimitPerGame;
 function readLevelDiagnostic() {
   try { return JSON.parse(localStorage.getItem(LEVEL_DIAGNOSTIC_KEY) || "null"); }
@@ -97,12 +100,35 @@ let correctionExerciseModeActive = false;
 let correctionModeRestore = null;
 function isUnassistedAidLockActive() { return state.unassistedGame && !correctionExerciseModeActive && !isReviewDisplayActive(); }
 
-/** UI live (bulles / notes sur cases) : respect unassisted + toggle pré-partie. Calcul grades toujours actif. */
+/** Aides pré-coup selon le type de partie (matrice) — pas un verrou « anti-triche » global. */
+function currentGameTypeId() {
+  return window.SupaChessGameTypeAids?.resolveCurrentGameType?.() || (isLevelDiagnosticActive() ? "diagnostic" : "vs_engine_leisure");
+}
+function isPreMoveAidLockActive() {
+  const api = window.SupaChessGameTypeAids;
+  if (api && typeof api.preMoveAidsAllowed === "function") return !api.preMoveAidsAllowed();
+  return isLevelDiagnosticActive() || isUnassistedAidLockActive();
+}
+function isEvalBarAidLockActive() {
+  const api = window.SupaChessGameTypeAids;
+  if (api && typeof api.evalBarAllowed === "function") return !api.evalBarAllowed();
+  return isPreMoveAidLockActive() && state.gameMode !== "supa-vs-supa";
+}
+function preMoveAidLockReason() {
+  return window.SupaChessGameTypeAids?.lockReasonFr?.() || "Aides pré-coup désactivées pour ce type de partie.";
+}
+
+/** UI live post-coup : selon matrice (diag OK ; sans aide classé OFF). Calcul grades toujours possible en silence. */
 function isLiveMoveAnalysisUiVisible(opts = {}) {
   const trackSupaSelfPlay = opts.allowSupaSelfPlay && state.gameMode === "supa-vs-supa";
   if (trackSupaSelfPlay) return true;
-  if (state.unassistedGame) return false;
   if (opts.gameOver || state.phase === "gameover" || isReviewDisplayActive()) return true;
+  const api = window.SupaChessGameTypeAids;
+  if (api && typeof api.postMoveAnalysisAllowed === "function") {
+    if (!api.postMoveAnalysisAllowed()) return false;
+  } else if (state.unassistedGame && !isLevelDiagnosticActive()) {
+    return false;
+  }
   return window.SupaLiveAnalysis?.shouldShowLiveUi?.({ gameOver: false }) !== false;
 }
 
@@ -255,7 +281,7 @@ function syncLevelDiagnosticBanner() {
     const prefix = diagnostic.defaultActivation ? "Diagnostic de niveau activé par défaut : " : "Diagnostic actif : ";
     const totalEligible = countEligibleStockfishGames();
     const earlierOrUncounted = Math.max(0, totalEligible - count);
-    banner.textContent = prefix + count + "/10 parties terminées contre Stockfish depuis son activation. Repère global : " + totalEligible + " partie(s) admissible(s) dans l’historique; " + earlierOrUncounted + " ne sont pas retenues dans ce diagnostic. Pendant le diagnostic : coaching pré-coup, bulles, points chauds/froids, barre d’évaluation, flèches, calques et modes pédagogiques restent désactivés (1 missclick autorisé par partie). L’analyse après un demi-coup joué reste disponible.";
+    banner.textContent = prefix + count + "/10 parties terminées contre Stockfish depuis son activation. Repère global : " + totalEligible + " partie(s) admissible(s) dans l’historique; " + earlierOrUncounted + " ne sont pas retenues dans ce diagnostic. Type « diagnostic » : aides pré-coup OFF (coaching, bulles, points chauds/froids, barre d’éval, flèches, calques) · 1 missclick/partie · analyse après demi-coup joué OK.";
   } else if (diagnostic.completed) {
     setToggle(true, false, "Relancer le diagnostic");
     banner.hidden = false;
@@ -308,29 +334,25 @@ boardUI.showMoveDots = levelDiagnosticLockWasActive && !diagnosticAidsInitialize
 function syncDotsButton() {
   const button = $("btn-dots");
   if (!button) return;
-  const unassistedLocked = isUnassistedAidLockActive();
-  const diagnosticLocked = isDiagnosticControlLockActive();
-  const locked = unassistedLocked || diagnosticLocked;
+  const locked = isPreMoveAidLockActive();
   const candidatesPanel = $("candidates-panel");
   if (candidatesPanel) {
     candidatesPanel.hidden = locked;
     candidatesPanel.setAttribute("aria-hidden", String(locked));
   }
   button.disabled = locked;
-  button.title = diagnosticLocked ? "Aide désactivée pendant le diagnostic" : unassistedLocked ? "Aide désactivée pour cette partie" : "Afficher ou masquer les bulles candidates";
-  button.textContent = locked ? "Bulles candidates : désactivées pendant le diagnostic" : "Bulles candidates : " + (boardUI.showDots ? "ON" : "OFF");
+  button.title = locked ? preMoveAidLockReason() : "Afficher ou masquer les bulles candidates";
+  button.textContent = locked ? "Bulles candidates : OFF (type de partie)" : "Bulles candidates : " + (boardUI.showDots ? "ON" : "OFF");
   button.setAttribute("aria-pressed", String(!locked && boardUI.showDots));
   syncLevelDiagnosticBanner();
 }
 function syncMoveDotsButton() {
   const button = $("btn-move-dots");
   if (!button) return;
-  const unassistedLocked = isUnassistedAidLockActive();
-  const diagnosticLocked = isDiagnosticControlLockActive();
-  const locked = unassistedLocked || diagnosticLocked;
+  const locked = isPreMoveAidLockActive();
   button.disabled = locked;
-  button.title = diagnosticLocked ? "Aide désactivée pendant le diagnostic" : unassistedLocked ? "Aide désactivée pour cette partie" : "Afficher ou masquer les points de coups possibles";
-  button.textContent = locked ? "Points chauds/froids : désactivés pendant le diagnostic" : "Points chauds/froids : " + (boardUI.showMoveDots ? "ON" : "OFF");
+  button.title = locked ? preMoveAidLockReason() : "Afficher ou masquer les points de coups possibles";
+  button.textContent = locked ? "Points chauds/froids : OFF (type de partie)" : "Points chauds/froids : " + (boardUI.showMoveDots ? "ON" : "OFF");
   button.setAttribute("aria-pressed", String(!locked && boardUI.showMoveDots));
 }
 function syncEvalBarToggle() {
@@ -340,20 +362,18 @@ function syncEvalBarToggle() {
   if (!bar || !button) return;
   let preferred = true;
   try { preferred = localStorage.getItem(EVALBAR_PREFERENCE_KEY) !== "false"; } catch (_) {}
-  const diagnosticLocked = isDiagnosticControlLockActive();
-  const unassistedLocked = isUnassistedAidLockActive() && state.gameMode !== "supa-vs-supa";
-  const locked = diagnosticLocked || unassistedLocked;
+  const locked = isEvalBarAidLockActive();
   const visible = preferred && !locked;
   bar.hidden = !visible;
   if (label) label.hidden = !visible;
   button.disabled = locked;
   button.setAttribute("aria-pressed", String(visible));
-  button.textContent = diagnosticLocked ? "Barre d’évaluation : désactivée pendant le diagnostic" : locked ? "Barre d’évaluation : désactivée pour cette partie" : "Barre d’évaluation : " + (visible ? "ON" : "OFF");
+  button.textContent = locked ? "Barre d’évaluation : OFF (type de partie)" : "Barre d’évaluation : " + (visible ? "ON" : "OFF");
   window.SupaChessEvalBarVisible = visible;
 }
 const evalBarToggle = $("btn-evalbar-toggle");
 if (evalBarToggle) evalBarToggle.addEventListener("click", () => {
-  if ((isUnassistedAidLockActive() && state.gameMode !== "supa-vs-supa") || isDiagnosticControlLockActive()) return;
+  if (isEvalBarAidLockActive()) return;
   const visible = evalBarToggle.getAttribute("aria-pressed") !== "true";
   try { localStorage.setItem(EVALBAR_PREFERENCE_KEY, String(visible)); } catch (_) {}
   syncEvalBarToggle();
@@ -380,13 +400,13 @@ function applyLevelDiagnosticLock() {
     boardUI.showDots = false;
     boardUI.showMoveDots = false;
   }
-  if (active || isUnassistedAidLockActive()) {
+  if (active || isPreMoveAidLockActive()) {
     boardUI.showDots = false;
     boardUI.showMoveDots = false;
     try {
       localStorage.setItem(DOTS_STORAGE_KEY, "false");
       localStorage.setItem(MOVE_DOTS_STORAGE_KEY, "false");
-      localStorage.setItem(EVALBAR_PREFERENCE_KEY, "false");
+      if (isEvalBarAidLockActive()) localStorage.setItem(EVALBAR_PREFERENCE_KEY, "false");
     } catch (_) {}
   }
   if (active && state.phase === "coach") {
@@ -410,12 +430,10 @@ function applyLevelDiagnosticLock() {
     } catch (_) {}
   }
   levelDiagnosticLockWasActive = active;
-  if (active) {
+  if (isPreMoveAidLockActive()) {
     try { window.SupaChessExperimentalMoves?.setMode?.("off"); } catch (_) {}
-    try { window.SupaChessPedagogyOverlayPanel?.lockForDiagnostic?.(true); } catch (_) {}
-  } else {
-    try { window.SupaChessPedagogyOverlayPanel?.lockForDiagnostic?.(false); } catch (_) {}
   }
+  try { window.SupaChessPedagogyOverlayPanel?.lockForGameType?.(!window.SupaChessGameTypeAids?.preMoveAidsAllowed?.()); } catch (_) {}
   syncDotsButton();
   syncMoveDotsButton();
   syncEvalBarToggle();
@@ -634,6 +652,7 @@ window.SupaChessStartTrainingGame = function(options = {}) {
 };
 function opponentElo() { return parseInt($("sel-elo").value, 10); }
 function isManualMode() { return $("sel-elo").value === "manual"; }
+window.SupaChessIsManualMode = isManualMode;
 function selectedOpponentEngineId() { return $("sel-engine")?.value || "stockfish"; }
 function activeOpponentEngine() {
   if ((state.gameOpponentEngineId || selectedOpponentEngineId()) !== "berserk") return state.engine;
@@ -862,26 +881,27 @@ function syncUndoButton() {
   const button = $("btn-undo");
   if (!button) return;
   const limit = getUndoLimitPerGame();
-  const reached = state.undoCount >= limit;
+  const reached = limit <= 0 || state.undoCount >= limit;
   const engineBusy = state.phase === "engineThinking" || state.phase === "analyzing";
-  const diagnosticActive = isDiagnosticControlLockActive();
+  const gameType = currentGameTypeId();
   const correctionMode = correctionExerciseModeActive && typeof window.reviewUndoCorrectionExercise === "function";
   const noMoveToUndo = correctionMode && state.chess.history().length === 0;
-  button.textContent = correctionMode ? "Annuler le demi-coup" : "Annuler mon demi-coup (" + state.undoCount + "/" + limit + ")";
-  // Diagnostic : 1 missclick autorisé (même limite que hors diag). Partie sans aide : toujours OFF.
+  button.textContent = correctionMode
+    ? "Annuler le demi-coup"
+    : "Annuler mon demi-coup (" + state.undoCount + "/" + Math.max(limit, 0) + ")";
   button.disabled = correctionMode
     ? engineBusy || noMoveToUndo
-    : isUnassistedAidLockActive() || engineBusy || reached;
+    : engineBusy || reached;
   button.title = correctionMode
     ? noMoveToUndo ? "Joue un demi-coup avant de pouvoir l’annuler" : "Annuler le demi-coup joué dans l’exercice de correction"
-    : isUnassistedAidLockActive()
-      ? "Annulation désactivée pendant une partie sans aide"
-      : engineBusy
-        ? "Attends la fin de l’analyse ou du coup adverse avant d’annuler"
+    : engineBusy
+      ? "Attends la fin de l’analyse ou du coup adverse avant d’annuler"
+      : limit <= 0
+        ? "Aucune annulation pour ce type de partie (« " + (window.SupaChessGameTypeAids?.aidsPolicyForGameType?.(gameType)?.label || gameType) + " »)"
         : reached
-          ? "Limite d’un missclick (1 annulation) atteinte pour cette partie"
-          : diagnosticActive
-            ? "1 missclick autorisé pendant le diagnostic — annule ton dernier demi-coup et la réponse du moteur"
+          ? "Limite de missclick atteinte pour cette partie (" + limit + ")"
+          : gameType === "diagnostic"
+            ? "1 missclick autorisé en diagnostic — annule ton dernier demi-coup et la réponse du moteur"
             : "Annuler votre dernier demi-coup et la réponse du moteur (" + (limit - state.undoCount) + " restante(s))";
 }
 window.SupaChessSyncUndoButton = syncUndoButton;
@@ -1541,7 +1561,7 @@ async function attemptUserMove(moveObj) {
   }
   // Mode manuel : pas d'interception pour le camp adverse (réplication d'une
   // partie jouée ailleurs — on rentre le coup tel quel, l'analyse reste affichée).
-  const skipIntercept = state.unassistedGame || isLevelDiagnosticActive() || (isManualMode() && state.chess.turn() !== state.userColor);
+  const skipIntercept = isPreMoveAidLockActive() || (isManualMode() && state.chess.turn() !== state.userColor);
 
   const shield = window.SupaChessAntiBlunderShield;
   if (!skipIntercept && shield && typeof shield.isActive === "function" && shield.isActive()) {
@@ -1704,7 +1724,7 @@ async function evaluatePlayedMoveAsync(pending) {
 }
 
 function interceptMove(moveObj, cand) {
-  if (isLevelDiagnosticActive()) {
+  if (isPreMoveAidLockActive()) {
     commitUserMove(moveObj, cand, false);
     return;
   }
@@ -2006,14 +2026,9 @@ function syncBestMoveButton() {
   const replayButton = $("btn-replay-quit");
   const replayActive = replayButton && !replayButton.classList.contains("hidden");
   const replayReady = replayActive && Boolean(state.engine) && typeof window.reviewPlayBestHalfMove === "function";
-  if (state.unassistedGame && !replayReady) {
+  if (isPreMoveAidLockActive() && !replayReady) {
     button.disabled = true;
-    button.title = "Meilleur coup masqué pendant une partie sans aide";
-    return;
-  }
-  if (isDiagnosticControlLockActive() && !replayActive) {
-    button.disabled = true;
-    button.title = "Meilleur coup masqué pendant le diagnostic de niveau";
+    button.title = preMoveAidLockReason();
     return;
   }
   button.title = replayReady
@@ -2072,7 +2087,7 @@ function clIsOpen(c, i) {
 
 function renderCandidatesList() {
   const wrap = $("candidates-list");
-  if (isUnassistedAidLockActive() || isDiagnosticControlLockActive()) { wrap.replaceChildren(); return; }
+  if (isPreMoveAidLockActive()) { wrap.replaceChildren(); return; }
   const fen = state.chess.fen();
   const whiteSide = state.chess.turn() === "w";
   const legalMoves = state.chess.moves({ verbose: true });
@@ -2504,7 +2519,7 @@ $("btn-abandon-diagnostic")?.addEventListener("click", () => {
   }
 });
 $("btn-dots").addEventListener("click", () => {
-  if (isUnassistedAidLockActive() || isDiagnosticControlLockActive()) return;
+  if (isPreMoveAidLockActive()) return;
   boardUI.showDots = !boardUI.showDots;
   if (!correctionExerciseModeActive && !isReviewDisplayActive() && boardUI.showDots && typeof gamesMarkTrainingAidUsed === "function") gamesMarkTrainingAidUsed();
   localStorage.setItem(DOTS_STORAGE_KEY, String(boardUI.showDots));
@@ -2512,7 +2527,7 @@ $("btn-dots").addEventListener("click", () => {
   renderBoard();
 });
 $("btn-move-dots").addEventListener("click", () => {
-  if (isUnassistedAidLockActive() || isDiagnosticControlLockActive()) return;
+  if (isPreMoveAidLockActive()) return;
   boardUI.showMoveDots = !boardUI.showMoveDots;
   if (!correctionExerciseModeActive && !isReviewDisplayActive() && boardUI.showMoveDots && typeof gamesMarkTrainingAidUsed === "function") gamesMarkTrainingAidUsed();
   localStorage.setItem(MOVE_DOTS_STORAGE_KEY, String(boardUI.showMoveDots));
@@ -2534,7 +2549,7 @@ $("btn-best-move").addEventListener("click", () => {
     } else setStatus("Le mode relecture n’a pas chargé le calcul du meilleur demi-coup.");
     return;
   }
-  if (state.unassistedGame || isDiagnosticControlLockActive()) return;
+  if (isPreMoveAidLockActive()) return;
   if (!["userTurn", "coach"].includes(state.phase) || (!isManualMode() && state.chess.turn() !== state.userColor)) return;
   const best = state.candidates.find((candidate) => candidate.rank === 1) || state.candidates[0];
   if (!best) return;
@@ -2587,9 +2602,14 @@ $("btn-undo").addEventListener("click", () => {
     syncUndoButton();
     return;
   }
-  if (isUnassistedAidLockActive()) return;
-  if (state.undoCount >= getUndoLimitPerGame()) {
-    setStatus("Limite d’un missclick (1 annulation) atteinte pour cette partie.");
+  const undoLimit = getUndoLimitPerGame();
+  if (undoLimit <= 0) {
+    setStatus("Aucune annulation pour ce type de partie.");
+    syncUndoButton();
+    return;
+  }
+  if (state.undoCount >= undoLimit) {
+    setStatus("Limite de missclick atteinte pour cette partie (" + undoLimit + ").");
     syncUndoButton();
     return;
   }

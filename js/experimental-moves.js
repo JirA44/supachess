@@ -71,6 +71,9 @@ const SupaChessExperimentalMoves = (() => {
   function diagnosticAidsLocked() {
     try {
       if (typeof window !== "undefined" && window.SupaChessIsCorrectionExercise?.()) return false;
+      if (typeof window !== "undefined" && typeof window.SupaChessPreMoveAidsAllowed === "function") {
+        return !window.SupaChessPreMoveAidsAllowed();
+      }
       const diagnostic = JSON.parse(localStorage.getItem("supachess-level-diagnostic") || "null");
       if (diagnostic && diagnostic.active) return true;
       if (typeof window !== "undefined" && window.SupaChessIsUnassistedGame?.()) return true;
@@ -419,7 +422,7 @@ const SupaChessExperimentalMoves = (() => {
 
   async function runProbeThreat() {
     if (diagnosticAidsLocked()) {
-      setStatus("Sonde désactivée pendant le diagnostic de niveau.");
+      setStatus(window.SupaChessGameTypeAids?.lockReasonFr?.() || "Sonde désactivée pour ce type de partie.");
       return null;
     }
     if (state.probeUsed) {
@@ -535,14 +538,14 @@ const SupaChessExperimentalMoves = (() => {
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-pressed", String(active));
       btn.disabled = locked && modeId !== "off";
-      if (locked && modeId !== "off") btn.title = "Mode pédagogique désactivé pendant le diagnostic";
+      if (locked && modeId !== "off") btn.title = window.SupaChessGameTypeAids?.lockReasonFr?.() || "Mode pédagogique désactivé pour ce type de partie";
       else btn.removeAttribute("title");
     });
     const hint = document.getElementById("experimental-mode-hint");
     if (hint) {
       const mode = getMode();
       hint.textContent = locked
-        ? "Modes pédagogiques désactivés pendant le diagnostic de niveau (aides pré-coup)."
+        ? (window.SupaChessGameTypeAids?.lockReasonFr?.() || "Modes pédagogiques désactivés pour ce type de partie.")
         : mode.definition;
       hint.setAttribute("data-move-type", mode.id === "off" ? "" : mode.id);
     }
@@ -558,13 +561,13 @@ const SupaChessExperimentalMoves = (() => {
     btn.disabled = locked || Boolean(state.probeUsed || state.probeBusy);
     btn.setAttribute("aria-pressed", String(state.probeUsed));
     btn.textContent = locked
-      ? "Sonde désactivée (diagnostic)"
+      ? "Sonde OFF (type de partie)"
       : state.probeBusy
         ? "Sonde… calcul"
         : state.probeUsed
           ? "Sonde utilisée (1×)"
           : "Révéler menace (sonde 1×)";
-    btn.title = locked ? "Aide désactivée pendant le diagnostic de niveau" : MODES.probe.definition;
+    btn.title = locked ? (window.SupaChessGameTypeAids?.lockReasonFr?.() || "Sonde désactivée pour ce type de partie") : MODES.probe.definition;
   }
 
   function syncGhostUi(active) {
