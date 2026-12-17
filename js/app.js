@@ -73,6 +73,7 @@ window.SupaChessJumpToPly = (ply) => {
 
 
 const boardUI = new BoardUI($("board"), onSquareClick);
+window.SupaChessBoardUI = boardUI;
 const DOTS_STORAGE_KEY = "supachess-show-candidate-dots";
 const MOVE_DOTS_STORAGE_KEY = "supachess-show-legal-move-dots";
 const EVALBAR_PREFERENCE_KEY = "supachess-evalbar-visible-v1";
@@ -846,6 +847,9 @@ function newGame(options = {}) {
   boardUI.dots = [];
   boardUI.legalTargets = [];
   boardUI.legalTargetHints = {};
+  boardUI.premoves = [];
+  boardUI.premoveTargets = [];
+  clearPremoveQueues();
   hideCoach();
   window.SupaLiveAnalysis?.unlockForNewGame?.();
   window.SupaSilentPostGame?.resetForNewGame?.();
@@ -881,6 +885,18 @@ function startSupaVsSupaGame() {
 window.SupaChessStartSelfPlay = startSelfPlayGame;
 window.SupaChessStartHumanVsHuman = startHumanVsHumanGame;
 window.SupaChessStartSupaVsSupa = startSupaVsSupaGame;
+window.SupaChessClearPremoves = function(color) {
+  clearPremoveQueues(color);
+  clearPremoveSelection();
+  syncPremoveBoardUi();
+  if (typeof renderBoard === "function") renderBoard();
+};
+window.SupaChessPremoveSize = function(color) {
+  try { return premoveApi()?.size?.(color) || 0; } catch (_) { return 0; }
+};
+window.SupaChessFlushPremoves = function() {
+  try { return Boolean(flushPremovesIfReady()); } catch (_) { return false; }
+};
 
 function abandonCurrentGame() {
   if (state.phase === "init" || state.phase === "gameover") return;
@@ -899,8 +915,8 @@ function abandonCurrentGame() {
   state.pendingMove = null;
   moveFeedback.clear();
   hideCoach();
-  boardUI.selected = null;
-  boardUI.legalTargets = [];
+  clearPremoveQueues();
+  clearPremoveSelection();
   boardUI.dots = [];
   if (typeof gamesAutoSave === "function") gamesAutoSave();
   setStatus("Partie terminée — défaite par abandon.");
@@ -923,8 +939,8 @@ function stopCurrentGame() {
   state.pendingMove = null;
   moveFeedback.clear();
   hideCoach();
-  boardUI.selected = null;
-  boardUI.legalTargets = [];
+  clearPremoveQueues();
+  clearPremoveSelection();
   boardUI.dots = [];
   const abandonButton = $("btn-abandon-game");
   const stopButton = $("btn-stop-game");
@@ -1057,6 +1073,8 @@ async function startTurn() {
     window.SupaChessUpgrade?.supaCoach?.startPlayerTurnTimer?.();
     syncPauseButton();
     setStatus("Tour des " + (state.chess.turn() === "w" ? "Blancs" : "Noirs") + " — partie locale 2 joueurs (aides pré-coup OFF).");
+    syncPremoveBoardUi();
+    if (flushPremovesIfReady()) return;
     renderBoard();
     return;
   }
@@ -1131,6 +1149,8 @@ async function analyzeForUser() {
   } else {
     setStatus("À vous de jouer — les points indiquent les coups candidats.");
   }
+  syncPremoveBoardUi();
+  if (flushPremovesIfReady()) return;
   renderAll();
 }
 
@@ -1546,6 +1566,156 @@ function warmLegalMovesAfter(fenAfterMove) {
   else setTimeout(run, 100);
 }
 
+function premoveApi() {
+  return window.SupaChessPremoveQueue || null;
+}
+
+function clearPremoveQueues(color) {
+  try { premoveApi()?.clear?.(color); } catch (_) {}
+  boardUI.premoves = [];
+  boardUI.premoveTargets = [];
+}
+
+function syncPremoveBoardUi(color) {
+  const api = premoveApi();
+  if (!api) {
+    boardUI.premoves = [];
+    return;
+  }
+  if (color) boardUI.premoves = api.list(color);
+  else if (state.gameMode === "vs-engine") boardUI.premoves = api.list(state.userColor);
+  else boardUI.premoves = api.list();
+}
+
+function premoveWaitingColor() {
+  const api = premoveApi();
+  if (!api) return null;
+  return api.waitingColor({
+    gameMode: state.gameMode,
+    phase: state.phase,
+    userColor: state.userColor,
+    turn: state.chess.turn(),
+    paused: state.paused,
+  });
+}
+
+function clearPremoveSelection() {
+  boardUI.selected = null;
+  boardUI.legalTargets = [];
+  boardUI.legalTargetHints = {};
+  boardUI.premoveTargets = [];
+}
+
+function selectPremovePiece(sq, color) {
+  const api = premoveApi();
+  if (!api || typeof Chess !== "function") return false;
+  const fen = state.chess.fen();
+  const moves = api.legalTargetsFrom(Chess, fen, color, sq);
+  if (!moves.length) return false;
+  boardUI.selected = sq;
+  boardUI.legalTargets = [];
+  boardUI.legalTargetHints = {};
+  boardUI.premoveTargets = [...new Set(moves.map((m) => m.to))];
+  syncPremoveBoardUi(color);
+  renderBoard();
+  return true;
+}
+
+function enqueuePremoveFromSelection(from, to, color) {
+  const api = premoveApi();
+  if (!api || typeof Chess !== "function") return false;
+  const fen = state.chess.fen();
+  const moves = api.legalTargetsFrom(Chess, fen, color, from);
+  const legal = moves.find((m) => m.to === to);
+  if (!legal) return false;
+  const promotion = legal.flags && String(legal.flags).includes("p") ? "q" : undefined;
+  const result = api.enqueue(color, { from, to, promotion }, Chess, fen);
+  clearPremoveSelection();
+  syncPremoveBoardUi(color);
+  if (!result.ok) {
+    if (result.reason === "full") {
+      setStatus("File de prémoves pleine (" + api.CAP + "/" + api.CAP + ") — joue ou annule (clic droit).");
+    }
+    renderBoard();
+    return false;
+  }
+  const n = result.size || api.size(color);
+  setStatus("Prémove " + n + "/" + api.CAP + " enfilé" + (n > 1 ? "s" : "") + " — exécuté au prochain tour si encore légal (clic droit = annuler).");
+  renderBoard();
+  return true;
+}
+
+/** Pendant le tour adverse : sélection / enfilement de prémoves (cap 3).
+ *  Retourne true seulement si le clic a été consommé comme interaction prémove.
+ *  Les clics du camp au trait doivent retomber sur le flux de coup normal. */
+function handlePremoveSquareClick(sq) {
+  const color = premoveWaitingColor();
+  if (!color) return false;
+  const api = premoveApi();
+  if (!api) return false;
+
+  if (boardUI.selected && boardUI.premoveTargets && boardUI.premoveTargets.length) {
+    if (boardUI.selected === sq) {
+      clearPremoveSelection();
+      syncPremoveBoardUi(color);
+      renderBoard();
+      return true;
+    }
+    if (enqueuePremoveFromSelection(boardUI.selected, sq, color)) return true;
+    // Clic hors cible prémove : tenter une re-sélection prémove ci-dessous.
+  }
+
+  const ghost = api.ghostBoard(Chess, state.chess.fen(), color, api.list(color));
+  const piece = ghost ? ghost.get(sq) : state.chess.get(sq);
+  if (piece && piece.color === color) {
+    return selectPremovePiece(sq, color);
+  }
+  // Pas une pièce du camp en attente → ne pas bloquer le joueur au trait.
+  if (boardUI.premoveTargets && boardUI.premoveTargets.length) {
+    clearPremoveSelection();
+    syncPremoveBoardUi(color);
+    renderBoard();
+  }
+  return false;
+}
+
+/**
+ * Au début du tour d’une couleur : exécuter le prochain prémove s’il est encore légal.
+ * Illégal → file de cette couleur vidée. Un seul prémove par demi-coup.
+ */
+function flushPremovesIfReady() {
+  const api = premoveApi();
+  if (!api || state.phase !== "userTurn" || state.paused || state.shieldAlertPending) return false;
+  if (!api.isPremoveGameMode(state.gameMode)) return false;
+  const color = state.chess.turn();
+  if (state.gameMode === "vs-engine" && color !== state.userColor) return false;
+  const next = api.peek(color);
+  if (!next) {
+    syncPremoveBoardUi();
+    return false;
+  }
+  const probe = new Chess(state.chess.fen());
+  const attempted = probe.move({ from: next.from, to: next.to, promotion: next.promotion });
+  if (!attempted) {
+    api.clear(color);
+    clearPremoveSelection();
+    syncPremoveBoardUi();
+    setStatus("Prémove illégal après le coup adverse — file vidée.");
+    renderBoard();
+    return false;
+  }
+  api.shift(color);
+  clearPremoveSelection();
+  syncPremoveBoardUi(color);
+  const fen = state.chess.fen();
+  const moveObj = { from: next.from, to: next.to, promotion: next.promotion };
+  const uci = next.from + next.to + (next.promotion || "");
+  const cand = state.candidates.find((c) => c.uci === uci);
+  // Prémove = exécution auto, jamais d’interception coach / shield.
+  continueUserMove(moveObj, uci, fen, cand, true);
+  return true;
+}
+
 function onSquareClick(sq) {
   if (state.paused) return;
   if (typeof reviewHandleExerciseSquareClick === "function" && reviewHandleExerciseSquareClick(sq)) return;
@@ -1553,11 +1723,13 @@ function onSquareClick(sq) {
     window.SupaChessExperimentalMoves.onSquareClickOverride(sq);
     return;
   }
+  // Prémoves possibles même hors userTurn (ex. engineThinking) — ce n’est pas une aide d’analyse.
+  if (premoveWaitingColor() && handlePremoveSquareClick(sq)) return;
   if (state.phase !== "userTurn") return;
   const piece = state.chess.get(sq);
   if (boardUI.selected) {
     if (boardUI.selected === sq) {
-      boardUI.selected = null; boardUI.legalTargets = []; boardUI.legalTargetHints = {};
+      clearPremoveSelection();
       renderBoard(); return;
     }
     const legal = legalMovesFrom(boardUI.selected).find((m) => m.to === sq);
@@ -1572,6 +1744,7 @@ function onSquareClick(sq) {
     : state.userColor;
   if (piece && piece.color === selectableColor) {
     boardUI.selected = sq;
+    boardUI.premoveTargets = [];
     if (state.unassistedGame) {
       boardUI.legalTargets = [];
       boardUI.legalTargetHints = {};
@@ -1612,7 +1785,7 @@ function onSquareClick(sq) {
       };
     }
   } else {
-    boardUI.selected = null; boardUI.legalTargets = []; boardUI.legalTargetHints = {};
+    clearPremoveSelection();
   }
   renderBoard();
 }
@@ -2690,6 +2863,16 @@ $("btn-cancel").addEventListener("click", () => {
   hideCoach();
   setStatus("À vous de jouer.");
 });
+$("board")?.addEventListener("contextmenu", (event) => {
+  const api = premoveApi();
+  if (!api || api.size() <= 0) return;
+  event.preventDefault();
+  clearPremoveQueues();
+  clearPremoveSelection();
+  syncPremoveBoardUi();
+  setStatus("File de prémoves annulée.");
+  renderBoard();
+});
 $("btn-undo").addEventListener("click", () => {
   if (state.paused || state.phase === "engineThinking" || state.phase === "analyzing") return;
   if (correctionExerciseModeActive) {
@@ -2725,6 +2908,8 @@ $("btn-undo").addEventListener("click", () => {
   hideCoach();
   state.gen++;
   moveFeedback.clear();
+  clearPremoveQueues();
+  clearPremoveSelection();
   // Retire le dernier demi-coup du joueur et les réponses moteur qui le suivent.
   const pliesToUndo = history.length - lastUserMoveIndex;
   state.undoCount++;

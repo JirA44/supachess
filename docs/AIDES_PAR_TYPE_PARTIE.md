@@ -4,6 +4,8 @@ Les aides **pré-coup** (coaching d’interception, bulles candidates, points ch
 
 Ce n’est pas un interrupteur « anti-triche » global : c’est une **matrice par type de partie**.
 
+Le **prémove** (file de 2–3 coups pendant le tour adverse) n’est **pas** une aide d’analyse : il reste disponible en PvP, vs IA et diagnostic. Voir `docs/PREMOVE.md`.
+
 ## Matrice (plateau principal)
 
 | Type | Aides pré-coup | Analyse après demi-coup joué | Missclick |

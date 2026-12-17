@@ -46,6 +46,8 @@ class BoardUI {
     this.previewDot = null;
     this.legalTargets = [];
     this.legalTargetHints = {}; // destination -> {quality, capture, san, evaluation}
+    this.premoves = []; // [{from,to}] file visuelle (pas une aide d’analyse)
+    this.premoveTargets = []; // destinations pendant la sélection d’un prémove
     this.showMoveDots = true;
     this.pointerGesture = null;
     this.mateFall = null;
@@ -427,6 +429,11 @@ class BoardUI {
     if (playedError || previewError) classes.push("bad-move");
     if (kingSquare) classes.push("checkmate-king-square");
     if (this.dragSource === sq) classes.push("dragging-source");
+    const premoveHits = Array.isArray(this.premoves)
+      ? this.premoves.filter((m) => m && (m.from === sq || m.to === sq))
+      : [];
+    if (premoveHits.some((m) => m.from === sq)) classes.push("premove-from");
+    if (premoveHits.some((m) => m.to === sq)) classes.push("premove-to");
     cell.className = classes.join(" ");
 
     if (this.showMoveDots && this.legalTargets.includes(sq)) {
@@ -438,6 +445,11 @@ class BoardUI {
           : `${detail.capture ? "Prise légale possible" : "Coup légal possible"} : ${detail.san} · non évalué par Stockfish dans cette position : qualité inconnue`
         : "Coup légal possible";
       state.legalHint.setAttribute("aria-label", state.legalHint.title);
+    } else if (Array.isArray(this.premoveTargets) && this.premoveTargets.includes(sq)) {
+      // Affordance de ciblage prémove (interaction), distincte des aides d’analyse.
+      state.legalHint.className = "legal-hint premove-hint";
+      state.legalHint.title = "Destination de prémove";
+      state.legalHint.setAttribute("aria-label", "Destination de prémove");
     } else {
       state.legalHint.className = "";
       state.legalHint.title = "";

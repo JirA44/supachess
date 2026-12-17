@@ -109,6 +109,13 @@ body {
 .sq.selected { outline: 3px solid var(--accent); outline-offset: -3px; }
 .sq.dragging-source { outline: 4px solid #66d6a2; outline-offset: -4px; z-index: 6; }
 .sq.lastmove { box-shadow: inset 0 0 0 100px rgba(240,179,92,.25); }
+.sq.premove-from { box-shadow: inset 0 0 0 100px rgba(56, 168, 210, 0.30); }
+.sq.premove-to { box-shadow: inset 0 0 0 100px rgba(56, 168, 210, 0.42); }
+.sq.premove-from.premove-to { box-shadow: inset 0 0 0 100px rgba(40, 150, 200, 0.48); }
+.legal-hint.premove-hint {
+  background: rgba(56, 168, 210, 0.55);
+  box-shadow: 0 0 0 2px rgba(20, 90, 120, 0.35);
+}
 .sq .legal-hint {
   position: absolute; width: 30%; height: 30%; border-radius: 50%;
   z-index: 1; pointer-events: none; opacity: .92;
