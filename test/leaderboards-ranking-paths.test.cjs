@@ -42,4 +42,7 @@ test("challenge deep-merge helper keeps sibling modes", () => {
   assert.match(source, /sanitizeChallengeModeStats/);
   assert.match(source, /mergedModes/);
   assert.match(source, /Fusion profonde/);
+  assert.match(source, /Math\.floor\(Number\(current\.played\)/);
+  assert.match(source, /isRetriableFirestoreError/);
+  assert.match(source, /resource-exhausted/);
 });
