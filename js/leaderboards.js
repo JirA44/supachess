@@ -99,12 +99,19 @@
     output.innerHTML = '<div class="leaderboard-table-wrap"><table class="leaderboard-table leaderboard-table--loading"><thead><tr><th scope="col">Rang</th><th scope="col">Joueur</th><th scope="col">Elo actuel</th><th scope="col">Elo atteint</th><th scope="col">Parties</th><th scope="col">V / N / D</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
 
+  function authHintHtml(extra) {
+    return '<p class="leaderboard-note">' + escape(extra || "Les classements affichent uniquement les comptes SupaChess connectés ayant synchronisé un résultat. Les parties invité restent locales.") +
+      ' Ouvre <strong>Profil &amp; réglages</strong> pour te connecter, puis rejoue ou relance la synchro.</p>';
+  }
+
   function renderRows(type, rows, options) {
     const cached = options && options.cached;
-    const rated = rows.filter((player) => Number(player.stats && player.stats[type] && player.stats[type].played) > 0 || (type === "puzzle" && player.puzzlesSolved > 0));
+    const rated = rows.filter((player) => Number(player.stats && player.stats[type] && player.stats[type].played) > 0 || (type === "puzzle" && (player.puzzlesSolved > 0 || Number(player.rating) >= 400)));
     if (!rated.length) {
-      output.innerHTML = '<div class="leaderboard-empty">Aucun résultat classé enregistré dans ce format pour le moment. Les comptes apparaîtront après une partie ou une épreuve dont le score est synchronisé.</div>';
-      status.textContent = "0 joueur classé dans ce format.";
+      output.innerHTML = '<div class="leaderboard-empty"><p><strong>Aucun compte classé dans ce format pour le moment.</strong></p>' +
+        '<p>Ce n’est pas une erreur de chargement : aucun résultat synchronisé n’est encore publié pour ce mode.</p>' +
+        authHintHtml("Joue une partie chronométrée ou des puzzles Elo en étant connecté ; le score sera rattaché à ton compte.") + "</div>";
+      status.textContent = "0 joueur classé dans ce format (aucun score de compte synchronisé).";
       return;
     }
     if (type === "puzzle") rated.sort((a, b) => b.peakRating - a.peakRating || b.rating - a.rating);
@@ -122,8 +129,11 @@
     const rated = Array.isArray(rows) ? rows : [];
     heading.textContent = labelFor(type);
     if (!rated.length) {
-      output.innerHTML = '<div class="leaderboard-empty">Aucun score de compte connecté n’est enregistré pour ce format. Termine un défi en étant connecté à SupaChess.</div>';
-      status.textContent = "0 joueur classé dans ce défi.";
+      const labels = { sprint3: "sprint 3 min", sprint5: "sprint 5 min", survival: "survie", battle: "bataille" };
+      output.innerHTML = '<div class="leaderboard-empty"><p><strong>0 joueur classé · ' + escape(labels[mode] || mode) + '</strong></p>' +
+        '<p>Aucun score de compte enregistré pour ce défi. Les résultats invité restent sur l’appareil et n’apparaissent pas ici.</p>' +
+        authHintHtml("Sur TRAINING_TACTICS, connecte-toi puis termine un défi « " + (labels[mode] || mode) + " » pour publier ton meilleur score.") + "</div>";
+      status.textContent = "0 joueur classé dans ce défi (pas encore de score de compte synchronisé).";
       return;
     }
     const label = { sprint3: "Sprint 3 min", sprint5: "Sprint 5 min", survival: "Survie", battle: "Bataille" }[mode];
@@ -240,8 +250,10 @@
       }).catch((error) => {
         if (token !== requestId || selected !== type) return;
         const message = error && error.message ? error.message : "erreur inconnue";
-        output.innerHTML = '<div class="leaderboard-empty">' + escape(message) + ' Les résultats apparaîtront ici après connexion et synchronisation.</div>';
+        output.innerHTML = '<div class="leaderboard-empty leaderboard-error"><p><strong>Classement des défis indisponible.</strong> ' + escape(message) + "</p>" +
+          authHintHtml() + "</div>";
         status.textContent = "Classement des défis indisponible.";
+        setRetryVisible(true);
       });
       return;
     }

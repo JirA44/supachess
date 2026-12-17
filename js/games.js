@@ -321,6 +321,12 @@ function gamesBuildPgn(result) {
 function gamesSubmitTimedRanking(entry) {
   if (!entry || entry.rankingSubmitted || entry.selfPlayMode || entry.manualMode || entry.abandoned || entry.stopped ||
       entry.result === "*" || !["1-0", "0-1", "1/2-1/2"].includes(entry.result)) return;
+  // Parties avec aides : jamais au classement (règle produit).
+  if (entry.trainingAidsUsed === true) {
+    entry.rankingSyncStatus = "excluded-aids";
+    gamesStore(gamesLoad().map((game) => game.id === entry.id ? { ...game, rankingSyncStatus: "excluded-aids", rankingSubmitted: false } : game));
+    return;
+  }
   const clocks = entry.clockMs || {};
   if (Number(clocks.w) !== Number(clocks.b)) return;
   const minutes = Number(clocks.w) / 60000;
@@ -335,7 +341,12 @@ function gamesSubmitTimedRanking(entry) {
     gamesStore(gamesLoad().map((game) => game.id === entry.id ? { ...game, rankingSyncStatus: "waiting-auth" } : game));
     return;
   }
-  if (!entry.accountUid || entry.accountUid !== user.uid || !window.SupaProfiles ||
+  // Rattache la partie au compte connecté si elle n’avait pas encore d’uid (invité puis login).
+  if (!entry.accountUid) {
+    entry.accountUid = user.uid;
+    gamesStore(gamesLoad().map((game) => game.id === entry.id ? { ...game, accountUid: user.uid } : game));
+  }
+  if (entry.accountUid !== user.uid || !window.SupaProfiles ||
       typeof window.SupaProfiles.recordTimedGame !== "function" || GAMES_RANKING_SUBMISSIONS.has(entry.id)) return;
   let outcome;
   const result = entry.result;
@@ -345,12 +356,12 @@ function gamesSubmitTimedRanking(entry) {
   const opponentRating = Number(entry.stockfishRatingEstimate) || Number(entry.stockfishSettingElo) || 1600;
   GAMES_RANKING_SUBMISSIONS.add(entry.id);
   entry.rankingSyncStatus = "pending";
-  gamesStore(gamesLoad().map((game) => game.id === entry.id ? { ...game, rankingSyncStatus: "pending" } : game));
+  gamesStore(gamesLoad().map((game) => game.id === entry.id ? { ...game, rankingSyncStatus: "pending", accountUid: entry.accountUid } : game));
   Promise.resolve(window.SupaProfiles.recordTimedGame(user.uid, gameType, outcome, opponentRating, entry.id))
     .then((saved) => {
       const current = gamesLoad();
       const updated = current.map((game) => game.id === entry.id
-        ? { ...game, rankingSubmitted: Boolean(saved), rankingSyncStatus: saved ? "synced" : "retry" }
+        ? { ...game, rankingSubmitted: Boolean(saved), rankingSyncStatus: saved ? "synced" : "retry", accountUid: entry.accountUid }
         : game);
       gamesStore(updated);
       entry.rankingSubmitted = Boolean(saved);
@@ -389,14 +400,17 @@ window.gamesSubmitPendingRankings = function() {
   let changed = false;
   if (user && user.uid) {
     for (const game of games) {
-      if (!game.accountUid && gamesLegacyRankNameMatches(game, user)) {
-        game.accountUid = user.uid;
-        changed = true;
-      }
+      if (game.accountUid) continue;
+      if (game.selfPlayMode || game.manualMode || game.abandoned || game.stopped) continue;
+      if (game.trainingAidsUsed === true) continue;
+      if (!["1-0", "0-1", "1/2-1/2"].includes(String(game.result || ""))) continue;
+      // Compte connecté : rattache les parties classables locales à ce compte pour synchro classement.
+      game.accountUid = user.uid;
+      changed = true;
     }
   }
   if (changed) gamesStore(games);
-  games.filter((game) => !game.rankingSubmitted).forEach(gamesSubmitTimedRanking);
+  games.filter((game) => !game.rankingSubmitted && game.trainingAidsUsed !== true).forEach(gamesSubmitTimedRanking);
 };
 window.addEventListener("online", window.gamesSubmitPendingRankings);
 
@@ -521,7 +535,8 @@ function gamesRenderPanel() {
     const rankingStatus = g.rankingSubmitted ? " · classement synchronisé" :
       g.rankingSyncStatus === "pending" ? " · synchronisation du classement…" :
       g.rankingSyncStatus === "retry" ? " · classement à resynchroniser" :
-      g.rankingSyncStatus === "waiting-auth" ? " · connecte-toi pour synchroniser" : "";
+      g.rankingSyncStatus === "waiting-auth" ? " · connecte-toi pour synchroniser" :
+      g.rankingSyncStatus === "excluded-aids" ? " · hors classement (aides)" : "";
     const gameNumber = Number.isSafeInteger(Number(g.gameNumber)) && Number(g.gameNumber) > 0 ? Number(g.gameNumber) : index + 1;
     const engineDetails = gamesEngineRowDetails(g);
     const halfMoveCount = gamesHalfMoveCount(g);

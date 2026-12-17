@@ -236,7 +236,9 @@ service cloud.firestore {
           && request.resource.data.get('vipExpiry', null) == null;
       }
 
-      allow read: if owns(uid);
+      // Lecture : le propriétaire toujours ; les comptes connectés peuvent
+      // lister les profils pour les classements / recherche (pas d’écriture croisée).
+      allow read: if owns(uid) || signedIn();
       allow create: if owns(uid)
         && vipFieldsEmpty()
         && (!('uid' in request.resource.data.keys())
@@ -300,6 +302,21 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Classement public des parties chronométrées (sans email) — lecture ouverte.
+    match /game_leaderboard/{uid} {
+      allow read: if true;
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasOnly(['displayName', 'stats', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['displayName', 'stats', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 40
+        && !request.resource.data.displayName.matches('.*@.*')
+        && request.resource.data.stats is map
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     // Classement communautaire des puzzles (une entrée par compte).
     match /puzzle_leaderboard/{uid} {
       function validPuzzleRatingFields() {
@@ -320,7 +337,9 @@ service cloud.firestore {
           && modes[mode].bestScore is int && modes[mode].bestScore >= 0 && modes[mode].bestScore <= 10000
           && modes[mode].lastScore is int && modes[mode].lastScore >= 0 && modes[mode].lastScore <= modes[mode].bestScore
           && modes[mode].totalScore is int && modes[mode].totalScore >= modes[mode].lastScore && modes[mode].totalScore <= 1000000000
-          && modes[mode].updatedAt == request.time);
+          // Horodatage serveur obligatoire ; == request.time seulement pour le mode modifié
+          // (les autres modes conservés peuvent garder leur updatedAt antérieur).
+          && modes[mode].updatedAt is timestamp);
       }
 
       function validChallengeStats() {
@@ -333,7 +352,8 @@ service cloud.firestore {
             && validChallengeMode(request.resource.data.challengeStats, 'battle'));
       }
 
-      allow read: if signedIn();
+      // Classement public des comptes (scores enregistrés) — lecture sans secret.
+      allow read: if true;
       allow create, update: if owns(uid)
         && request.resource.data.keys().hasOnly([
           'displayName', 'puzzleElo', 'puzzlesSolved', 'challengeStats', 'updatedAt'

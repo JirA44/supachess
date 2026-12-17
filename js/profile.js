@@ -71,12 +71,42 @@ function updateStats(uid, gameType, result, delta){
   if(delta) upd[field+'.rating']=firebase.firestore.FieldValue.increment(delta);
   return ref.set(upd,{merge:true});
 }
+function publicRankingStat(stats){
+  var played=Math.max(0,Number(stats&&stats.played)||0);
+  var rating=Math.max(0,Number(stats&&stats.rating)||1200);
+  var peak=Math.max(rating,Number(stats&&stats.peakRating)||0);
+  return {
+    rating:rating,
+    peakRating:peak,
+    played:played,
+    wins:Math.max(0,Number(stats&&stats.wins)||0),
+    draws:Math.max(0,Number(stats&&stats.draws)||0),
+    losses:Math.max(0,Number(stats&&stats.losses)||0)
+  };
+}
+function publishPublicGameRanking(uid, displayName, allStats){
+  if(!db||!uid||!allStats) return Promise.resolve(false);
+  var safe={};
+  Object.keys(GAME_TYPES).forEach(function(type){
+    if(GAME_TYPES[type].minutes===undefined && type!=='puzzle') return;
+    var row=publicRankingStat(allStats[type]);
+    if(row.played>0 || (type==='puzzle' && row.rating>=400)) safe[type]=row;
+  });
+  if(!Object.keys(safe).length) return Promise.resolve(false);
+  var name=String(displayName||'Joueur').replace(/[@<>\r\n\t]/g,'').trim().slice(0,40)||'Joueur';
+  return db.collection('game_leaderboard').doc(uid).set({
+    displayName:name,
+    stats:safe,
+    updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+  },{merge:true}).then(function(){return true;}).catch(function(){return false;});
+}
 function recordRatedGame(uid, gameType, result, opponentRating, gameId) {
   if (!db || !uid || !GAME_TYPES[gameType] || !['win','loss','draw'].includes(result)) return Promise.resolve(false);
   gameId=String(gameId||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,80);
   if(!gameId)return Promise.resolve(false);
   var ref = db.collection('users').doc(uid);
   var gameRef = ref.collection('rated_games').doc(gameId);
+  var publishedSnapshot=null;
   return db.runTransaction(function(transaction) {
     return transaction.get(gameRef).then(function(existingGame) {
       if(existingGame.exists)return true;
@@ -90,23 +120,41 @@ function recordRatedGame(uid, gameType, result, opponentRating, gameId) {
       var actual = result === 'win' ? 1 : result === 'draw' ? 0.5 : 0;
       var k = played < 20 ? 32 : 20;
       var delta = Math.round(k * (actual - expected));
+      var nextStats = Object.assign({}, data.stats || {});
+      var nextType = Object.assign({}, stats, {
+        played: played + 1,
+        wins: Math.max(0, Number(stats.wins) || 0) + (result === 'win' ? 1 : 0),
+        losses: Math.max(0, Number(stats.losses) || 0) + (result === 'loss' ? 1 : 0),
+        draws: Math.max(0, Number(stats.draws) || 0) + (result === 'draw' ? 1 : 0),
+        rating: rating + delta,
+        peakRating: Math.max(Number(stats.peakRating) || rating, rating + delta)
+      });
+      nextStats[gameType]=nextType;
       var field = 'stats.' + gameType + '.';
       var updates = {};
-      updates[field + 'played'] = played + 1;
-      updates[field + 'wins'] = Math.max(0, Number(stats.wins) || 0) + (result === 'win' ? 1 : 0);
-      updates[field + 'losses'] = Math.max(0, Number(stats.losses) || 0) + (result === 'loss' ? 1 : 0);
-      updates[field + 'draws'] = Math.max(0, Number(stats.draws) || 0) + (result === 'draw' ? 1 : 0);
-      updates[field + 'rating'] = rating + delta;
-      updates[field + 'peakRating'] = Math.max(Number(stats.peakRating) || rating, rating + delta);
+      updates[field + 'played'] = nextType.played;
+      updates[field + 'wins'] = nextType.wins;
+      updates[field + 'losses'] = nextType.losses;
+      updates[field + 'draws'] = nextType.draws;
+      updates[field + 'rating'] = nextType.rating;
+      updates[field + 'peakRating'] = nextType.peakRating;
       updates.totalGames = Math.max(0, Number(data.totalGames) || 0) + 1;
       var currentUser=auth&&auth.currentUser;
       var fallbackName=currentUser&&currentUser.uid===uid?accountDisplayName(currentUser):'';
-      if(fallbackName&&(!data.displayName||String(data.displayName).trim().toLocaleLowerCase()==='joueur'))updates.displayName=fallbackName;
+      var displayName=data.displayName;
+      if(fallbackName&&(!displayName||String(displayName).trim().toLocaleLowerCase()==='joueur')){
+        updates.displayName=fallbackName;
+        displayName=fallbackName;
+      }
+      publishedSnapshot={displayName:rankingDisplayName({displayName:displayName,email:data.email}),stats:nextStats};
       transaction.set(ref, updates, { merge: true });
       transaction.set(gameRef,{gameType:gameType,result:result,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
       return true;
       });
     });
+  }).then(function(ok){
+    if(!ok||!publishedSnapshot) return false;
+    return publishPublicGameRanking(uid, publishedSnapshot.displayName, publishedSnapshot.stats).then(function(){return true;});
   }).catch(function(){ return false; });
 }
 function recordTimedGame(uid, gameType, result, opponentRating, gameId) {
@@ -131,44 +179,98 @@ function searchUsers(query, limit){
     return out.slice(0,limit);
   });
 }
+function rankingPermissionError(err, fallback){
+  var code=err&&err.code?String(err.code):'';
+  var message=err&&err.message?String(err.message):'';
+  if(code==='permission-denied'||/Missing or insufficient permissions/i.test(message))
+    return new Error(fallback||'Connecte-toi avec un compte SupaChess pour consulter ce classement.');
+  return err instanceof Error?err:new Error(message||'Classement indisponible.');
+}
+function getTopPuzzleAccountRanking(limit){
+  limit=limit||100;
+  if(!db) return Promise.resolve([]);
+  return db.collection('puzzle_leaderboard').orderBy('puzzleElo','desc').limit(limit).get().then(function(snap){
+    var out=[];
+    snap.forEach(function(doc){
+      var data=doc.data()||{};
+      var elo=Math.max(0,Number(data.puzzleElo)||0);
+      var solved=Math.max(0,Number(data.puzzlesSolved)||0);
+      if(elo<400&&!solved)return;
+      out.push({
+        uid:doc.id,
+        displayName:rankingDisplayName(data),
+        rating:elo||1200,
+        peakRating:elo||1200,
+        puzzlesSolved:solved,
+        stats:{puzzle:{rating:elo||1200,peakRating:elo||1200,played:solved,wins:solved,draws:0,losses:0}}
+      });
+    });
+    return out;
+  }).catch(function(err){ return Promise.reject(rankingPermissionError(err,'Connecte-toi pour consulter le classement Elo puzzles.')); });
+}
+function rowsFromUsersSnap(snap, gameType){
+  var out=[];
+  snap.forEach(function(doc){
+    var d=doc.data()||{};
+    var stats=d.stats&&d.stats[gameType]||{};
+    var played=Math.max(0,Number(stats.played)||0);
+    var puzzlesSolved=Math.max(0,Number(d.puzzlesSolved)||0);
+    if(!(played>0)&&!(gameType==='puzzle'&&puzzlesSolved>0))return;
+    out.push({uid:doc.id, displayName:rankingDisplayName(d), rating:(Number(stats.rating)||1200), peakRating:(Number(stats.peakRating)||Number(stats.rating)||1200), puzzlesSolved:puzzlesSolved, stats:d.stats});
+  });
+  return out;
+}
+function rowsFromPublicGameSnap(snap, gameType){
+  var out=[];
+  snap.forEach(function(doc){
+    var d=doc.data()||{};
+    var stats=d.stats&&d.stats[gameType]||{};
+    var played=Math.max(0,Number(stats.played)||0);
+    if(!(played>0))return;
+    out.push({uid:doc.id, displayName:rankingDisplayName(d), rating:(Number(stats.rating)||1200), peakRating:(Number(stats.peakRating)||Number(stats.rating)||1200), puzzlesSolved:0, stats:d.stats});
+  });
+  return out;
+}
 function getTopRanking(gameType, limit){
   limit=limit||10;
   if(!db||!GAME_TYPES[gameType]) return Promise.resolve([]);
-  return db.collection('users').orderBy('stats.'+gameType+'.rating','desc').limit(limit).get().then(function(snap){
-    var out=[];
-    snap.forEach(function(doc){
-      var d=doc.data();
-      var stats=d.stats&&d.stats[gameType]||{};
-      var played=Math.max(0,Number(stats.played)||0);
-      var puzzlesSolved=Math.max(0,Number(d.puzzlesSolved)||0);
-      if(!(played>0)&&!(gameType==='puzzle'&&puzzlesSolved>0))return;
-      out.push({uid:doc.id, displayName:rankingDisplayName(d), rating:(Number(stats.rating)||1200), peakRating:(Number(stats.peakRating)||Number(stats.rating)||1200), puzzlesSolved:puzzlesSolved, stats:d.stats});
+  if(gameType==='puzzle'){
+    return getTopPuzzleAccountRanking(limit).then(function(rows){
+      if(rows&&rows.length)return rows;
+      return db.collection('users').orderBy('stats.puzzle.rating','desc').limit(limit).get().then(function(snap){ return rowsFromUsersSnap(snap,'puzzle'); });
+    }).catch(function(err){
+      return db.collection('users').orderBy('stats.puzzle.rating','desc').limit(limit).get().then(function(snap){ return rowsFromUsersSnap(snap,'puzzle'); })
+        .catch(function(err2){ return Promise.reject(rankingPermissionError(err2||err)); });
     });
-    return out;
-  }).catch(function(){ return []; });
+  }
+  // Classiques : lecture publique via game_leaderboard, repli users si connecté / données anciennes.
+  return db.collection('game_leaderboard').orderBy('stats.'+gameType+'.rating','desc').limit(limit).get().then(function(snap){
+    var rows=rowsFromPublicGameSnap(snap, gameType);
+    if(rows.length) return rows;
+    return db.collection('users').orderBy('stats.'+gameType+'.rating','desc').limit(limit).get().then(function(userSnap){
+      return rowsFromUsersSnap(userSnap, gameType);
+    }).catch(function(){ return rows; });
+  }).catch(function(err){
+    return db.collection('users').orderBy('stats.'+gameType+'.rating','desc').limit(limit).get().then(function(snap){
+      return rowsFromUsersSnap(snap, gameType);
+    }).catch(function(err2){ return Promise.reject(rankingPermissionError(err2||err,'Impossible de lire le classement de ce format pour le moment.')); });
+  });
 }
 function getTopPuzzleChallengeRanking(mode, limit){
   limit=limit||100;
   var allowed={sprint3:true,sprint5:true,survival:true,battle:true};
   if(!db||!allowed[mode]) return Promise.resolve([]);
-  function fetchRows(){ return db.collection('puzzle_leaderboard').orderBy('challengeStats.'+mode+'.bestScore','desc').limit(limit).get().then(function(snap){
+  return db.collection('puzzle_leaderboard').orderBy('challengeStats.'+mode+'.bestScore','desc').limit(limit).get().then(function(snap){
     var out=[];
     snap.forEach(function(doc){
       var data=doc.data()||{};
       var stats=data.challengeStats&&data.challengeStats[mode]||{};
       var played=Math.max(0,Number(stats.played)||0);
       if(!played)return;
-      out.push({uid:doc.id,displayName:data.displayName||'Joueur',bestScore:Math.max(0,Number(stats.bestScore)||0),lastScore:Math.max(0,Number(stats.lastScore)||0),played:played,totalScore:Math.max(0,Number(stats.totalScore)||0)});
+      out.push({uid:doc.id,displayName:rankingDisplayName(data),bestScore:Math.max(0,Number(stats.bestScore)||0),lastScore:Math.max(0,Number(stats.lastScore)||0),played:played,totalScore:Math.max(0,Number(stats.totalScore)||0)});
     });
     return out.sort(function(a,b){return b.bestScore-a.bestScore||(b.totalScore/Math.max(1,b.played))-(a.totalScore/Math.max(1,a.played))||b.played-a.played;});
-  }); }
-  if(auth&&auth.currentUser) return fetchRows();
-  if(!auth) return Promise.reject(new Error('Connecte-toi pour consulter ce classement.'));
-  return new Promise(function(resolve,reject){
-    var done=false, unsubscribe=function(){};
-    var timer=setTimeout(function(){if(done)return;done=true;unsubscribe();reject(new Error('Connecte-toi pour consulter ce classement.'));},5000);
-    unsubscribe=auth.onAuthStateChanged(function(user){if(done)return;done=true;clearTimeout(timer);unsubscribe();if(!user){reject(new Error('Connecte-toi pour consulter ce classement.'));return;}fetchRows().then(resolve,reject);},function(){if(done)return;done=true;clearTimeout(timer);unsubscribe();reject(new Error('Connexion au classement impossible.'));});
-  });
+  }).catch(function(err){ return Promise.reject(rankingPermissionError(err,'Impossible de lire le classement des défis pour le moment.')); });
 }
 function publishLearningLevel(uid){
   if(!db||!uid) return Promise.resolve(false);
@@ -191,6 +293,8 @@ function publishLocalPuzzleRating(uid){
   }catch(_error){return Promise.resolve(false);}
   if(!rating&&!solved)return Promise.resolve(false);
   var ref=db.collection('users').doc(uid);
+  var currentUser=auth&&auth.currentUser;
+  var displayName=currentUser&&currentUser.uid===uid?accountDisplayName(currentUser):'';
   return db.runTransaction(function(transaction){
     return transaction.get(ref).then(function(doc){
       var data=doc.exists?doc.data()||{}:{};
@@ -199,9 +303,18 @@ function publishLocalPuzzleRating(uid){
       var peak=Math.max(current,Number(stats.peakRating)||0,rating);
       var updates={puzzlesSolved:Math.max(Number(data.puzzlesSolved)||0,solved)};
       if(rating>0){updates['stats.puzzle.rating']=Math.max(current,rating);updates['stats.puzzle.peakRating']=peak;}
+      if(displayName&&(!data.displayName||String(data.displayName).trim().toLocaleLowerCase()==='joueur'))updates.displayName=displayName;
       transaction.set(ref,updates,{merge:true});
-      return true;
+      return {displayName:rankingDisplayName(Object.assign({},data,updates)), rating:Math.max(current,rating), solved:Math.max(Number(data.puzzlesSolved)||0,solved), peak:peak};
     });
+  }).then(function(meta){
+    if(!meta) return false;
+    var puzzleRef=db.collection('puzzle_leaderboard').doc(uid);
+    var payload={displayName:meta.displayName, updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+    if(meta.rating>=400){ payload.puzzleElo=Math.round(meta.rating); payload.puzzlesSolved=Math.max(0,Math.floor(meta.solved)); }
+    else if(meta.solved>0){ payload.puzzleElo=400; payload.puzzlesSolved=Math.max(0,Math.floor(meta.solved)); }
+    else return true;
+    return puzzleRef.set(payload,{merge:true}).then(function(){return true;});
   }).catch(function(){return false;});
 }
 function getTopLevelRanking(limit){
