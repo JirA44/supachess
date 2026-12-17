@@ -70,6 +70,9 @@
     .review-history-actions { flex-wrap: wrap; }
   }
   .review-history-status { min-height: 1em; font-size: .78em; opacity: .75; }
+  .analyse-batch-actions { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 8px; }
+  .analyse-batch-actions .btn[hidden] { display:none !important; }
+  #analyse-batch-status { margin:0 0 10px; }
   .review-correction-practice { margin-top: 10px; padding: 10px; border: 1px solid rgba(240,179,92,.5); border-radius: 8px; }
   .review-exercise-panel { width: min(720px, 96%); margin: 8px auto; padding: 10px; border: 1px solid rgba(240,179,92,.5); border-radius: 8px; background: var(--panel, #222); }
   .review-exercise-feedback { min-height: 1.4em; color: var(--accent, #f0b35c); }
@@ -583,6 +586,12 @@
 
         <section class="panel">
           <h2>Parties</h2>
+          <div class="sc-button-row analyse-batch-actions" role="group" aria-label="Analyses rapides des parties jouées">
+            <button id="btn-analyse-last-game" class="btn" type="button" title="Charge la dernière partie terminée de cet appareil et lance l’analyse Stockfish">Analyser ma dernière partie jouée</button>
+            <button id="btn-analyse-unanalyzed" class="btn" type="button" title="Analyse séquentielle de toutes les parties terminées sans analyse enregistrée (progression N/M, annulable)">Analyser toutes les parties non analysées</button>
+            <button id="btn-analyse-batch-cancel" class="btn" type="button" hidden title="Arrête l’analyse en cours ; les parties déjà terminées restent enregistrées">Annuler l’analyse en cours</button>
+          </div>
+          <p id="analyse-batch-status" class="review-history-status" role="status" aria-live="polite"></p>
           <div id="games-list" class="games-list"><em>Aucune partie enregistrée.</em></div>
           <button id="btn-export-all" class="btn" style="margin-top:6px">Tout exporter (.pgn)</button>
           <h3 style="margin:14px 0 4px">PGN analysés</h3>
@@ -820,7 +829,8 @@
   <script src="js/learning-loop.js"></script>
   <script src="js/centipawn-explanations.js?v=chess-cause-library-20261030"></script>
 <script src="js/keyboard-shortcut-settings.js?v=auto-keyboard-layout-detection-20261101"></script>
-<script src="js/review.js?v=practice-profile-results-20261210-v1&review-exit-reset-20261105-v1&clocks=20261105-v1&precision-gap-20261106-v1&acpl-gap-20261106-v1&precision-gap-percent-20261106-v1&best-move-review-20261108-v3&review-player-labels-20261108-v2&opponent-best-reply-refutation-20261109-v2&replay-start-20261116-v1&new-game-clears-review-20261116-v1&replay-next-end-20261116-v1&diagnostic-review-aids-20261120-v1&evalbar-mobile-20261129-v1&lesson-links-20261210-v2&progression-loop-20261217-v3"></script>
+<script src="js/review.js?v=practice-profile-results-20261210-v1&review-exit-reset-20261105-v1&clocks=20261105-v1&precision-gap-20261106-v1&acpl-gap-20261106-v1&precision-gap-percent-20261106-v1&best-move-review-20261108-v3&review-player-labels-20261108-v2&opponent-best-reply-refutation-20261109-v2&replay-start-20261116-v1&new-game-clears-review-20261116-v1&replay-next-end-20261116-v1&diagnostic-review-aids-20261120-v1&evalbar-mobile-20261129-v1&lesson-links-20261210-v2&progression-loop-20261217-v3&analyse-cancel-20261217-v1"></script>
+<script src="js/analyse-batch-actions.js?v=analyse-batch-actions-20261217-v1"></script>
 
 <script src="js/move-grade-navigation.js?v=cumulative-move-counts-20261108-v2&selected-grade-chip-20261108-v1"></script>
 <script src="js/keyboard-nav.js?v=nav-ply-20261130-v2"></script>

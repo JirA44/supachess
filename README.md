@@ -28,8 +28,10 @@ Everything runs in the browser: games, reviews, lessons and corpus analysis are 
 
 The play page (`index.html`) was reorganised on 29/11/2026 into a two-column "Pro" layout: the board
 and its evaluation bar on the left, a 410 px tabbed sidebar on the right. The four tabs are
-**Jouer**, **Routine 45m**, **Analyse & PGN** and **Réglages & Effets** (appearance, tablebase
-finals, explanation legends, analysis preferences). The board is painted immediately while the
+**Jouer**, **Routine 45m**, **Analyser** and **Apparence & réglages** (appearance, tablebase
+finals, explanation legends, analysis preferences). Under **Analyser → Parties**, quick actions
+analyse the last finished game or batch every unfinished review (see
+[`docs/ANALYSE_BATCH.md`](docs/ANALYSE_BATCH.md)). The board is painted immediately while the
 Stockfish WASM engine loads in the background, and the top bar shows the engine preparation
 progress. Tabs follow the ARIA tab pattern (roving tabindex, arrow/Home/End navigation) and the
 board size follows the window height so the action buttons never fall out of screen.

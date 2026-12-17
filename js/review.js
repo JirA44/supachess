@@ -671,6 +671,13 @@ async function reviewRun(options = {}) {
   return true;
 }
 
+function reviewCancelAnalysis() {
+  reviewState.analysisGeneration++;
+  reviewState.running = false;
+  reviewSetProgress("Analyse annulée.");
+}
+window.reviewCancelAnalysis = reviewCancelAnalysis;
+
 async function reviewRunBatch(items, onProgress, onComplete) {
   const queue = (Array.isArray(items) ? items : []).map((item) =>
     typeof item === "string" ? { pgn: item } : item
@@ -689,6 +696,8 @@ async function reviewRunBatch(items, onProgress, onComplete) {
       index: index + 1, total: queue.length, item, completed: result.completed
     });
     if (!result.completed) break;
+    // Laisse le navigateur respirer entre deux parties (évite de saturuer le thread UI).
+    await new Promise((resolve) => setTimeout(resolve, 40));
   }
   return results;
 }
