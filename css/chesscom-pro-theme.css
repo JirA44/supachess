@@ -449,6 +449,49 @@ body.supachess-pro-layout::before { content: none; }
   min-width: 0;
 }
 
+/* Apparence dans la sidebar (~410px) : 1 colonne + grilles scrollables.
+   Sinon grid 2×250px déborde (overflow-x:hidden) et les thèmes bas sont
+   coupés sous le fold (body 100vh overflow:hidden). */
+body.supachess-pro-layout .sc-sidebar .appearance-content {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+/* Échiquier en premier : grille bornée au viewport (scroll interne si hauteur courte). */
+body.supachess-pro-layout .sc-sidebar #board-theme-options {
+  max-height: min(52vh, 400px, calc(100vh - 320px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-green) transparent;
+}
+
+body.supachess-pro-layout .sc-sidebar #site-theme-options,
+body.supachess-pro-layout .sc-sidebar #piece-theme-options {
+  max-height: min(28vh, 200px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-green) transparent;
+}
+
+body.supachess-pro-layout .sc-sidebar #board-theme-options::-webkit-scrollbar,
+body.supachess-pro-layout .sc-sidebar #site-theme-options::-webkit-scrollbar,
+body.supachess-pro-layout .sc-sidebar #piece-theme-options::-webkit-scrollbar {
+  width: 8px;
+}
+
+body.supachess-pro-layout .sc-sidebar #board-theme-options::-webkit-scrollbar-thumb,
+body.supachess-pro-layout .sc-sidebar #site-theme-options::-webkit-scrollbar-thumb,
+body.supachess-pro-layout .sc-sidebar #piece-theme-options::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #0a1628, var(--accent-green));
+  border-radius: 6px;
+}
+
 .sc-tab-panel[hidden] { display: none !important; }
 
 .sc-sidebar .panel {

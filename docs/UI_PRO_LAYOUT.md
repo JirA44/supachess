@@ -76,6 +76,14 @@ Le panneau « Réglages & Effets » porte les liens d'ancre historiques `#appear
 `#analysis-preferences` : `js/ui-shell.js` ouvre l'onglet correspondant et déplie le bon bloc
 lorsque l'ancre est présente au chargement.
 
+### Apparence — thèmes d’échiquier (scroll)
+
+La sidebar pro fait ~410px. Une grille Apparence en 2×250px débordait (`overflow-x: hidden` sur
+`.sc-tab-content`) et les thèmes bas d’échiquier (`#board-theme-options`) étaient coupés sous le
+fold (`body` en `height:100vh; overflow:hidden`). Correctif : section **Échiquier** en premier,
+1 colonne dans `.sc-sidebar`, grilles de thèmes avec `max-height` + `overflow-y:auto` (scroll
+interne), breakpoint 2 colonnes relevé à 1100px.
+
 ## 5. Accessibilité des onglets
 
 - `role="tablist"` sur la barre, `role="tab"` sur les boutons, `role="tabpanel"` sur les panneaux.
