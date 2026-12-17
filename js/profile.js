@@ -237,10 +237,11 @@ function getTopRanking(gameType, limit){
   if(gameType==='puzzle'){
     return getTopPuzzleAccountRanking(limit).then(function(rows){
       if(rows&&rows.length)return rows;
-      return db.collection('users').orderBy('stats.puzzle.rating','desc').limit(limit).get().then(function(snap){ return rowsFromUsersSnap(snap,'puzzle'); });
-    }).catch(function(err){
-      return db.collection('users').orderBy('stats.puzzle.rating','desc').limit(limit).get().then(function(snap){ return rowsFromUsersSnap(snap,'puzzle'); })
-        .catch(function(err2){ return Promise.reject(rankingPermissionError(err2||err)); });
+      // Repli users seulement si connecté ; sinon vide honnête (pas d’Elo inventé).
+      if(!(auth&&auth.currentUser)) return rows||[];
+      return db.collection('users').orderBy('stats.puzzle.rating','desc').limit(limit).get()
+        .then(function(snap){ return rowsFromUsersSnap(snap,'puzzle'); })
+        .catch(function(){ return rows||[]; });
     });
   }
   // Classiques : lecture publique via game_leaderboard, repli users si connecté / données anciennes.
