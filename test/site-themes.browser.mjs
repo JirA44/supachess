@@ -34,7 +34,7 @@ await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const { port } = server.address();
 const base = `http://127.0.0.1:${port}/`;
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ channel: "msedge", headless: true });
 const page = await browser.newPage();
 const proof = { ok: false, steps: [], themes: {} };
 
