@@ -219,3 +219,7 @@ console inattendue).
 - Le plateau de l'atelier et la question du quiz ne sont jamais superposés horizontalement (colonnes
   distinctes), mais la carte de droite défile sous le bloc collé : le focus clavier reste visible
   grâce au fond opaque (`background: inherit`).
+
+**Mise à jour 17/12/2026** : le radar de compétence, badges et export de profil ne vivent plus
+sous l’échiquier ni dans l’onglet Analyser — ils sont dans le **Profil**, avec les prochaines étapes
+de progression. Voir `docs/PROFIL_PROGRESSION_IA.md`.

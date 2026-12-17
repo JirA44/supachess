@@ -68,6 +68,11 @@
       if (start) start.click();
       return;
     }
+    const redemptionTrigger = event.target && event.target.closest ? event.target.closest("#btn-redemption-challenge") : null;
+    if (redemptionTrigger) {
+      activate("routine");
+      return;
+    }
     const trigger = event.target && event.target.closest ? event.target.closest("#btn-daily-routine") : null;
     if (!trigger) return;
     activate("routine");

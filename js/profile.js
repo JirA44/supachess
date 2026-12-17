@@ -1325,6 +1325,49 @@ function handleProfileActivityYearClick(event){
   var content=section.querySelector('.profile-activity-content');
   if(content)content.innerHTML=renderProfileActivityContent(events,period);
 }
+function renderProfileProgressionAndRadar(){
+  var api=window.SupaChessProgressionPath;
+  if(!api||typeof api.recommendNextSteps!=='function')return '';
+  var report=api.recommendNextSteps({
+    radarApi:window.SupaChessCompetenceRadar||null,
+    routineApi:window.SupaChessDailyRoutine||null,
+    redemptionApi:window.SupaChessRedemptionChallenge||null,
+    limit:3
+  });
+  var html=api.renderProgressionPanel(report,{limit:3});
+  if(typeof api.renderProfileRadarSection==='function')html+=api.renderProfileRadarSection({});
+  return html;
+}
+function bindProfileProgressionAndRadar(container){
+  if(!container||typeof container.querySelector!=='function')return;
+  var host=container.querySelector('.profile-progression')?container:container;
+  var radarApi=window.SupaChessCompetenceRadar;
+  if(radarApi&&typeof radarApi.initCompetenceRadar==='function'&&host.querySelector('#competence-radar-content')){
+    window.SupaChessCompetenceRadarPanel=radarApi.initCompetenceRadar({
+      container:host.querySelector('#competence-radar-content'),
+      panel:host.querySelector('#competence-radar'),
+      button:host.querySelector('#btn-competence-radar-refresh')
+    });
+  }
+  var tracker=window.SupaChessUpgrade&&window.SupaChessUpgrade.profileTracker;
+  if(tracker){
+    var box=host.querySelector('#supa-skill-radar-box');
+    var analyzed=Number(tracker.profile&&tracker.profile.gamesAnalyzed)||0;
+    if(box){
+      if(analyzed>0&&typeof tracker.renderSimpleRadar==='function'){
+        tracker.renderSimpleRadar(box,tracker.profile&&tracker.profile.radar);
+      }else{
+        box.innerHTML='<p class="profile-radar-lead">Aucun radar VIP lissé tant qu’aucune partie notée n’a mis à jour le profil local (pas de valeurs par défaut affichées).</p>';
+      }
+    }
+    if(typeof tracker.renderBadges==='function')tracker.renderBadges();
+    var exportBtn=host.querySelector('#btn-export-profile');
+    if(exportBtn&&!exportBtn.dataset.boundExport){
+      exportBtn.dataset.boundExport='1';
+      exportBtn.addEventListener('click',function(){tracker.exportProfileJson();});
+    }
+  }
+}
 function renderLocalLearningPanel(data){
   var local=readLocalLearningProgress(data);
   var labels={brilliant:profileText('profile_category_brilliant','Brillant'),best:profileText('profile_category_best','Meilleurs coups'),'very-good':profileText('profile_category_very_good','Très bons coups'),good:profileText('profile_category_good','Bons coups'),ok:profileText('profile_category_ok','Coups corrects'),inaccuracy:profileText('profile_category_inaccuracy','Imprécisions'),mistake:profileText('profile_category_mistake','Erreurs'),blunder:profileText('profile_category_blunder','Gaffes'),unrated:profileText('profile_category_unrated','Non évalués')};
@@ -1365,7 +1408,9 @@ function renderLocalLearningPanel(data){
     {label:profileText('profile_tactics_mastered','Thèmes tactiques maîtrisés'),value:local.tacticMastered,href:'https://jira44.github.io/supachess-web/TRAINING_TACTICS.html'},
     {label:profileText('profile_puzzles_solved','Problèmes résolus'),value:local.puzzlesSolved,href:'https://jira44.github.io/supachess-web/TRAINING_TACTICS.html'}
   ];
-  var html='<section class="profile-learning" aria-labelledby="profile-learning-title"><h3 id="profile-learning-title">'+profileText('profile_learning_title','Mon apprentissage')+'</h3>'+
+  var html='<section class="profile-learning" aria-labelledby="profile-learning-title">'+
+    renderProfileProgressionAndRadar()+
+    '<h3 id="profile-learning-title">'+profileText('profile_learning_title','Mon apprentissage')+'</h3>'+
     '<div class="profile-xp-card"><div class="profile-xp-heading"><div><strong>'+profileText('profile_level','Niveau')+' '+local.level+'</strong><span>'+escapeProfileText(profileRankName(local.level))+'</span></div><strong>'+local.xp+' '+profileText('profile_xp','XP')+'</strong></div>'+
     '<div class="profile-xp-track" role="progressbar" aria-label="'+profileText('profile_xp_progress','Progression des XP')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(xpPercent)+'" aria-valuetext="'+(xpRange.total!==null?xpRange.current+' sur '+xpRange.total+' XP dans le niveau '+local.level:Math.round(xpPercent)+'%')+'"><span style="width:'+xpPercent.toFixed(1)+'%"></span></div>'+
     (xpRange.total!==null?'<strong class="profile-xp-level-count">'+Number(xpRange.current).toLocaleString('fr-FR')+' / '+Number(xpRange.total).toLocaleString('fr-FR')+' XP '+profileText('profile_xp_this_level','dans ce niveau')+'</strong>':'')+
@@ -1443,6 +1488,7 @@ function renderProfileModal(data){
     });
   });
   renderProfileSettings(box);
+  bindProfileProgressionAndRadar(box);
   bindLessonProgressRangeControls(box);
   bindProfilePerformanceRangeControls(box);
   bindExerciseChartToggle(box);
@@ -1572,7 +1618,7 @@ function initRankingSection(){
   sec.querySelectorAll('.rank-tab').forEach(function(b){ b.addEventListener('click', function(){ load(b.getAttribute('data-type')); }); });
   load('puzzle');
 }
-window.SupaProfiles={init:init, ensureUserProfile:ensureUserProfile, updateStats:updateStats, recordTimedGame:recordTimedGame, recordRatedGame:recordRatedGame, searchUsers:searchUsers, getTopRanking:getTopRanking, getTopPuzzleChallengeRanking:getTopPuzzleChallengeRanking, getTopLevelRanking:getTopLevelRanking, publishLearningLevel:publishLearningLevel, publishLocalPuzzleRating:publishLocalPuzzleRating, getProfile:getProfile, renderProfileModal:renderProfileModal, readLocalLearningProgress:readLocalLearningProgress, summarizeAccuracyGames:summarizeAccuracyGames, summarizeCentipawnLossGames:summarizeCentipawnLossGames, mergeProfileAnalysisGames:mergeProfileAnalysisGames, renderLocalLearningPanel:renderLocalLearningPanel, renderOwnProfileFallback:renderOwnProfileFallback, lessonProgressSeries:lessonProgressSeries, renderLessonProgressRangeChart:renderLessonProgressRangeChart, bindLessonProgressRangeControls:bindLessonProgressRangeControls, renderProfileActivityChart:renderProfileActivityChart, renderProfileActivityContent:renderProfileActivityContent, initSearchBar:initSearchBar, initRankingSection:initRankingSection, isCompletedUnaidedClassifiedGame:isCompletedUnaidedClassifiedGame, resolveProfileUserColor:resolveProfileUserColor, GAME_TYPES:GAME_TYPES};
+window.SupaProfiles={init:init, ensureUserProfile:ensureUserProfile, updateStats:updateStats, recordTimedGame:recordTimedGame, recordRatedGame:recordRatedGame, searchUsers:searchUsers, getTopRanking:getTopRanking, getTopPuzzleChallengeRanking:getTopPuzzleChallengeRanking, getTopLevelRanking:getTopLevelRanking, publishLearningLevel:publishLearningLevel, publishLocalPuzzleRating:publishLocalPuzzleRating, getProfile:getProfile, renderProfileModal:renderProfileModal, readLocalLearningProgress:readLocalLearningProgress, summarizeAccuracyGames:summarizeAccuracyGames, summarizeCentipawnLossGames:summarizeCentipawnLossGames, mergeProfileAnalysisGames:mergeProfileAnalysisGames, renderLocalLearningPanel:renderLocalLearningPanel, renderProfileProgressionAndRadar:renderProfileProgressionAndRadar, bindProfileProgressionAndRadar:bindProfileProgressionAndRadar, renderOwnProfileFallback:renderOwnProfileFallback, lessonProgressSeries:lessonProgressSeries, renderLessonProgressRangeChart:renderLessonProgressRangeChart, bindLessonProgressRangeControls:bindLessonProgressRangeControls, renderProfileActivityChart:renderProfileActivityChart, renderProfileActivityContent:renderProfileActivityContent, initSearchBar:initSearchBar, initRankingSection:initRankingSection, isCompletedUnaidedClassifiedGame:isCompletedUnaidedClassifiedGame, resolveProfileUserColor:resolveProfileUserColor, GAME_TYPES:GAME_TYPES};
 if(document&&typeof document.querySelector==='function'){
   document.addEventListener('click',handleProfileActivityYearClick);
   if(document.readyState==='loading'&&typeof document.addEventListener==='function') document.addEventListener('DOMContentLoaded',initRankingSection,{once:true});

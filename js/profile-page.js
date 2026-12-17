@@ -146,11 +146,17 @@
       .catch(() => window.SupaProfiles.renderOwnProfileFallback(user));
   }
 
+  function renderLocalProgressionBlock() {
+    if (!window.SupaProfiles || typeof window.SupaProfiles.renderProfileProgressionAndRadar !== "function") return "";
+    return '<div data-local-progression>' + window.SupaProfiles.renderProfileProgressionAndRadar() + "</div>";
+  }
+
   function renderSignIn(mode) {
     mode = mode || "login";
     const wrapper = document.createElement("div");
-    wrapper.innerHTML = '<div style="text-align:center;padding:8px 8px 16px"><div style="font-size:32px" aria-hidden="true">♞</div><h2 style="margin:4px 0 6px">Profil SupaChess</h2><p style="margin:0;opacity:.78">Connecte-toi pour retrouver ton profil, tes statistiques et ta progression.</p></div>' +
-      '<div role="tablist" aria-label="Compte" style="display:flex;gap:8px;margin:0 0 12px">' +
+    wrapper.innerHTML = '<div style="text-align:center;padding:8px 8px 16px"><div style="font-size:32px" aria-hidden="true">♞</div><h2 style="margin:4px 0 6px">Profil SupaChess</h2><p style="margin:0;opacity:.78">Tes prochaines étapes et ton radar viennent des données locales de cet appareil. Connecte-toi seulement si tu veux synchroniser un compte.</p></div>' +
+      renderLocalProgressionBlock() +
+      '<div role="tablist" aria-label="Compte" style="display:flex;gap:8px;margin:12px 0">' +
       '<button type="button" data-profile-mode="login" class="btn">Se connecter</button>' +
       '<button type="button" data-profile-mode="register" class="btn">Créer un compte</button></div>' +
       '<form data-profile-form style="display:grid;gap:10px">' +
@@ -158,11 +164,14 @@
       '<label>Mot de passe<input data-profile-password type="password" autocomplete="current-password" minlength="6" required style="display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:10px;border-radius:8px"></label>' +
       '<button data-profile-submit type="submit" class="btn">Se connecter</button>' +
       '<button data-profile-reset type="button" class="btn">Mot de passe oublié ?</button>' +
-      '<div style="display:flex;align-items:center;gap:8px;opacity:.7"><span style="height:1px;background:#777;flex:1"></span><span>ou</span><span style="height:1px;background:#777;flex:1"></span></div>' +
+      '<div style="display:flex;align-items:center;gap:8px;opacity:.7"><span style="height:1px;background:#0a1628;flex:1"></span><span>ou</span><span style="height:1px;background:#0a1628;flex:1"></span></div>' +
       '<button data-profile-google type="button" class="btn">Continuer avec Google</button>' +
       '<p data-profile-error role="status" aria-live="polite" style="min-height:1.3em;margin:0"></p></form>';
-    const overlay = makeOverlay("Connexion au profil SupaChess", wrapper);
+    const overlay = makeOverlay("Profil SupaChess", wrapper);
     const content = overlay.querySelector("[data-profile-dialog-content]");
+    if (window.SupaProfiles && typeof window.SupaProfiles.bindProfileProgressionAndRadar === "function") {
+      window.SupaProfiles.bindProfileProgressionAndRadar(content);
+    }
     const form = content.querySelector("[data-profile-form]");
     const submit = content.querySelector("[data-profile-submit]");
     const tabs = content.querySelectorAll("[data-profile-mode]");

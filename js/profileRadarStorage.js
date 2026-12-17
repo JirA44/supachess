@@ -131,10 +131,8 @@
     if (!global.SupaChessUpgrade) return;
     const tracker = new PlayerProfileTracker();
     global.SupaChessUpgrade.profileTracker = tracker;
-    const radarBox = document.getElementById("supa-skill-radar-box");
-    tracker.renderSimpleRadar(radarBox, tracker.profile.radar);
-    tracker.renderBadges();
-    document.getElementById("btn-export-profile")?.addEventListener("click", () => tracker.exportProfileJson());
+    /* Radar / badges / export sont montés dans le modal Profil.
+       Ici on prépare seulement le tracker (pas d’UI sous l’échiquier). */
   }
 
   global.SupaChessUpgrade = global.SupaChessUpgrade || {};

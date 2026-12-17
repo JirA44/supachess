@@ -272,8 +272,6 @@ const SupaChessCompetenceRadar = (() => {
 if (typeof module !== "undefined" && module.exports) module.exports = SupaChessCompetenceRadar;
 if (typeof window !== "undefined") {
   window.SupaChessCompetenceRadar = SupaChessCompetenceRadar;
-  if (typeof document !== "undefined") {
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => { window.SupaChessCompetenceRadarPanel = SupaChessCompetenceRadar.initCompetenceRadar(); });
-    else window.SupaChessCompetenceRadarPanel = SupaChessCompetenceRadar.initCompetenceRadar();
-  }
+  /* Le radar vit dans le Profil : l’init DOM se fait à l’ouverture du profil
+     (bindProfileProgressionAndRadar). Pas d’auto-montage sous l’échiquier. */
 }
