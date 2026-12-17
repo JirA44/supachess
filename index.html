@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
@@ -16,7 +16,7 @@
 <meta name="twitter:title" content="SupaChess — Coach IA d'échecs, analyse Stockfish et revue">
 <meta name="twitter:description" content="Joue contre Stockfish, analyse tes parties en centipions et transforme tes erreurs en exercices ciblés. Revue de partie, classement et entraînement sur ton appareil.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="css/style.css?v=checkmate-king-fall-20261105-v1&activity=profile-activity-last365-20261105-v1&piece-outline-20261107-v1&king-fall-slower-20261108-v1&move-history-highlight-20261108-v2&psychedelic-liquid-20261109-v6&evalbar-side-score-20261116-v1&appearance-scroll-20261217-v3&profile-progression-20261217-v1">
+<link rel="stylesheet" href="css/style.css?v=checkmate-king-fall-20261105-v1&activity=profile-activity-last365-20261105-v1&piece-outline-20261107-v1&king-fall-slower-20261108-v1&move-history-highlight-20261108-v2&psychedelic-liquid-20261109-v6&evalbar-side-score-20261116-v1&appearance-scroll-20261217-v3">
 <style>
   .player-clocks { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0; }
   .player-clocks[hidden] { display:none !important; }
@@ -253,11 +253,23 @@
       <div id="move-feedback" class="move-feedback hidden" role="status" aria-live="polite" aria-atomic="true"></div>
       <div id="accuracy-badge" class="accuracy-badge">Précision — Blancs: — &nbsp;·&nbsp; Noirs: —</div>
       <div id="engine-arrow-legend" class="engine-arrow-legend" role="list" aria-label="Légende des flèches moteur" hidden></div>
-      <div class="pedagogy-toolbar" role="toolbar" aria-label="Aides de jeu">
+      <div class="pedagogy-toolbar" role="toolbar" aria-label="Outils pédagogiques">
         <button id="btn-pedagogy-overlays" class="btn" type="button" aria-pressed="false" title="Active l'affichage des signaux pédagogiques vérifiables sur l'échiquier : meilleure flèche moteur, menaces, pièces en prise, clouages et ruptures de pions.">Calques pédagogiques : OFF</button>
+        <button id="btn-competence-radar-refresh" class="btn" type="button" title="Recalcule le radar de compétence à partir de tes parties enregistrées (minimum 20 demi-coups notés).">Actualiser le radar</button>
+        <button id="btn-redemption-challenge" class="btn" type="button" title="Rejoue tes trois pires erreurs notées comme un défi de rédemption (6 demi-coups de qualité par erreur).">Défi de Rédemption</button>
       </div>
       <div id="move-type-badge" class="move-type-badge" hidden></div>
-      <!-- Radar / badges / export : dans le Profil (pas sous l'échiquier). -->
+      <div id="competence-radar" class="pedagogy-panel" hidden>
+        <h3>Radar de compétence</h3>
+        <div id="competence-radar-content" class="competence-radar"></div>
+        <div id="supa-skill-radar-box" class="supa-skill-radar-box" aria-live="polite"></div>
+        <div id="supa-profile-actions" class="supa-profile-actions">
+          <div id="supa-unlocked-badges" class="supa-unlocked-badges"></div>
+          <button type="button" id="btn-export-profile" class="btn">
+            💾 Exporter mon Profil &amp; Radar (.json)
+          </button>
+        </div>
+      </div>
       <div id="supa-brain-panel" class="panel">
         <h2>Coach stratégique</h2>
         <p id="supa-brain-summary" class="supa-muted">Les badges et indices apparaissent après chaque coup analysé.</p>
@@ -281,6 +293,7 @@
         <p id="coach-message" class="coach-message"></p>
         <div id="coach-ranking" class="coach-ranking"></div>
         <section id="supa-learning-profile" class="supa-learning-profile" aria-live="polite"></section>
+        <section id="supa-brain-panel" class="supa-brain-panel" aria-live="polite"><strong id="supa-brain-summary">Coach stratégique Supa</strong><div id="supa-brain-insights" class="supa-brain-insights"></div><div id="supa-progressive-hints" hidden><div id="supa-hint-display" aria-live="polite"></div><button id="btn-next-hint" class="btn" type="button">💡 Demander un indice progressif (1/3)</button></div></section>
         <section id="supa-mini-lesson" class="supa-mini-lesson" hidden></section>
         <div class="coach-actions">
           <button id="btn-force" class="btn danger">Jouer quand même</button>
@@ -434,7 +447,7 @@
       </div>
 
       <div id="sc-panel-routine" class="sc-tab-panel" data-sc-tab-panel="routine" role="tabpanel" aria-labelledby="sc-tab-routine-btn" hidden>
-        <div class="sc-action-stack"><button id="routine-start-from-tab" class="btn sc-btn-gold" type="button" aria-controls="daily-routine-panel">🎯 Commencer la routine du jour</button><button id="btn-redemption-challenge" class="btn" type="button" title="Rejoue tes trois pires erreurs notées (6 demi-coups de qualité par erreur).">♻️ Défi de Rédemption</button><a class="btn" href="book-lessons.html">♟ Choisir une leçon</a><a class="btn" href="https://jira44.github.io/supachess-web/TRAINING_TACTICS.html">🧩 S’entraîner aux puzzles</a></div>
+        <div class="sc-action-stack"><button id="routine-start-from-tab" class="btn sc-btn-gold" type="button" aria-controls="daily-routine-panel">🎯 Commencer la routine du jour</button><a class="btn" href="book-lessons.html">♟ Choisir une leçon</a><a class="btn" href="https://jira44.github.io/supachess-web/TRAINING_TACTICS.html">🧩 S’entraîner aux puzzles</a></div>
         <details class="sc-details">
           <summary>Comment fonctionne la routine de 45 minutes</summary>
           <p>Trois étapes de 15 minutes : une leçon ciblée tirée du curriculum, un lot de 50 puzzles tactiques Woodpecker, puis une partie lente analysée. La routine avance automatiquement à chaque changement de jour et la série est sauvegardée sur cet appareil.</p>
@@ -563,10 +576,17 @@
           <div id="review-history-list" class="review-history-list"><em>Aucun PGN analysé.</em></div>
         </section>
 
-        <section class="panel">
-          <h2>Elo adaptatif</h2>
+        <section class="panel supa-profile-radar-panel">
+          <h2>Profil & Radar des compétences</h2>
           <div id="supa-adaptive-elo-controls"><label for="supa-adaptive-elo-toggle"><input id="supa-adaptive-elo-toggle" type="checkbox" checked> Ajuster automatiquement l’Elo Stockfish après chaque partie éligible</label><p id="supa-adaptive-elo-status" role="status" aria-live="polite"></p></div>
-          <p class="supa-muted">Le radar de compétence, les badges et l’export de profil sont dans <strong>Profil</strong> (bouton en haut).</p>
+          <div id="supa-skill-radar-box" aria-live="polite"></div>
+          <div id="supa-profile-actions">
+            <div id="supa-unlocked-badges"></div>
+            <button type="button" id="btn-export-profile" class="btn">💾 Exporter mon Profil & Radar (.json)</button>
+            <label class="supa-import-label" for="input-import-profile">Importer un profil JSON</label>
+            <input id="input-import-profile" type="file" accept="application/json,.json">
+            <p id="supa-profile-status" role="status" aria-live="polite"></p>
+          </div>
         </section>
 
         <section class="panel">
@@ -733,7 +753,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
 <script src="js/site-stats.js?v=hide-empty-counters-20261210-v1"></script>
-<script src="js/profile.js?v=progression-profile-20261217-v1&ranking-account-name-20261211-v1&practice-error-breakdown-20261210-v1&practice-phase-links-20261210-v1&practice-profile-results-20261210-v1&exclude-self-play-20261115-v1&acpl-per-game-20261105-v1&activity=profile-activity-last365-20261105-v1&accuracy-point-labels=20261106-v1&acpl-point-labels-20261106-v1&acpl-mate-filter-20261108-v1&diagnostic-unaided-count-20261110-v1&leaderboard-stat-types-20261120-v1&classic10m-20261210-v1&puzzle-challenge-rankings-20261210-v1"></script>
+<script src="js/profile.js?v=ranking-account-name-20261211-v1&practice-error-breakdown-20261210-v1&practice-phase-links-20261210-v1&practice-profile-results-20261210-v1&exclude-self-play-20261115-v1&acpl-per-game-20261105-v1&activity=profile-activity-last365-20261105-v1&accuracy-point-labels=20261106-v1&acpl-point-labels-20261106-v1&acpl-mate-filter-20261108-v1&diagnostic-unaided-count-20261110-v1&leaderboard-stat-types-20261120-v1&classic10m-20261210-v1&puzzle-challenge-rankings-20261210-v1"></script>
 <script src="js/sounds.js?v=profile-sounds-20261104"></script>
 <script src="vendor/chess.js"></script>
 <script src="js/engine.js?v=berserk14-integration-20261116-v1"></script>
@@ -763,8 +783,7 @@
 <script src="js/app.js?v=site-shortcuts-20261210-v1&berserk14-integration-20261116-v1&evalbar-side-score-20261116-v1&supa-vs-supa-live-grades-20261117-v2&new-game-clears-review-20261116-v1&self-play-modes-20261115-v1&stop-engine-20261105-v1&clock=explicit-start-20261105-v1&review-clocks-20261105-v1&accuracy-player-colors-20261105-v2&checkmate=king-fall-20261105-v1&precision-gap=20261106-v1&precision-gap-every-game-20261106-v1&diagnostic-only-play-mode-20261106-v2&profile-name-20261106-v1&game-number-20261106-v1&diagnostic-no-aid-label-20261108-v1&precision-gap-percent-20261106-v1&pause-controls-20261107-v1&diagnostic-toggle-20261107-v1&diagnostic-no-aid-mode-20261108-v1&acpl-mate-guard-20261108-v1&best-move-replay-20261108-v3&review-display-move-history-20261108-v1&unassisted-aids-review-unlocked-20261120-v2&evalbar-mobile-20261129-v1&live-analysis-lock-20261217-v1"></script>
 <script src="js/board-overlays.js?v=pedagogy-overlays-20261216-v1"></script>
 <script src="js/move-pedagogy.js?v=move-pedagogy-20261216-v1"></script>
-<script src="js/competence-radar.js?v=competence-radar-profile-20261217-v1"></script>
-<script src="js/progression-path.js?v=progression-path-20261217-v1"></script>
+<script src="js/competence-radar.js?v=competence-radar-20261216-v1"></script>
 <script src="js/redemption-challenge.js?v=redemption-challenge-20261216-v1"></script>
 <script src="js/diagnostic-undo-lock.js?v=correction-unlock-20261105-v1"></script>
 <script src="js/anti-blunder-shield.js?v=routine-20261127-v1"></script>
@@ -782,7 +801,7 @@
 <script src="js/keyboard-nav.js?v=nav-ply-20261130-v2"></script>
 <script src="js/review-insights.js?v=practice-error-breakdown-20261210-v1&review-lesson-suggestions-20261210-v1"></script>
 <script src="js/profile-analysis-batch.js?v=profile-batch-stockfish-20261108-v3"></script>
-<script src="js/profile-page.js?v=local-progression-20261217-v1&profile-shortcut-close-20261101&ranked-game-retry-20261210-v1"></script>
+<script src="js/profile-page.js?v=profile-shortcut-close-20261101&ranked-game-retry-20261210-v1"></script>
 <script>
 (function(){
   function openSettingsFromHash(){
@@ -791,36 +810,7 @@
     var panel=document.getElementById(id);
     if(panel&&panel.tagName.toLowerCase()==="details"){panel.open=true;requestAnimationFrame(function(){panel.scrollIntoView({block:"start",behavior:"smooth"})})}
   }
-  function openTrainingDeepLinks(){
-    try{
-      var params=new URLSearchParams(location.search||"");
-      var shell=window.SupachessProShell;
-      var changed=false;
-      if(params.get("open-routine")==="1"){
-        if(shell&&typeof shell.activateTab==="function")shell.activateTab("routine");
-        var routineBtn=document.getElementById("btn-daily-routine")||document.getElementById("routine-start-from-tab");
-        if(routineBtn)routineBtn.click();
-        params.delete("open-routine");
-        changed=true;
-      }
-      if(params.get("open-redemption")==="1"){
-        if(shell&&typeof shell.activateTab==="function")shell.activateTab("routine");
-        var redemptionBtn=document.getElementById("btn-redemption-challenge");
-        if(redemptionBtn)redemptionBtn.click();
-        params.delete("open-redemption");
-        changed=true;
-      }
-      if(changed){
-        var cleaned=params.toString();
-        var url=location.pathname+(cleaned?"?"+cleaned:"")+location.hash;
-        window.history.replaceState(window.history.state,"",url);
-      }
-    }catch(_e){}
-  }
-  window.addEventListener("DOMContentLoaded",function(){
-    openSettingsFromHash();
-    openTrainingDeepLinks();
-  },{once:true});
+  window.addEventListener("DOMContentLoaded",openSettingsFromHash,{once:true});
   window.addEventListener("hashchange",openSettingsFromHash);
 })();
 </script>
