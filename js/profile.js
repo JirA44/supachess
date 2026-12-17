@@ -183,12 +183,21 @@ function rankingPermissionError(err, fallback){
   var code=err&&err.code?String(err.code):'';
   var message=err&&err.message?String(err.message):'';
   if(code==='permission-denied'||/Missing or insufficient permissions/i.test(message))
-    return new Error(fallback||'Connecte-toi avec un compte SupaChess pour consulter ce classement.');
-  return err instanceof Error?err:new Error(message||'Classement indisponible.');
+    return new Error(fallback||'Classement cloud indisponible (permissions). Le classement local reste utilisable sur cet appareil.');
+  if(code==='resource-exhausted'||/quota exceeded|resource.exhausted/i.test(message))
+    return new Error(fallback||'Quota Firebase épuisé. Le classement local (sur cet appareil) reste disponible.');
+  return err instanceof Error?err:new Error(message||'Classement cloud indisponible.');
+}
+function localPuzzleFallback(limit){
+  try{
+    var api=typeof window!=='undefined'?window.SupaLocalLeaderboards:null;
+    if(api&&typeof api.getLocalPuzzleRanking==='function') return api.getLocalPuzzleRanking(limit)||[];
+  }catch(_e){}
+  return [];
 }
 function getTopPuzzleAccountRanking(limit){
   limit=limit||100;
-  if(!db) return Promise.resolve([]);
+  if(!db) return Promise.resolve(localPuzzleFallback(limit));
   return db.collection('puzzle_leaderboard').orderBy('puzzleElo','desc').limit(limit).get().then(function(snap){
     var out=[];
     snap.forEach(function(doc){
@@ -206,7 +215,11 @@ function getTopPuzzleAccountRanking(limit){
       });
     });
     return out;
-  }).catch(function(err){ return Promise.reject(rankingPermissionError(err,'Connecte-toi pour consulter le classement Elo puzzles.')); });
+  }).catch(function(err){
+    var local=localPuzzleFallback(limit);
+    if(local.length) return local;
+    return Promise.reject(rankingPermissionError(err,'Classement Elo puzzles cloud indisponible pour le moment.'));
+  });
 }
 function rowsFromUsersSnap(snap, gameType){
   var out=[];
@@ -231,9 +244,19 @@ function rowsFromPublicGameSnap(snap, gameType){
   });
   return out;
 }
+function localClassicFallback(gameType, limit){
+  try{
+    var api=typeof window!=='undefined'?window.SupaLocalLeaderboards:null;
+    if(!api) return [];
+    if(gameType==='puzzle'&&typeof api.getLocalPuzzleRanking==='function') return api.getLocalPuzzleRanking(limit)||[];
+    if(typeof api.getLocalClassicRanking==='function') return api.getLocalClassicRanking(gameType, limit)||[];
+  }catch(_e){}
+  return [];
+}
 function getTopRanking(gameType, limit){
   limit=limit||10;
-  if(!db||!GAME_TYPES[gameType]) return Promise.resolve([]);
+  if(!GAME_TYPES[gameType]) return Promise.resolve([]);
+  if(!db) return Promise.resolve(localClassicFallback(gameType, limit));
   if(gameType==='puzzle'){
     return getTopPuzzleAccountRanking(limit).then(function(rows){
       if(rows&&rows.length)return rows;
@@ -254,13 +277,26 @@ function getTopRanking(gameType, limit){
   }).catch(function(err){
     return db.collection('users').orderBy('stats.'+gameType+'.rating','desc').limit(limit).get().then(function(snap){
       return rowsFromUsersSnap(snap, gameType);
-    }).catch(function(err2){ return Promise.reject(rankingPermissionError(err2||err,'Impossible de lire le classement de ce format pour le moment.')); });
+    }).catch(function(err2){
+      var local=localClassicFallback(gameType, limit);
+      if(local.length) return local;
+      return Promise.reject(rankingPermissionError(err2||err,'Impossible de lire le classement cloud de ce format pour le moment.'));
+    });
   });
+}
+function localChallengeFallback(mode, limit){
+  try{
+    var api=typeof window!=='undefined'?window.SupaLocalLeaderboards:null;
+    if(api&&typeof api.getLocalChallengeRanking==='function') return api.getLocalChallengeRanking(mode, limit)||[];
+  }catch(_e){}
+  return [];
 }
 function getTopPuzzleChallengeRanking(mode, limit){
   limit=limit||100;
   var allowed={sprint3:true,sprint5:true,survival:true,battle:true};
-  if(!db||!allowed[mode]) return Promise.resolve([]);
+  if(!allowed[mode]) return Promise.resolve([]);
+  // Offline-first : sans Firestore, renvoyer le classement local (jamais une erreur bloquante).
+  if(!db) return Promise.resolve(localChallengeFallback(mode, limit));
   return db.collection('puzzle_leaderboard').orderBy('challengeStats.'+mode+'.bestScore','desc').limit(limit).get().then(function(snap){
     var out=[];
     snap.forEach(function(doc){
@@ -268,10 +304,14 @@ function getTopPuzzleChallengeRanking(mode, limit){
       var stats=data.challengeStats&&data.challengeStats[mode]||{};
       var played=Math.max(0,Number(stats.played)||0);
       if(!played)return;
-      out.push({uid:doc.id,displayName:rankingDisplayName(data),bestScore:Math.max(0,Number(stats.bestScore)||0),lastScore:Math.max(0,Number(stats.lastScore)||0),played:played,totalScore:Math.max(0,Number(stats.totalScore)||0)});
+      out.push({uid:doc.id,displayName:rankingDisplayName(data),bestScore:Math.max(0,Number(stats.bestScore)||0),lastScore:Math.max(0,Number(stats.lastScore)||0),played:played,totalScore:Math.max(0,Number(stats.totalScore)||0),scope:'cloud',scopeLabel:'cloud'});
     });
     return out.sort(function(a,b){return b.bestScore-a.bestScore||(b.totalScore/Math.max(1,b.played))-(a.totalScore/Math.max(1,a.played))||b.played-a.played;});
-  }).catch(function(err){ return Promise.reject(rankingPermissionError(err,'Impossible de lire le classement des défis pour le moment.')); });
+  }).catch(function(err){
+    var local=localChallengeFallback(mode, limit);
+    if(local.length) return local;
+    return Promise.reject(rankingPermissionError(err,'Impossible de lire le classement cloud des défis pour le moment.'));
+  });
 }
 function publishLearningLevel(uid){
   if(!db||!uid) return Promise.resolve(false);

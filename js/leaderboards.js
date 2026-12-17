@@ -100,18 +100,28 @@
   }
 
   function authHintHtml(extra) {
-    return '<p class="leaderboard-note">' + escape(extra || "Les classements affichent uniquement les comptes SupaChess connectés ayant synchronisé un résultat. Les parties invité restent locales.") +
-      ' Ouvre <strong>Profil &amp; réglages</strong> pour te connecter, puis rejoue ou relance la synchro.</p>';
+    return '<p class="leaderboard-note">' + escape(extra || "Les scores de cet appareil alimentent déjà le classement local. La synchro cloud (compte SupaChess) est optionnelle quand Firebase est disponible.") +
+      '</p>';
+  }
+
+  function scopeBadge(row) {
+    const label = row && row.scopeLabel ? row.scopeLabel : (row && row.scope === "device" ? "sur cet appareil" : "");
+    if (!label) return "";
+    return ' <span class="leaderboard-scope" title="' + escape(label) + '">(' + escape(label) + ")</span>";
+  }
+
+  function localApi() {
+    return window.SupaLocalLeaderboards || null;
   }
 
   function renderRows(type, rows, options) {
     const cached = options && options.cached;
     const rated = rows.filter((player) => Number(player.stats && player.stats[type] && player.stats[type].played) > 0 || (type === "puzzle" && (player.puzzlesSolved > 0 || Number(player.rating) >= 400)));
     if (!rated.length) {
-      output.innerHTML = '<div class="leaderboard-empty"><p><strong>Aucun compte classé dans ce format pour le moment.</strong></p>' +
-        '<p>Ce n’est pas une erreur de chargement : aucun résultat synchronisé n’est encore publié pour ce mode.</p>' +
-        authHintHtml("Joue une partie chronométrée ou des puzzles Elo en étant connecté ; le score sera rattaché à ton compte.") + "</div>";
-      status.textContent = "0 joueur classé dans ce format (aucun score de compte synchronisé).";
+      output.innerHTML = '<div class="leaderboard-empty"><p><strong>Aucun score local ni cloud pour ce format.</strong></p>' +
+        '<p>Ce n’est pas une erreur de chargement : joue une partie ou des puzzles sur cet appareil pour peupler le classement local.</p>' +
+        authHintHtml() + "</div>";
+      status.textContent = "0 entrée locale/cloud dans ce format.";
       return;
     }
     if (type === "puzzle") rated.sort((a, b) => b.peakRating - a.peakRating || b.rating - a.rating);
@@ -119,29 +129,34 @@
     output.innerHTML = '<div class="leaderboard-table-wrap"><table class="leaderboard-table"><thead><tr><th scope="col">Rang</th><th scope="col">Joueur</th><th scope="col">Elo actuel</th><th scope="col">Elo atteint</th><th scope="col">Parties</th><th scope="col">V / N / D</th></tr></thead><tbody>' + rated.map((player, index) => {
       const stats = player.stats[type] || {};
       const rank = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : String(index + 1);
-      return '<tr><td>' + rank + '</td><th scope="row">' + escape(player.displayName || "Joueur") + '</th><td>' + formatRating(player.rating) + '</td><td>' + formatRating(player.peakRating) + '</td><td>' + Number(stats.played || 0).toLocaleString("fr-FR") + '</td><td>' + Number(stats.wins || 0) + ' / ' + Number(stats.draws || 0) + ' / ' + Number(stats.losses || 0) + '</td></tr>';
+      return '<tr><td>' + rank + '</td><th scope="row">' + escape(player.displayName || "Joueur") + scopeBadge(player) + '</th><td>' + formatRating(player.rating) + '</td><td>' + formatRating(player.peakRating) + '</td><td>' + Number(stats.played || 0).toLocaleString("fr-FR") + '</td><td>' + Number(stats.wins || 0) + ' / ' + Number(stats.draws || 0) + ' / ' + Number(stats.losses || 0) + '</td></tr>';
     }).join("") + '</tbody></table></div>';
-    status.textContent = rated.length + " joueur(s) classé(s) affiché(s), parmi les comptes inscrits ayant des résultats enregistrés." +
+    status.textContent = rated.length + " entrée(s) affichée(s) (local et/ou cloud)." +
       (cached ? " Données en cache local, actualisation en cours." : "");
   }
 
-  function renderPuzzleChallengeRows(type, mode, rows) {
+  function renderPuzzleChallengeRows(type, mode, rows, options) {
     const rated = Array.isArray(rows) ? rows : [];
+    const source = options && options.source ? options.source : "mixed";
     heading.textContent = labelFor(type);
     if (!rated.length) {
       const labels = { sprint3: "sprint 3 min", sprint5: "sprint 5 min", survival: "survie", battle: "bataille" };
-      output.innerHTML = '<div class="leaderboard-empty"><p><strong>0 joueur classé · ' + escape(labels[mode] || mode) + '</strong></p>' +
-        '<p>Aucun score de compte enregistré pour ce défi. Les résultats invité restent sur l’appareil et n’apparaissent pas ici.</p>' +
-        authHintHtml("Sur TRAINING_TACTICS, connecte-toi puis termine un défi « " + (labels[mode] || mode) + " » pour publier ton meilleur score.") + "</div>";
-      status.textContent = "0 joueur classé dans ce défi (pas encore de score de compte synchronisé).";
+      output.innerHTML = '<div class="leaderboard-empty"><p><strong>0 score · ' + escape(labels[mode] || mode) + '</strong></p>' +
+        '<p>Aucun résultat sur cet appareil pour ce défi, et aucun score cloud disponible.</p>' +
+        authHintHtml("Sur TRAINING_TACTICS, termine un défi « " + (labels[mode] || mode) + " » avec un score > 0 : il apparaîtra ici immédiatement (sur cet appareil).") + "</div>";
+      status.textContent = "0 score local/cloud pour ce défi.";
+      showOfflineNote("");
       return;
     }
     const label = { sprint3: "Sprint 3 min", sprint5: "Sprint 5 min", survival: "Survie", battle: "Bataille" }[mode];
+    const deviceCount = rated.filter((row) => row && row.scope === "device").length;
     output.innerHTML = '<div class="leaderboard-table-wrap"><table class="leaderboard-table"><thead><tr><th scope="col">Rang</th><th scope="col">Joueur</th><th scope="col">Meilleur score · ' + label + '</th><th scope="col">Défis terminés</th><th scope="col">Dernier score</th></tr></thead><tbody>' + rated.map((player, index) => {
       const rank = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : String(index + 1);
-      return '<tr><td>' + rank + '</td><th scope="row">' + escape(player.displayName || "Joueur") + '</th><td>' + Number(player.bestScore || 0) + ' pts</td><td>' + Number(player.played || 0).toLocaleString("fr-FR") + '</td><td>' + Number(player.lastScore || 0) + ' pts</td></tr>';
-    }).join("") + '</tbody></table></div>';
-    status.textContent = rated.length + " joueur(s) classé(s), triés par meilleur score.";
+      return '<tr><td>' + rank + '</td><th scope="row">' + escape(player.displayName || "Joueur") + scopeBadge(player) + '</th><td>' + Number(player.bestScore || 0) + ' pts</td><td>' + Number(player.played || 0).toLocaleString("fr-FR") + '</td><td>' + Number(player.lastScore || 0) + ' pts</td></tr>';
+    }).join("") + '</tbody></table></div>' +
+      '<p class="leaderboard-note">Classement offline-first : les scores locaux (sur cet appareil) comptent toujours. Le cloud est optionnel.</p>';
+    status.textContent = rated.length + " entrée(s), triées par meilleur score" +
+      (source === "device" ? " · source locale uniquement." : source === "cloud" ? " · source cloud." : " · local" + (deviceCount ? " + cloud." : "."));
   }
 
   function engineRowsContent(rows) {
@@ -235,24 +250,41 @@
 
     const challengeMode = { puzzleSprint3m: "sprint3", puzzleSprint5m: "sprint5", puzzleSurvival: "survival", puzzleBattle: "battle" }[type];
     if (challengeMode) {
+      const local = localApi();
+      const localRows = local && typeof local.getLocalChallengeRanking === "function"
+        ? local.getLocalChallengeRanking(challengeMode, 100)
+        : [];
       const profiles = window.SupaProfiles;
+      // Toujours afficher le local d’abord (offline-first) ; cloud en bonus.
+      if (localRows.length) {
+        renderPuzzleChallengeRows(type, challengeMode, localRows, { source: "device" });
+        status.textContent = localRows.length + " score(s) sur cet appareil · actualisation cloud en arrière-plan…";
+      } else {
+        output.innerHTML = '<div class="leaderboard-empty">Chargement des scores de défis…</div>';
+        status.textContent = "Lecture locale + cloud (si disponible)…";
+      }
       if (!profiles || typeof profiles.getTopPuzzleChallengeRanking !== "function") {
-        renderError(type, "le classement des défis n’est pas disponible sur cette page.");
+        renderPuzzleChallengeRows(type, challengeMode, localRows, { source: "device" });
+        if (!localRows.length) showOfflineNote("Firebase non chargé : classement local uniquement.");
         return;
       }
-      output.innerHTML = '<div class="leaderboard-empty">Chargement des scores de défis…</div>';
-      status.textContent = "Lecture des résultats synchronisés des comptes…";
       withTimeout(profiles.getTopPuzzleChallengeRanking(challengeMode, 100), REQUEST_TIMEOUT).then((rows) => {
         if (token !== requestId || selected !== type) return;
-        showOfflineNote("");
+        const merged = local && typeof local.mergeChallengeRows === "function"
+          ? local.mergeChallengeRows(rows || [], localRows, 100)
+          : (rows && rows.length ? rows : localRows);
+        showOfflineNote(localRows.length && !(rows && rows.length)
+          ? "Cloud vide ou indisponible : classement local (sur cet appareil)."
+          : "");
         setRetryVisible(false);
-        renderPuzzleChallengeRows(type, challengeMode, rows);
+        renderPuzzleChallengeRows(type, challengeMode, merged, {
+          source: (rows && rows.length && localRows.length) ? "mixed" : (rows && rows.length ? "cloud" : "device"),
+        });
       }).catch((error) => {
         if (token !== requestId || selected !== type) return;
         const message = error && error.message ? error.message : "erreur inconnue";
-        output.innerHTML = '<div class="leaderboard-empty leaderboard-error"><p><strong>Classement des défis indisponible.</strong> ' + escape(message) + "</p>" +
-          authHintHtml() + "</div>";
-        status.textContent = "Classement des défis indisponible.";
+        renderPuzzleChallengeRows(type, challengeMode, localRows, { source: "device" });
+        showOfflineNote("Cloud indisponible (" + message + "). Classement local affiché.");
         setRetryVisible(true);
       });
       return;
@@ -264,22 +296,44 @@
       return;
     }
 
+    const local = localApi();
+    const localRows = !local ? []
+      : type === "puzzle" && typeof local.getLocalPuzzleRanking === "function"
+        ? local.getLocalPuzzleRanking(100)
+        : typeof local.getLocalClassicRanking === "function"
+          ? local.getLocalClassicRanking(type, 100)
+          : [];
     const cached = readCache(type);
     const cacheFresh = cached && Date.now() - cached.savedAt <= CACHE_MAX_AGE;
-    renderSkeleton();
-    status.textContent = "Lecture des scores des comptes inscrits…";
-    if (cacheFresh) renderRows(type, cached.rows, { cached: true });
+    if (localRows.length) {
+      renderRows(type, localRows);
+      status.textContent = localRows.length + " entrée(s) locale(s) · actualisation cloud en arrière-plan…";
+    } else {
+      renderSkeleton();
+      status.textContent = "Lecture locale + cloud (si disponible)…";
+      if (cacheFresh) renderRows(type, cached.rows, { cached: true });
+    }
 
     withTimeout(profiles.getTopRanking(type, 100), REQUEST_TIMEOUT).then((rows) => {
       if (token !== requestId || selected !== type) return;
-      const list = rows || [];
-      writeCache(type, list);
-      showOfflineNote("");
+      const merged = local && typeof local.mergeClassicRows === "function"
+        ? local.mergeClassicRows(rows || [], localRows, type, 100)
+        : (rows && rows.length ? rows : localRows);
+      writeCache(type, merged);
+      showOfflineNote(localRows.length && !(rows && rows.length)
+        ? "Cloud vide ou indisponible : classement local (sur cet appareil)."
+        : "");
       setRetryVisible(false);
-      renderRows(type, list);
+      renderRows(type, merged);
     }).catch((error) => {
       if (token !== requestId || selected !== type) return;
       const message = error && error.message ? error.message : "erreur inconnue";
+      if (localRows.length) {
+        renderRows(type, localRows);
+        showOfflineNote("Cloud indisponible (" + message + "). Classement local affiché.");
+        setRetryVisible(true);
+        return;
+      }
       if (cacheFresh) {
         renderRows(type, cached.rows, { cached: true });
         status.textContent = "Classement affiché depuis le cache local (dernière synchronisation " + formatSavedAt(cached.savedAt) + ").";

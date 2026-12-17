@@ -24,11 +24,12 @@ test("profile ranking helpers target the public stores", () => {
 });
 
 test("leaderboards empty states stay honest and per-format", () => {
-  assert.match(LEADERBOARDS, /Aucun compte classé dans ce format/);
-  assert.match(LEADERBOARDS, /0 joueur classé ·/);
+  assert.match(LEADERBOARDS, /Aucun score local ni cloud pour ce format/);
+  assert.match(LEADERBOARDS, /0 score ·/);
   assert.match(LEADERBOARDS, /challenge-mode-/);
   assert.match(LEADERBOARDS, /puzzleSurvival/);
   assert.match(LEADERBOARDS, /simulatedEngines/);
+  assert.match(LEADERBOARDS, /getLocalChallengeRanking/);
 });
 
 test("timed ranking excludes aided games and attaches account on login", () => {
