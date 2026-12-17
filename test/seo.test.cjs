@@ -5,7 +5,7 @@ const path = require("node:path");
 
 const ROOT = path.join(__dirname, "..");
 const BASE = "https://jira44.github.io/supachess/";
-const REDIRECT_PAGES = new Set(["academy.html"]);
+const REDIRECT_PAGES = new Set(["academy.html", "learn-moves.html", "learn-progressive.html"]);
 const DESCRIPTION_MIN = 130;
 const DESCRIPTION_MAX = 155;
 

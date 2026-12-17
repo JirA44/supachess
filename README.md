@@ -22,8 +22,7 @@ Everything runs in the browser: games, reviews, lessons and corpus analysis are 
 | [`noboardchess.html`](noboardchess.html) | Blind chess | Play without a board: write your moves, track the piece inventory, hear the score, compare with Stockfish. |
 | [`champion-metrics.html`](champion-metrics.html) | Champion metrics | Measure accuracy and ACPL on your own PGN corpus, group results by time control, compare published reference points. |
 | [`leaderboards.html`](leaderboards.html) | Leaderboards | Internal Elo per game mode, cached locally with an offline fallback to local engine standings. |
-| [`learn-moves.html`](learn-moves.html) | Material & calculation | Train piece counting and move calculation with guided exercises. |
-| [`learn-progressive.html`](learn-progressive.html) | Progressive path | Anticipate the opponent threat, calculate the best reply, verify before moving. |
+| [`learn-moves.html`](learn-moves.html) / [`learn-progressive.html`](learn-progressive.html) | Redirects | Legacy learning pages; redirect to `book-lessons.html` (kept for bookmarks). |
 
 ## Play page layout (Pro)
 

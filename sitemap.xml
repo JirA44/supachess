@@ -26,16 +26,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://jira44.github.io/supachess/learn-moves.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://jira44.github.io/supachess/learn-progressive.html</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.5</priority>
-  </url>
-  <url>
     <loc>https://jira44.github.io/supachess/mentions-legales.html</loc>
     <changefreq>yearly</changefreq>
     <priority>0.2</priority>
