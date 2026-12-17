@@ -26,8 +26,56 @@
   const retryButton = document.getElementById("leaderboard-retry");
   const playShortcut = document.getElementById("leaderboard-play-shortcut");
   const offlineNote = document.getElementById("leaderboard-offline");
-  let selected = "puzzle";
+  const CHALLENGE_RECORDS_KEY = "supachess_puzzle_challenge_records_v1";
+  const TYPE_ALIASES = {
+    puzzle: "puzzle",
+    classic1m: "classic1m",
+    classic3m: "classic3m",
+    classic5m: "classic5m",
+    classic10m: "classic10m",
+    classicunlimited: "classicUnlimited",
+    puzzlesprint3m: "puzzleSprint3m",
+    puzzlesprint5m: "puzzleSprint5m",
+    puzzlesurvival: "puzzleSurvival",
+    puzzlebattle: "puzzleBattle",
+    simulatedengines: "simulatedEngines",
+    sprint3: "puzzleSprint3m",
+    sprint5: "puzzleSprint5m",
+    survival: "puzzleSurvival",
+    battle: "puzzleBattle",
+    "challenge-mode-sprint3": "puzzleSprint3m",
+    "challenge-mode-sprint5": "puzzleSprint5m",
+    "challenge-mode-survival": "puzzleSurvival",
+    "challenge-mode-battle": "puzzleBattle",
+  };
+  let selected = resolveInitialType();
   let requestId = 0;
+  let refreshBound = false;
+
+  function resolveInitialType() {
+    try {
+      const params = new URLSearchParams(window.location.search || "");
+      const fromQuery = String(params.get("type") || params.get("tab") || "").trim();
+      const fromHash = String(window.location.hash || "").replace(/^#/, "").trim();
+      const raw = fromQuery || fromHash;
+      if (!raw) return "puzzle";
+      const key = raw.toLowerCase();
+      if (TYPE_ALIASES[key]) return TYPE_ALIASES[key];
+      if (categories.some(([type]) => type === raw)) return raw;
+    } catch (_) {}
+    return "puzzle";
+  }
+
+  function syncTypeInUrl(type) {
+    try {
+      if (!window.history || typeof window.history.replaceState !== "function") return;
+      const url = new URL(window.location.href);
+      url.searchParams.delete("type");
+      url.searchParams.delete("tab");
+      url.hash = type && type !== "puzzle" ? type : "";
+      window.history.replaceState(null, "", url.pathname + url.search + (url.hash || ""));
+    } catch (_) {}
+  }
 
   function escape(value) {
     const amp = String.fromCharCode(38);
@@ -255,16 +303,14 @@
         ? local.getLocalChallengeRanking(challengeMode, 100)
         : [];
       const profiles = window.SupaProfiles;
-      // Toujours afficher le local d’abord (offline-first) ; cloud en bonus.
+      // Toujours afficher le local d’abord (offline-first) ; jamais de faux « Chargement… » si le local est déjà connu.
+      renderPuzzleChallengeRows(type, challengeMode, localRows, { source: "device" });
       if (localRows.length) {
-        renderPuzzleChallengeRows(type, challengeMode, localRows, { source: "device" });
         status.textContent = localRows.length + " score(s) sur cet appareil · actualisation cloud en arrière-plan…";
       } else {
-        output.innerHTML = '<div class="leaderboard-empty">Chargement des scores de défis…</div>';
-        status.textContent = "Lecture locale + cloud (si disponible)…";
+        status.textContent = "Aucun score local · recherche cloud optionnelle…";
       }
       if (!profiles || typeof profiles.getTopPuzzleChallengeRanking !== "function") {
-        renderPuzzleChallengeRows(type, challengeMode, localRows, { source: "device" });
         if (!localRows.length) showOfflineNote("Firebase non chargé : classement local uniquement.");
         return;
       }
@@ -308,10 +354,13 @@
     if (localRows.length) {
       renderRows(type, localRows);
       status.textContent = localRows.length + " entrée(s) locale(s) · actualisation cloud en arrière-plan…";
+    } else if (cacheFresh) {
+      renderRows(type, cached.rows, { cached: true });
+      status.textContent = "Cache local affiché · actualisation cloud en arrière-plan…";
     } else {
-      renderSkeleton();
-      status.textContent = "Lecture locale + cloud (si disponible)…";
-      if (cacheFresh) renderRows(type, cached.rows, { cached: true });
+      // Pas de skeleton trompeur : état vide honnête tout de suite, cloud peut enrichir ensuite.
+      renderRows(type, []);
+      status.textContent = "Aucun score local · recherche cloud optionnelle…";
     }
 
     withTimeout(profiles.getTopRanking(type, 100), REQUEST_TIMEOUT).then((rows) => {
@@ -348,7 +397,10 @@
   function setupTabs() {
     const existing = Array.from(tabs.querySelectorAll("button[data-type]"));
     if (existing.length) {
-      existing.forEach((button) => button.addEventListener("click", () => load(button.dataset.type)));
+      existing.forEach((button) => button.addEventListener("click", () => {
+        syncTypeInUrl(button.dataset.type);
+        load(button.dataset.type);
+      }));
       return;
     }
     categories.forEach(([type, label]) => {
@@ -358,12 +410,57 @@
       button.dataset.type = type;
       button.setAttribute("aria-pressed", "false");
       button.textContent = label;
-      button.addEventListener("click", () => load(type));
+      button.addEventListener("click", () => {
+        syncTypeInUrl(type);
+        load(type);
+      });
       tabs.appendChild(button);
     });
   }
 
+  function bindLiveRefresh() {
+    if (refreshBound) return;
+    refreshBound = true;
+    const bootAt = Date.now();
+    let refreshTimer = 0;
+    const reloadSelected = (force) => {
+      // Ignore the first focus/pageshow burst right after cold-load (avoids status flicker).
+      if (!force && Date.now() - bootAt < 600) return;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        refreshTimer = 0;
+        load(selected);
+      }, 80);
+    };
+    window.addEventListener("pageshow", (event) => {
+      if (event && event.persisted) reloadSelected(true);
+    });
+    window.addEventListener("focus", () => reloadSelected(false));
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") reloadSelected(false);
+    });
+    window.addEventListener("storage", (event) => {
+      if (!event) return;
+      const key = String(event.key || "");
+      if (
+        key === CHALLENGE_RECORDS_KEY ||
+        key === "puzzle_elo" ||
+        key === "chessnova_progress" ||
+        key === "supachess_games" ||
+        key.indexOf(CACHE_PREFIX) === 0
+      ) {
+        reloadSelected(true);
+      }
+    });
+    window.addEventListener("hashchange", () => {
+      const next = resolveInitialType();
+      if (next !== selected) load(next);
+    });
+  }
+
   setupTabs();
+  bindLiveRefresh();
   if (retryButton) retryButton.addEventListener("click", () => load(selected));
+  syncTypeInUrl(selected);
   load(selected);
 })();

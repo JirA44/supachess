@@ -60,11 +60,16 @@ test("leaderboards.js is offline-first for challenges", () => {
   assert.match(LEADERBOARDS, /mergeChallengeRows/);
   assert.match(LEADERBOARDS, /sur cet appareil/);
   assert.match(LEADERBOARDS, /offline-first/i);
+  assert.match(LEADERBOARDS, /resolveInitialType/);
+  assert.match(LEADERBOARDS, /challenge-mode-survival/);
+  assert.match(LEADERBOARDS, /bindLiveRefresh/);
   assert.doesNotMatch(LEADERBOARDS, /Connecte-toi puis termine un défi/);
+  assert.doesNotMatch(LEADERBOARDS, /Chargement des scores de défis/);
 });
 
 test("profile falls back to local challenge board without db", () => {
   assert.match(PROFILE, /localChallengeFallback/);
   assert.match(PROFILE, /Offline-first/);
   assert.match(PROFILE, /Quota Firebase épuisé/);
+  assert.match(PROFILE, /mergeChallengeRows/);
 });

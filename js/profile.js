@@ -306,7 +306,16 @@ function getTopPuzzleChallengeRanking(mode, limit){
       if(!played)return;
       out.push({uid:doc.id,displayName:rankingDisplayName(data),bestScore:Math.max(0,Number(stats.bestScore)||0),lastScore:Math.max(0,Number(stats.lastScore)||0),played:played,totalScore:Math.max(0,Number(stats.totalScore)||0),scope:'cloud',scopeLabel:'cloud'});
     });
-    return out.sort(function(a,b){return b.bestScore-a.bestScore||(b.totalScore/Math.max(1,b.played))-(a.totalScore/Math.max(1,a.played))||b.played-a.played;});
+    out.sort(function(a,b){return b.bestScore-a.bestScore||(b.totalScore/Math.max(1,b.played))-(a.totalScore/Math.max(1,a.played))||b.played-a.played;});
+    // Toujours fusionner le local : un cloud vide ne doit jamais masquer les scores de l’appareil.
+    try{
+      var api=typeof window!=='undefined'?window.SupaLocalLeaderboards:null;
+      if(api&&typeof api.mergeChallengeRows==='function'){
+        return api.mergeChallengeRows(out, localChallengeFallback(mode, limit), limit);
+      }
+    }catch(_e){}
+    var local=localChallengeFallback(mode, limit);
+    return out.length?out:local;
   }).catch(function(err){
     var local=localChallengeFallback(mode, limit);
     if(local.length) return local;

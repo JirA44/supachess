@@ -34,8 +34,10 @@ function makeSandbox(options) {
     "leaderboard-title": makeElement(),
     "leaderboard-retry": makeElement(),
     "leaderboard-offline": makeElement(),
+    "leaderboard-play-shortcut": makeElement(),
   };
   const storage = new Map(Object.entries(options.storage || {}));
+  const href = options.href || "https://supachess.test/leaderboards.html";
   const sandbox = {
     console,
     setTimeout,
@@ -43,19 +45,35 @@ function makeSandbox(options) {
     Promise,
     Date,
     JSON,
+    URL,
+    URLSearchParams,
     document: {
       getElementById: (id) => elements[id] || null,
       createElement: () => makeElement(),
+      visibilityState: "visible",
+      addEventListener() {},
     },
     localStorage: {
       getItem: (key) => (storage.has(key) ? storage.get(key) : null),
       setItem: (key, value) => storage.set(key, String(value)),
       removeItem: (key) => storage.delete(key),
     },
+    location: {
+      href,
+      search: new URL(href).search,
+      hash: new URL(href).hash,
+      pathname: new URL(href).pathname,
+    },
+    history: { replaceState() {} },
+    addEventListener() {},
   };
   sandbox.window = sandbox;
   sandbox.SupaLeaderboardsConfig = { timeoutMs: options.timeoutMs || 40 };
-  sandbox.SupaProfiles = { getTopRanking: options.getTopRanking };
+  sandbox.SupaProfiles = {
+    getTopRanking: options.getTopRanking,
+    getTopPuzzleChallengeRanking: options.getTopPuzzleChallengeRanking || (() => Promise.resolve([])),
+  };
+  sandbox.SupaLocalLeaderboards = options.localLeaderboards || null;
   sandbox.SupaEngineTournament = options.tournament || null;
   vm.createContext(sandbox);
   vm.runInContext(SOURCE, sandbox);
@@ -108,4 +126,39 @@ test("un classement en cache reste affiché quand l'actualisation échoue", asyn
   assert.match(second.elements["leaderboard-output"].innerHTML, /Alice/);
   assert.match(second.elements["leaderboard-status"].textContent, /cache local/);
   assert.equal(second.elements["leaderboard-retry"].hidden, false);
+});
+
+test("deep-link hash ouvre l'onglet Survie et affiche le score local sans faux Chargement", async () => {
+  const { elements } = makeSandbox({
+    href: "https://supachess.test/leaderboards.html#puzzleSurvival",
+    getTopRanking: () => Promise.resolve([]),
+    getTopPuzzleChallengeRanking: () => Promise.resolve([]),
+    localLeaderboards: {
+      getLocalChallengeRanking: (mode) => {
+        assert.equal(mode, "survival");
+        return [{ displayName: "QA Local", bestScore: 9, lastScore: 9, played: 1, scope: "device", scopeLabel: "sur cet appareil" }];
+      },
+      mergeChallengeRows: (_cloud, local) => local,
+    },
+  });
+  await tick();
+  assert.match(elements["leaderboard-output"].innerHTML, /QA Local/);
+  assert.match(elements["leaderboard-output"].innerHTML, /sur cet appareil/);
+  assert.doesNotMatch(elements["leaderboard-output"].innerHTML, /Chargement des scores/);
+  assert.match(elements["leaderboard-status"].textContent, /sur cet appareil|entrée/);
+});
+
+test("onglet défi vide reste honnête sans skeleton Chargement", async () => {
+  const { elements } = makeSandbox({
+    href: "https://supachess.test/leaderboards.html#challenge-mode-battle",
+    getTopRanking: () => Promise.resolve([]),
+    getTopPuzzleChallengeRanking: () => new Promise(() => {}),
+    localLeaderboards: {
+      getLocalChallengeRanking: () => [],
+      mergeChallengeRows: () => [],
+    },
+  });
+  await tick();
+  assert.match(elements["leaderboard-output"].innerHTML, /0 score/);
+  assert.doesNotMatch(elements["leaderboard-output"].innerHTML, /Chargement/);
 });
