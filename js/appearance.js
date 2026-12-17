@@ -29,9 +29,16 @@
   ];
   const psychedelicPalettes = ["rainbow", "neon", "pastel"];
   const psychedelicEffects = ["liquid", "spiral", "waves", "prism", "plasma", "aurora", "kaleidoscope", "tunnel", "ripples", "pulse"];
+  const BOARD_SIZES = [
+    { id: "compact", label: "Compacte", maxPx: 560 },
+    { id: "normal", label: "Normale", maxPx: 700 },
+    { id: "large", label: "Grande", maxPx: 900 },
+    { id: "max", label: "Maximale", maxPx: 1120 },
+  ];
   const DEFAULTS = {
     site: siteThemesApi ? siteThemesApi.DEFAULT_THEME : "midnight",
     board: themesApi ? themesApi.DEFAULT_THEME : "green",
+    boardSize: "large",
     pieces: "classic",
     psychedelic: true,
     psychedelicIntensity: 55,
@@ -39,6 +46,7 @@
     psychedelicPalette: "rainbow",
     psychedelicEffect: "liquid",
   };
+  const sanitizeBoardSize = (value) => BOARD_SIZES.some((x) => x.id === value) ? value : DEFAULTS.boardSize;
   const clamp = (value, min, max, fallback) => Number.isFinite(Number(value)) ? Math.min(max, Math.max(min, Number(value))) : fallback;
   function load() {
     try {
@@ -48,6 +56,7 @@
           ? siteThemesApi.readStoredThemeId(localStorage)
           : (siteThemes.some((x) => x.id === saved.site) ? saved.site : DEFAULTS.site),
         board: themesApi ? themesApi.readStoredThemeId(localStorage) : (boardThemes.some(x => x.id === saved.board) ? saved.board : DEFAULTS.board),
+        boardSize: sanitizeBoardSize(saved.boardSize),
         pieces: pieceThemes.some(x => x.id === saved.pieces) ? saved.pieces : "classic",
         psychedelic: saved.psychedelic !== false,
         psychedelicIntensity: clamp(saved.psychedelicIntensity, 0, 100, DEFAULTS.psychedelicIntensity),
@@ -62,13 +71,15 @@
     get: () => ({ ...current }),
     setSite: value => { if (siteThemes.some(theme => theme.id === value) || (siteThemesApi && siteThemesApi.themeById(value))) { current.site = siteThemesApi ? siteThemesApi.sanitizeThemeId(value) : value; apply(true); } },
     setBoard: value => { if (boardThemes.some(theme => theme.id === value)) { current.board = value; apply(true); } },
+    setBoardSize: value => { current.boardSize = sanitizeBoardSize(value); apply(true); },
     setPieces: value => { if (pieceThemes.some(theme => theme.id === value)) { current.pieces = value; apply(true); } },
     setPsychedelic: value => { current.psychedelic = Boolean(value); apply(true); },
     setPsychedelicIntensity: value => { current.psychedelicIntensity = clamp(value, 0, 100, DEFAULTS.psychedelicIntensity); apply(true); },
     setPsychedelicSpeed: value => { current.psychedelicSpeed = clamp(value, 25, 200, DEFAULTS.psychedelicSpeed); apply(true); },
     setPsychedelicPalette: value => { if (psychedelicPalettes.includes(value)) { current.psychedelicPalette = value; apply(true); } },
     setPsychedelicEffect: value => { if (psychedelicEffects.includes(value)) { current.psychedelicEffect = value; apply(true); } },
-    reset: () => { current = { ...DEFAULTS }; apply(true); }
+    reset: () => { current = { ...DEFAULTS }; apply(true); },
+    boardSizes: BOARD_SIZES.slice(),
   };
   window.SupaAppearanceSettings = api;
   function apply(save = false) {
@@ -83,6 +94,8 @@
 
     if (themesApi) themesApi.applyTheme(document.documentElement, current.board);
     else document.documentElement.dataset.boardTheme = current.board;
+    current.boardSize = sanitizeBoardSize(current.boardSize);
+    document.documentElement.dataset.boardSize = current.boardSize;
     document.documentElement.dataset.pieceTheme = current.pieces;
     const root = document.documentElement;
     root.dataset.psychedelic = String(current.psychedelic);
@@ -185,6 +198,16 @@
         ? "Mode psychédélique ON : il peut masquer les couleurs du thème d’échiquier. Désactive-le pour voir le plateau choisi."
         : "Thème d’échiquier visible (dégradés actifs).";
     }
+    const boardSizeSelect = document.getElementById("sel-board-size");
+    if (boardSizeSelect) {
+      boardSizeSelect.value = current.boardSize;
+    }
+    const boardSizeHint = document.getElementById("board-size-hint");
+    if (boardSizeHint) {
+      const sizeMeta = BOARD_SIZES.find((x) => x.id === current.boardSize) || BOARD_SIZES.find((x) => x.id === "large");
+      boardSizeHint.textContent = "Taille active : " + sizeMeta.label
+        + " (plafond ~" + sizeMeta.maxPx + " px, borné par la fenêtre et la sidebar).";
+    }
     pieceRoot.innerHTML = "";
     pieceThemes.forEach(theme => {
       const button = document.createElement("button");
@@ -261,6 +284,11 @@
   });
   document.getElementById("sel-board-theme")?.addEventListener("change", event => {
     selectBoardTheme(event.target.value);
+  });
+  document.getElementById("sel-board-size")?.addEventListener("change", event => {
+    api.setBoardSize(event.target.value);
+    window.dispatchEvent(new CustomEvent("supachess:appearance-change", { detail: api.get() }));
+    try { window.SupaChessRenderBoard?.(); } catch (_) {}
   });
   apply(false);
   render();

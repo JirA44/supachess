@@ -161,10 +161,11 @@ cours (`reviewState.running`).
 `window.renderAll` — le même procédé que `window.renderMoveGradeSummary` — et en observant la classe
 du `#replay-bar`. Un cache d'état évite les rafraîchissements inutiles.
 
-**Taille du plateau.** Le plateau passe à 760 px maximum (`--sc-board-max`) et les pièces à 74 % de
-leur case. La règle `width: 100 %` + `max-width: 760px` garantit que le plateau ne dépasse jamais
-son conteneur : c'est ce qui évite de casser l'atelier des leçons, dont le plateau est borné par la
-hauteur de fenêtre.
+**Taille du plateau.** Par défaut le plateau est en **grande** taille (`data-board-size="large"`,
+`--sc-board-max: 900px`). L’onglet Apparence propose compacte (560) / normale (700) / grande (900) /
+maximale (1120), persisté dans `localStorage` (`supachess-board-appearance-v1.boardSize`). Le wrapper
+utilise `min(100%, max+rail+eval, 100vh − chrome)` pour grandir sans casser la sidebar ni le 100vh ;
+le panneau latéral continue de scroller. Les pièces restent à 74 % de leur case.
 
 Contrôles associés : `test/keyboard-nav.test.cjs` (11 contrôles contractuels) et
 `test/nav-ply-bar.browser.mjs` (parcours Playwright : barre visible, plateau agrandi et carré,

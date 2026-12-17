@@ -16,7 +16,7 @@
 <meta name="twitter:title" content="SupaChess — Coach IA d'échecs, analyse Stockfish et revue">
 <meta name="twitter:description" content="Joue contre Stockfish, analyse tes parties en centipions et transforme tes erreurs en exercices ciblés. Revue de partie, classement et entraînement sur ton appareil.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
-<link rel="stylesheet" href="css/style.css?v=checkmate-king-fall-20261105-v1&activity=profile-activity-last365-20261105-v1&piece-outline-20261107-v1&king-fall-slower-20261108-v1&move-history-highlight-20261108-v2&psychedelic-liquid-20261109-v6&evalbar-side-score-20261116-v1&appearance-scroll-20261217-v3&profile-resume-20261217-v3">
+<link rel="stylesheet" href="css/style.css?v=checkmate-king-fall-20261105-v1&activity=profile-activity-last365-20261105-v1&piece-outline-20261107-v1&king-fall-slower-20261108-v1&move-history-highlight-20261108-v2&psychedelic-liquid-20261109-v6&evalbar-side-score-20261116-v1&appearance-scroll-20261217-v3&profile-resume-20261217-v3&board-size-20261217-v1">
 <link rel="stylesheet" href="css/enriched-history.css?v=enriched-history-20261217-v1">
 <style>
   .player-clocks { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0; }
@@ -147,7 +147,7 @@
   .side-group-heading { font-size: .72rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent); padding: 2px 2px 7px; border-bottom: 1px solid var(--panel-edge); }
     .game-engine-details { display:block; margin-top:3px; color:#d2dcec; font-size:.9em; line-height:1.45; }
 </style>
-<link rel="stylesheet" href="css/chesscom-pro-theme.css?v=pro-layout-20261129-v2&appearance-scroll-20261217-v3">
+<link rel="stylesheet" href="css/chesscom-pro-theme.css?v=pro-layout-20261129-v2&appearance-scroll-20261217-v3&board-size-20261217-v1">
 <link rel="stylesheet" href="css/supachess-no-grey.css?v=no-grey-site-themes-20261217-v2">
 <link rel="stylesheet" href="css/site-themes.css?v=site-themes-20261217-v1">
 </head>
@@ -615,6 +615,15 @@
                 <select id="sel-board-theme" class="btn select" title="Change le thème de l’échiquier (dégradés inclus) ; le choix est conservé sur cet appareil."></select>
               </label>
               <p id="board-theme-visibility-hint" class="setting-hint">Choisir un thème coupe automatiquement le mode psychédélique pour afficher les vraies couleurs.</p>
+              <label class="sc-inline-field" for="sel-board-size">Taille du plateau
+                <select id="sel-board-size" class="btn select" title="Compacte, normale, grande ou maximale. Par défaut : grande. Conservé sur cet appareil.">
+                  <option value="compact">Compacte</option>
+                  <option value="normal">Normale</option>
+                  <option value="large" selected>Grande</option>
+                  <option value="max">Maximale</option>
+                </select>
+              </label>
+              <p id="board-size-hint" class="setting-hint">Par défaut : grande — le plateau remplit l’espace utile (sidebar et barre d’éval restent visibles).</p>
             </section>
             <section>
               <h3>Thème du site</h3>
@@ -771,7 +780,7 @@
 <script src="js/board.js?v=pedagogy-arrows-20261217-v1&checkmate-king-fall-20261105-v1&chesscom-coords-20261129-v1"></script>
 <script src="js/board-themes.js?v=themes-no-grey-20261217-v1"></script>
 <script src="js/site-themes.js?v=site-themes-20261217-v1"></script>
-<script src="js/appearance.js?v=site-themes-20261217-v2"></script>
+<script src="js/appearance.js?v=board-size-20261217-v1"></script>
 <script src="js/purge-inline-greys.js?v=no-grey-20261217-v1"></script>
 <script src="js/coachBrainConnector.js?v=coach-connector-20261217-v1"></script>
 <script src="js/adaptiveEloManager.js?v=adaptive-elo-20261217-v1"></script>

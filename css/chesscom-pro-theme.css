@@ -21,7 +21,29 @@
   --yellow: var(--accent-gold);
   --sc-board-rail: 18px;
   --sc-board-eval: 22px;
-  --sc-board-max: 760px;
+  /* Default = large : le plateau ne doit pas paraître miniature sur desktop. */
+  --sc-board-max: 900px;
+  --sc-board-vh-chrome: 160px;
+}
+
+:root[data-board-size="compact"] {
+  --sc-board-max: 560px;
+  --sc-board-vh-chrome: 230px;
+}
+
+:root[data-board-size="normal"] {
+  --sc-board-max: 700px;
+  --sc-board-vh-chrome: 200px;
+}
+
+:root[data-board-size="large"] {
+  --sc-board-max: 900px;
+  --sc-board-vh-chrome: 160px;
+}
+
+:root[data-board-size="max"] {
+  --sc-board-max: 1120px;
+  --sc-board-vh-chrome: 120px;
 }
 
 body.supachess-pro-layout {
@@ -201,7 +223,7 @@ body.supachess-pro-layout::before { content: none; }
 }
 
 .sc-board-wrapper {
-  width: min(100%, calc(var(--sc-board-max) + var(--sc-board-rail)), calc(100vh - 230px));
+  width: min(100%, calc(var(--sc-board-max) + var(--sc-board-rail) + var(--sc-board-eval)), calc(100vh - var(--sc-board-vh-chrome)));
   margin: 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -222,6 +244,9 @@ body.supachess-pro-layout::before { content: none; }
   grid-column: 2;
   grid-row: 1;
   min-width: 0;
+  width: min(100%, var(--sc-board-max));
+  max-width: var(--sc-board-max);
+  justify-self: center;
 }
 
 .sc-board-wrapper .board {

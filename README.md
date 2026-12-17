@@ -72,9 +72,10 @@ position, `F` flip the board, `H` ask for a hint. The shortcuts never fire insid
 are disabled while an engine analysis is running. In replay mode `←` and `→` stay owned by
 `js/review.js` so the board is never driven twice.
 
-The board was enlarged to 760 px max with pieces at 74 % of their square. The board stays bounded by
-its container (`width: 100 %`, `max-width: 760px`), which is what keeps the lesson workshop layout
-intact. Full French documentation: [`docs/UI_PRO_LAYOUT.md`](docs/UI_PRO_LAYOUT.md).
+Board size is user-selectable in Apparence (compact / normal / **large** default / max), persisted
+as `boardSize` in `supachess-board-appearance-v1`. CSS uses `--sc-board-max` (900 px for large) and
+`--sc-board-vh-chrome`; the board stays bounded by its container so the lesson workshop layout
+stays intact. Pieces remain at 74 % of their square. Full French documentation: [`docs/UI_PRO_LAYOUT.md`](docs/UI_PRO_LAYOUT.md).
 
 ```bash
 npm run test:nav-bar            # Playwright: navigation bar, enlarged board, keyboard and button paths

@@ -84,14 +84,14 @@ test("chaque case est bornée : 100 % de largeur et hauteur, min 0, débordement
   assert.ok(square, "les cases doivent être bornées dans le CSS chargé");
 });
 
-test("le plateau chargé est en grand format (760 px maximum, borne par son conteneur)", () => {
+test("le plateau chargé utilise --sc-board-max (défaut large ~900 px, borne par son conteneur)", () => {
   const board = ruleWith(".board", [
     "aspect-ratio: 1 / 1",
     "width: 100%",
-    "max-width: 760px",
+    "max-width: var(--sc-board-max, 900px)",
     "margin: 0 auto",
   ]);
-  assert.ok(board, "le plateau doit rester borne a 760 px sans depasser son conteneur dans le CSS charge");
+  assert.ok(board, "le plateau doit utiliser --sc-board-max (défaut large) sans dépasser son conteneur");
 });
 
 test("les pièces sont absolues et bornées à 74 % de leur case", () => {
