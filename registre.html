@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mes parties et mes coups · SupaChess</title>
+<link rel="canonical" href="https://jira44.github.io/supachess/registre.html">
+<meta name="description" content="Retrouve tes parties d’échecs et chaque demi-coup enregistré avec SupaChess. Filtre les gaffes, compare les positions et étudie les choix du moteur.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SupaChess">
+<meta property="og:url" content="https://jira44.github.io/supachess/registre.html">
+<meta property="og:title" content="Mes parties et mes coups · SupaChess">
+<meta property="og:description" content="Retrouve tes parties d’échecs et chaque demi-coup enregistré avec SupaChess. Filtre les gaffes, compare les positions et étudie les choix du moteur.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Mes parties et mes coups · SupaChess">
+<meta name="twitter:description" content="Retrouve tes parties d’échecs et chaque demi-coup enregistré avec SupaChess. Filtre les gaffes, compare les positions et étudie les choix du moteur.">
+<link rel="stylesheet" href="css/registre.css">
+<script defer src="vendor/chess.js"></script><script defer src="js/registre.js"></script></head>
+<body><header><nav><a href="./">♞ SupaChess</a><a href="../supachess-web/">Académie</a><a href="../supachess-web/PLAYER_ANALYSIS.html">Mon analyse</a></nav></header>
+<main><section class="intro"><small>HISTORIQUE DE CET APPAREIL</small><h1>Parties et demi-coups</h1>
+<p id="summary" role="status"></p><details><summary>Pourquoi des numéros manquent-ils ?</summary>
+<p>Le numéro est un identifiant. Des parties préparées sans être jouées ont pu réserver un numéro. Les suppressions, un autre navigateur et les limites du stockage peuvent aussi créer des écarts. Cette page lit les parties locales, l’ancien historique et les PGN analysés sur cet appareil, y compris les parties inachevées. Elle ne télécharge pas les parties d’autres appareils.</p><p id="sources"></p></details></section>
+<section class="filters"><label>Partie<select id="game"></select></label><label>Camp<select id="side"><option value="">Tous les coups</option><option value="me">Mes coups identifiés</option><option value="w">Blancs</option><option value="b">Noirs</option></select></label>
+<label>Motif<select id="motif"></select></label><label>Recherche<input type="search" id="query" placeholder="N°47, e4, dame, mat…"></label>
+<button id="clear">Tout afficher</button></section>
+<div id="grades" aria-label="Filtrer par appréciation"></div>
+<details class="guide"><summary>Comment lire les notes et les motifs ?</summary>
+<p>Chaque demi-coup correspond au coup d’un seul camp. La perte en centipions mesure l’écart estimé avec le choix du moteur. 100 centipions valent environ un pion. Le score reste une estimation de la position.</p><ul id="definitions"></ul>
+<p>Les motifs décrivent ce qui est enregistré ou observable. Un échec ou une prise ne prouve pas à lui seul la cause de la perte. Les coups sans analyse restent visibles. Les motifs peuvent se cumuler.</p></details>
+<div class="bar"><h2 id="count" aria-live="polite"></h2><button id="export">Exporter la liste CSV</button></div>
+<div id="results"></div>
+<div class="pager"><button id="prev">← Précédent</button><span id="page"></span><button id="next">Suivant →</button></div>
+</main></body></html>

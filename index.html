@@ -153,6 +153,7 @@
 <link rel="stylesheet" href="css/chesscom-pro-theme.css?v=pro-layout-20261129-v2&appearance-scroll-20261217-v3&board-size-20261217-v1">
 <link rel="stylesheet" href="css/supachess-no-grey.css?v=no-grey-site-themes-20261217-v2">
 <link rel="stylesheet" href="css/site-themes.css?v=site-themes-20261217-v1">
+<link rel="stylesheet" href="css/atelier.css">
 </head>
 <body class="supachess-pro-layout" data-analysis-surface="game">
 <header class="sc-topbar topbar">
@@ -592,6 +593,7 @@
             <button id="btn-analyse-batch-cancel" class="btn" type="button" hidden title="Arrête l’analyse en cours ; les parties déjà terminées restent enregistrées">Annuler l’analyse en cours</button>
           </div>
           <p id="analyse-batch-status" class="review-history-status" role="status" aria-live="polite"></p>
+          <a class="btn" href="registre.html">Toutes les parties et les demi-coups →</a>
           <div id="games-list" class="games-list"><em>Aucune partie enregistrée.</em></div>
           <button id="btn-export-all" class="btn" style="margin-top:6px">Tout exporter (.pgn)</button>
           <h3 style="margin:14px 0 4px">PGN analysés</h3>
@@ -646,6 +648,15 @@
                 <select id="sel-site-theme" class="btn select" title="Change le thème visuel du site (fond et panneaux) ; le choix est conservé sur cet appareil."></select>
               </label>
               <p id="site-theme-visibility-hint" class="setting-hint">Sélectionne un thème pour voir le chrome UI changer immédiatement.</p>
+            </section>
+            <section id="atelier"><h3>Finition et effets</h3>
+              <label>Échiquier <select class="btn select" id="material"><option value="plain">Thème actuel</option><option value="vein">Marbre léger</option><option value="stone">Marbre veiné</option></select></label>
+              <label>Capture <select class="btn select" id="capture"><option value="off">Sans effet</option><option value="bolt">Éclairs</option><option value="ring">Onde</option></select></label>
+              <label>Intensité <input type="range" min="15" max="100" step="5" id="strength" value="65"></label>
+              <label>Durée <select class="btn select" id="duration"><option value="240">Brève</option><option value="420" selected>Normale</option><option value="700">Longue</option></select></label>
+              <label>Notes et symboles <select class="btn select" id="marks"><option value="100">Standard</option><option value="125" selected>Grand</option><option value="145">Très grand</option></select></label>
+              <button class="btn mini" type="button" id="test-capture">Aperçu de la prise</button>
+              <small>Les animations respectent la réduction des mouvements de l’appareil.</small>
             </section>
             <section><h3>Pièces</h3><div id="piece-theme-options" class="appearance-choice-grid" role="group" aria-label="Style des pièces"></div></section>
             <section class="psychedelic-mode-section">
@@ -793,10 +804,11 @@
 <script src="js/supaCoachQuality.js?v=quality-agents-20261216"></script>
 <script src="js/coach.js"></script>
 <script src="js/supa.js?v=supa-brilliant-feed-20261103-v1"></script>
-<script src="js/board.js?v=per-side-grade-20261218&premove-queue-20261217-v1&pedagogy-arrows-20261217-v1&checkmate-king-fall-20261105-v1&chesscom-coords-20261129-v1"></script>
+<script src="js/board.js?v=atelier-v1&per-side-grade-20261218&premove-queue-20261217-v1&pedagogy-arrows-20261217-v1&checkmate-king-fall-20261105-v1&chesscom-coords-20261129-v1"></script>
 <script src="js/board-themes.js?v=themes-no-grey-20261217-v1"></script>
 <script src="js/site-themes.js?v=site-themes-20261217-v1"></script>
-<script src="js/appearance.js?v=board-size-20261217-v1"></script>
+<script defer src="js/atelier.js"></script>
+<script src="js/appearance.js?v=atelier-v1&board-size-20261217-v1"></script>
 <script src="js/purge-inline-greys.js?v=no-grey-20261217-v1"></script>
 <script src="js/coachBrainConnector.js?v=coach-connector-20261217-v1"></script>
 <script src="js/adaptiveEloManager.js?v=adaptive-elo-20261217-v1"></script>
@@ -813,7 +825,7 @@
 <script src="js/move-feedback.js?v=supa-brilliant-indicator-20261103-v1"></script>
 <script src="js/live-analysis-lock.js?v=live-analysis-lock-20261217-v1"></script>
 <script src="js/silent-post-game-review.js?v=silent-postgame-20261217-v1"></script>
-<script src="js/app.js?v=history-elo-20261218&per-side-grade-20261218&pedagogy-types-live-20261217-v1&upgrade-v2-20261217-v1&site-shortcuts-20261210-v1&berserk14-integration-20261116-v1&evalbar-side-score-20261116-v1&supa-vs-supa-live-grades-20261117-v2&new-game-clears-review-20261116-v1&self-play-modes-20261115-v1&stop-engine-20261105-v1&clock=explicit-start-20261105-v1&review-clocks-20261105-v1&accuracy-player-colors-20261105-v2&checkmate=king-fall-20261105-v1&precision-gap=20261106-v1&precision-gap-every-game-20261106-v1&diagnostic-only-play-mode-20261106-v2&profile-name-20261106-v1&game-number-20261106-v1&diagnostic-no-aid-label-20261108-v1&precision-gap-percent-20261106-v1&pause-controls-20261107-v1&diagnostic-toggle-20261107-v1&diagnostic-no-aid-mode-20261108-v1&acpl-mate-guard-20261108-v1&best-move-replay-20261108-v3&review-display-move-history-20261108-v1&unassisted-aids-review-unlocked-20261120-v2&evalbar-mobile-20261129-v1&live-analysis-lock-20261217-v1&silent-postgame-20261217-v1&diag-missclick-1-20261217-v1&aides-par-type-20261217-v1&elo-lock-ingame-20261217-v1&pvp-local-2j-20261217-v1"></script>
+<script src="js/app.js?v=atelier-v1&history-elo-20261218&per-side-grade-20261218&pedagogy-types-live-20261217-v1&upgrade-v2-20261217-v1&site-shortcuts-20261210-v1&berserk14-integration-20261116-v1&evalbar-side-score-20261116-v1&supa-vs-supa-live-grades-20261117-v2&new-game-clears-review-20261116-v1&self-play-modes-20261115-v1&stop-engine-20261105-v1&clock=explicit-start-20261105-v1&review-clocks-20261105-v1&accuracy-player-colors-20261105-v2&checkmate=king-fall-20261105-v1&precision-gap=20261106-v1&precision-gap-every-game-20261106-v1&diagnostic-only-play-mode-20261106-v2&profile-name-20261106-v1&game-number-20261106-v1&diagnostic-no-aid-label-20261108-v1&precision-gap-percent-20261106-v1&pause-controls-20261107-v1&diagnostic-toggle-20261107-v1&diagnostic-no-aid-mode-20261108-v1&acpl-mate-guard-20261108-v1&best-move-replay-20261108-v3&review-display-move-history-20261108-v1&unassisted-aids-review-unlocked-20261120-v2&evalbar-mobile-20261129-v1&live-analysis-lock-20261217-v1&silent-postgame-20261217-v1&diag-missclick-1-20261217-v1&aides-par-type-20261217-v1&elo-lock-ingame-20261217-v1&pvp-local-2j-20261217-v1"></script>
 <script src="js/board-overlays.js?v=pedagogy-overlays-aides-type-20261217-v1"></script>
 <script src="js/move-pedagogy.js?v=pedagogy-types-live-20261217-v1"></script>
 <script src="js/experimental-moves.js?v=experimental-moves-aides-type-20261217-v1"></script>
@@ -827,7 +839,7 @@
 <script src="js/anti-blunder-shield.js?v=routine-20261127-v1"></script>
 <script src="js/curriculum.js?v=routine-20261127-v1"></script>
 <script src="js/daily-routine.js?v=routine-checkpoint-20261217-v3"></script>
-<script src="js/games.js?v=history-elo-20261218&ranking-aids-exclude-20261217-v1&account-attach-20261217-v1&ranked-legacy-game-recovery-20261211-v1&classic10m-20261210-v1&progression-loop-20261217-v3&pvp-local-2j-20261217-v1"></script>
+<script src="js/games.js?v=atelier-v1&history-elo-20261218&ranking-aids-exclude-20261217-v1&account-attach-20261217-v1&ranked-legacy-game-recovery-20261211-v1&classic10m-20261210-v1&progression-loop-20261217-v3&pvp-local-2j-20261217-v1"></script>
 <script src="js/tablebase.js?v=op1-partial-tablebase-20261027"></script>
 <script src="js/blindspots.js?v=pressure-defender-causes-20261030"></script>
   <script src="js/learning-loop.js"></script>

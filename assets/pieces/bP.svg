@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Black Pawn">
+<g fill="#171b24" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <circle cx="50" cy="20" r="10"/>
+  <path d="M43 33h14l-2 12 12 20 8 13H25l8-13 12-20zM24 79h52v8H24z"/>
+</g>
+</svg>

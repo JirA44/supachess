@@ -1295,6 +1295,7 @@ async function playEngineMove() {
   const engineColor = state.chess.turn();
   stopPlayerClock(engineColor);
   const mv = state.chess.move(uciToMoveObj(res.bestmove));
+  if (mv?.captured) window.SupaCapture?.(mv.to);
   if (mv) {
     if (window.SupaChessAudio) window.SupaChessAudio.play(state.chess.in_check() ? "check" : (mv.flags && (mv.flags.includes("c") || mv.flags.includes("e")) ? "capture" : "move"));
     if (window.SupaChessExperimentalMoves?.recordPlayedTag) {
@@ -1503,6 +1504,7 @@ function finishEngineFeedback(pending, replyLine) {
     lossCp: deltaCp,
     bestMove: pending.uci === pending.beforeBestUci,
     evaluation: formatScore(replyLine, pending.color === "b"),
+    replyPv: replyLine.pv?.slice(0, 5),
     ...engineGradeMeta,
   });
   if ((!card || card.token !== pending.token) && !trackSupaSelfPlay) {
@@ -1893,6 +1895,7 @@ function playMoveAndEvaluate(moveObj, uci, fenBefore) {
   boardUI.legalTargetHints = {};
   const userMoveColor = state.chess.turn();
   const mv = state.chess.move(moveObj);
+  if (mv?.captured) window.SupaCapture?.(mv.to);
   if (!mv) {
     state.phase = "userTurn";
     startPlayerClock(state.chess.turn());
@@ -1980,9 +1983,10 @@ async function evaluatePlayedMoveAsync(pending) {
   const deltaCp = Math.max(0, scoreValue(bestLine) - scoreValue(line));
   window.dispatchEvent(new CustomEvent("supachess:player-move-evaluated", { detail: { fenBefore: pending.fenBefore, color: pending.color, userMoveSan: pending.san, bestMoveSan: pending.bestSan || null, lossCp: deltaCp, ply: pending.ply } }));
   const brilliant = false;
-  const category = moveGradeCategory(deltaCp, brilliant, false);
+  const category = moveGradeCategory(deltaCp, brilliant, Boolean(pending.bestUci && pending.uci === pending.bestUci));
   recordMoveGrade(pending.ply, pending.color, category, {
     lossCp: deltaCp,
+    replyPv: line.pv.slice(1, 6),
     evaluation: formatScore(line, pending.color === "w"),
     bestSan: pending.bestSan || null,
     bestUci: pending.bestUci || null,
@@ -2000,6 +2004,7 @@ async function evaluatePlayedMoveAsync(pending) {
   if (pending.bestLine) {
     recordAccuracy(pending.color, clampCpFromLine(pending.bestLine), clampCpFromLine(line), pending.ply);
   }
+  if (typeof gamesAutoSave === "function") gamesAutoSave();
   // Historical analysis still counts, but cannot replace a newer move of this side.
   if (state.positionFenHistory.length - 1 >= pending.ply + 2) return;
   if (isLiveMoveAnalysisUiVisible()) {
@@ -2115,6 +2120,7 @@ function commitUserMove(moveObj, cand, forced) {
   const userMoveColor = state.chess.turn();
   const fenBefore = state.chess.fen();
   const mv = state.chess.move(moveObj);
+  if (mv?.captured) window.SupaCapture?.(mv.to);
   if (!mv) return;
   window.dispatchEvent(new CustomEvent("supachess:player-move-evaluated", { detail: { fenBefore, color: userMoveColor, userMoveSan: mv.san, bestMoveSan: state.candidates[0]?.san || cand?.san || null, lossCp: cand && Number.isFinite(cand.deltaCp) ? cand.deltaCp : null } }));
   if (window.SupaChessAudio) window.SupaChessAudio.play(state.chess.in_check() ? "check" : (mv.flags && (mv.flags.includes("c") || mv.flags.includes("e")) ? "capture" : "move"));
@@ -2151,6 +2157,7 @@ function commitUserMove(moveObj, cand, forced) {
       bestSan: bestCand && bestCand.san ? bestCand.san : null,
       bestUci: bestCand && bestCand.uci ? bestCand.uci : null,
       fenBefore,
+      replyPv: cand?.line?.pv?.slice(1, 6),
       playedUci: tagUci,
       san: mv.san,
       bestMove: cand?.rank === 1,

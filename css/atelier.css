@@ -1,0 +1,47 @@
+#atelier {display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#atelier h3,#atelier small{flex-basis:100%}
+#atelier label{display:grid;gap:4px}
+#save-warning{background:#751b15;color:white;padding:14px;position:sticky;top:0;z-index:2000}
+#board .sq .board-bubble-grade{font-size:var(--mark-size,125%);line-height:1.04}
+#board .played-move-bubble{pointer-events:none}
+#board .sq .capture-fx{position:absolute;inset:0;z-index:3;pointer-events:none;display:block}
+#board .capture-fx.bolt{background:url(../assets/bolt.svg) center/contain no-repeat;filter:drop-shadow(0 0 3px #4fcaff)}
+#board .capture-fx.ring{border:3px solid #fff9bb;border-radius:50%;box-shadow:0 0 6px #ffae00,inset 0 0 5px #ffae00}
+:root:is([data-material=vein],[data-material=stone]) #board .sq{background-image:url(../assets/veins.svg),var(--sq-light-gradient,linear-gradient(var(--sq-light),var(--sq-light)));background-size:380% 380%,cover}
+:root:is([data-material=vein],[data-material=stone]) #board .sq.dark{background-image:url(../assets/veins.svg),var(--sq-dark-gradient,linear-gradient(var(--sq-dark),var(--sq-dark)))}
+:root[data-material=vein] #board .sq{background-blend-mode:soft-light,normal}
+#board .sq{background-position:var(--mx,0%) var(--my,0%),center}
+:root:is([data-piece-theme=club],[data-piece-theme=ivory]) #board .sq .piece{
+  width:87%;height:87%;background:var(--figure) center/contain no-repeat;
+  color:transparent!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke:0!important;
+  text-shadow:none!important;filter:drop-shadow(0 2px 1px #1115)
+}
+:root[data-piece-theme=ivory] #board .sq .piece,.piece-theme-ivory img{filter:sepia(.52) drop-shadow(0 3px 1px #35241577)}
+#board [data-figure="wp"]{--figure:url(../assets/pieces/wP.svg)}
+#board [data-figure="wn"]{--figure:url(../assets/pieces/wN.svg)}
+#board [data-figure="wb"]{--figure:url(../assets/pieces/wB.svg)}
+#board [data-figure="wr"]{--figure:url(../assets/pieces/wR.svg)}
+#board [data-figure="wq"]{--figure:url(../assets/pieces/wQ.svg)}
+#board [data-figure="wk"]{--figure:url(../assets/pieces/wK.svg)}
+#board [data-figure="bp"]{--figure:url(../assets/pieces/bP.svg)}
+#board [data-figure="bn"]{--figure:url(../assets/pieces/bN.svg)}
+#board [data-figure="bb"]{--figure:url(../assets/pieces/bB.svg)}
+#board [data-figure="br"]{--figure:url(../assets/pieces/bR.svg)}
+#board [data-figure="bq"]{--figure:url(../assets/pieces/bQ.svg)}
+#board [data-figure="bk"]{--figure:url(../assets/pieces/bK.svg)}
+#board [data-square^=a]{--mx:0%}
+#board [data-square$="8"]{--my:0%}
+#board [data-square^=b]{--mx:35.714%}
+#board [data-square$="7"]{--my:35.714%}
+#board [data-square^=c]{--mx:71.428%}
+#board [data-square$="6"]{--my:71.428%}
+#board [data-square^=d]{--mx:107.142%}
+#board [data-square$="5"]{--my:107.142%}
+#board [data-square^=e]{--mx:142.856%}
+#board [data-square$="4"]{--my:142.856%}
+#board [data-square^=f]{--mx:178.57%}
+#board [data-square$="3"]{--my:178.57%}
+#board [data-square^=g]{--mx:214.284%}
+#board [data-square$="2"]{--my:214.284%}
+#board [data-square^=h]{--mx:249.998%}
+#board [data-square$="1"]{--my:249.998%}

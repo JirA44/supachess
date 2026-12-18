@@ -45,7 +45,6 @@ function gamesEnsureGameNumbers(games) {
     try { localStorage.setItem(GAMES_SEQUENCE_KEY, String(next)); } catch (_) {}
   }
   if (changed) gamesStore(games);
-  if (typeof refreshLevelDiagnosticProgress === "function") refreshLevelDiagnosticProgress();
   return games;
 }
 
@@ -71,7 +70,20 @@ function gamesEnsureCurrentNumber() {
 window.gamesCurrentNumber = gamesEnsureCurrentNumber;
 
 function gamesStore(arr) {
-  try { localStorage.setItem(GAMES_KEY, JSON.stringify(arr)); } catch (_e) { /* quota */ }
+  try {
+    localStorage.setItem(GAMES_KEY, JSON.stringify(arr));
+    document.getElementById("save-warning")?.remove();
+    return true;
+  } catch (_) {
+    if (!document.getElementById("save-warning")) {
+      const warning = document.createElement("div");
+      warning.id = "save-warning";
+      warning.setAttribute("role", "alert");
+      warning.textContent = "Partie non enregistrée. Stockage plein ou indisponible. Exporte le PGN de la partie en cours avant de quitter.";
+      document.body.prepend(warning);
+    }
+    return false;
+  }
 }
 
 function gamesCurrentPlayerName() {
@@ -121,7 +133,7 @@ window.gamesMarkDiagnosticMode = function(active) {
 
 function gamesNewEntry() {
   currentGameId = Date.now() + "-" + Math.random().toString(36).slice(2, 7);
-  const gameNumber = gamesNextNumber(gamesLoad());
+  const gameNumber = null; // Réserver le numéro au premier enregistrement.
   const diagnosticMode = gamesDiagnosticModeActive();
   const manual = typeof isManualMode === "function" && isManualMode();
   const engineId = state.gameOpponentEngineId || (typeof selectedOpponentEngineId === "function" ? selectedOpponentEngineId() : "stockfish");
@@ -427,7 +439,7 @@ window.addEventListener("online", window.gamesSubmitPendingRankings);
 /* Appelé après chaque coup (joueur + engine) et à la fin de partie. */
 function gamesAutoSave() {
   if (!currentGameId) gamesNewEntry();
-  if (state.chess.history().length === 0 && !state.abandoned && !state.stopped) return;
+  if (state.chess.history().length === 0) return;
   const result = gamesResult();
   const entry = {
     id: currentGameId,
@@ -449,7 +461,7 @@ function gamesAutoSave() {
   const arr = gamesLoad();
   const i = arr.findIndex((g) => g.id === currentGameId);
   if (i >= 0) arr[i] = entry; else arr.push(entry);
-  gamesStore(arr);
+  if (!gamesStore(arr)) return;
   if (gamesIsCompleted(entry) && window.SupaCoachLongitudinal) window.SupaCoachLongitudinal.recordGame(entry);
   if (gamesIsCompleted(entry) && window.SupaChessProgressionPath
       && typeof window.SupaChessProgressionPath.notifyProgressionUpdated === "function") {

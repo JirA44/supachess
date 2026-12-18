@@ -106,3 +106,15 @@ test("legacy games receive stable unique sequential numbers and the next played 
   context.testBuildPgn("*");
   assert.equal(tags.SupaChessGameNumber, "4");
 });
+
+test("preparing an empty board does not consume any history numbers", () => {
+  const {context} = makeGameContext(null);
+  context.stockfishLabel = () => "Stockfish 19 1600 Elo";
+  context.state.chess.history = () => [];
+  context.gamesNewEntry();
+  context.gamesNewEntry();
+  context.gamesAutoSave();
+  assert.equal(context.localStorage.getItem("supachess_game_sequence_v1"), null);
+  assert.equal(context.testEnsureGameNumber(), 1);
+  assert.equal(context.testEnsureGameNumber(), 1);
+});

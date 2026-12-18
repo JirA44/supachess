@@ -405,6 +405,7 @@ class BoardUI {
 
     let kingSquare = false;
     if (piece) {
+      if (cell.dataset.figure !== piece.color + piece.type) cell.dataset.figure = piece.color + piece.type;
       const glyph = UNICODE_PIECES[piece.color][piece.type];
       if (state.piece.textContent !== glyph) state.piece.textContent = glyph;
       let pieceClass = "piece " + piece.color;
@@ -418,6 +419,7 @@ class BoardUI {
       if (this.drag && this.drag.piece === state.piece) pieceClass += " is-drag-piece";
       state.piece.className = pieceClass;
     } else {
+      delete cell.dataset.figure;
       state.piece.textContent = "";
       state.piece.className = "";
     }
