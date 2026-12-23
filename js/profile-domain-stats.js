@@ -379,7 +379,7 @@
       return '<button type="button" class="domain-tab" role="tab" data-domain-tab="' + key + '" aria-selected="' + (index === 0 ? "true" : "false") + '">' + DOMAINS[key].titre + "</button>";
     }).join("");
     return '<style>' +
-      "#profile-domain-overview{margin:12px 0;padding:14px;border:1px solid rgba(56,189,248,.35);border-radius:12px;background:#071433;color:#f5f7fb}" +
+      "#profile-domain-overview{margin:12px 0;padding:14px;border:1px solid rgba(56,189,248,.35) !important;border-radius:12px;background:#071433 !important;color:#f5f7fb !important}" +
       "#profile-domain-overview .elo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}" +
       "#profile-domain-overview .elo-card{border:1px solid rgba(56,189,248,.35);border-radius:12px;background:linear-gradient(145deg,#030614,#12286e);padding:12px;text-align:center;color:#f5f7fb;cursor:pointer}" +
       "#profile-domain-overview .val{font-size:1.6rem;font-weight:800;color:#f4c95d}" +
@@ -398,7 +398,7 @@
       "#profile-domain-overview th,#profile-domain-overview td{border-bottom:1px solid rgba(56,189,248,.2);padding:4px 6px;text-align:left}" +
       "#profile-domain-overview .muted{opacity:.85}" +
       "</style>" +
-      '<section class="panel" id="profile-domain-overview"><h2>Aperçu : Elo par domaine</h2>' +
+      '<section id="profile-domain-overview"><h2>Aperçu : Elo par domaine</h2>' +
       '<p class="muted">Sections ouvertures, tactique, stratégie, finales et coups brillants. Les Elo reprennent uniquement l’estimation déjà enregistrée. Moins de ' + MIN_DOMAIN_MOVES + " coups dans un domaine = données insuffisantes. Ce n’est pas un Elo FIDE.</p>" +
       '<div class="kpis">' + stored.map(function (item) { return '<div class="kpi">' + item + "</div>"; }).join("") + "</div>" +
       '<div class="elo-grid">' + cards + "</div>" +
