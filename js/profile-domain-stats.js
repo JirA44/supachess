@@ -379,7 +379,7 @@
       return '<button type="button" class="domain-tab" role="tab" data-domain-tab="' + key + '" aria-selected="' + (index === 0 ? "true" : "false") + '">' + DOMAINS[key].titre + "</button>";
     }).join("");
     return '<style>' +
-      "#profile-domain-overview{margin:12px 0;padding:14px;border:1px solid rgba(56,189,248,.35);border-radius:12px;background:rgba(3,6,20,.55);color:#f5f7fb}" +
+      "#profile-domain-overview{margin:12px 0;padding:14px;border:1px solid rgba(56,189,248,.35);border-radius:12px;background:#071433;color:#f5f7fb}" +
       "#profile-domain-overview .elo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}" +
       "#profile-domain-overview .elo-card{border:1px solid rgba(56,189,248,.35);border-radius:12px;background:linear-gradient(145deg,#030614,#12286e);padding:12px;text-align:center;color:#f5f7fb;cursor:pointer}" +
       "#profile-domain-overview .val{font-size:1.6rem;font-weight:800;color:#f4c95d}" +
@@ -388,9 +388,9 @@
       "#profile-domain-overview .domain-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}" +
       "#profile-domain-overview .domain-tab{border:1px solid rgba(56,189,248,.35);border-radius:999px;background:#091742;color:#f5f7fb;padding:6px 10px;cursor:pointer}" +
       "#profile-domain-overview .domain-tab[aria-selected=true]{background:#f4c95d;color:#1a1f2e}" +
-      "#profile-domain-overview .evo-bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin:8px 0}" +
-      "#profile-domain-overview .evo-col{flex:1;display:flex;flex-direction:column-reverse;min-width:10px;background:#091742;border-radius:4px;overflow:hidden}" +
-      "#profile-domain-overview .evo-col span{display:block;width:100%}" +
+      "#profile-domain-overview .evo-bars{display:flex;align-items:stretch;gap:6px;height:120px;margin:8px 0}" +
+      "#profile-domain-overview .evo-col{flex:1;display:flex;flex-direction:column-reverse;height:120px;min-width:10px;background:#091742;border-radius:4px;overflow:hidden}" +
+      "#profile-domain-overview .evo-col span{display:block;width:100%;flex:0 0 auto}" +
       "#profile-domain-overview .evo-legend,#profile-domain-overview .trend-summary{display:flex;flex-wrap:wrap;gap:8px}" +
       "#profile-domain-overview .evo-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}" +
       "#profile-domain-overview .trend-card{border:1px solid rgba(56,189,248,.35);border-radius:10px;padding:8px;min-width:120px}" +
