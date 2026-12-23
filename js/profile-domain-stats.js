@@ -124,8 +124,10 @@
   function opponentLabel(game) {
     if (!game) return "partie locale";
     if (game.engineName) {
+      const name = String(game.engineName);
       const elo = finiteElo(game.stockfishSettingElo);
-      return elo ? game.engineName + " " + elo + " Elo" : String(game.engineName);
+      if (!elo || /elo/i.test(name)) return name;
+      return name + " " + elo + " Elo";
     }
     return game.opponent || game.black || game.white || "partie locale";
   }
