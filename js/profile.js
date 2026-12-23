@@ -1685,6 +1685,11 @@ function renderProfileModal(data){
   });
   renderProfileSettings(box);
   bindProfileProgressionAndRadar(box);
+  if(auth&&auth.currentUser&&data&&data.uid===auth.currentUser.uid&&window.SupaProfileDomainStats&&typeof window.SupaProfileDomainStats.renderProfileSectionsHtml==="function"){
+    var domainHost=document.createElement("div");
+    domainHost.innerHTML=window.SupaProfileDomainStats.renderProfileSectionsHtml();
+    box.appendChild(domainHost);
+  }
   bindLessonProgressRangeControls(box);
   bindProfilePerformanceRangeControls(box);
   bindExerciseChartToggle(box);

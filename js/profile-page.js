@@ -172,6 +172,11 @@
     if (window.SupaProfiles && typeof window.SupaProfiles.bindProfileProgressionAndRadar === "function") {
       window.SupaProfiles.bindProfileProgressionAndRadar(content);
     }
+    if (window.SupaProfileDomainStats && typeof window.SupaProfileDomainStats.renderProfileSectionsHtml === "function") {
+      const host = document.createElement("div");
+      host.innerHTML = window.SupaProfileDomainStats.renderProfileSectionsHtml();
+      content.appendChild(host);
+    }
     const form = content.querySelector("[data-profile-form]");
     const submit = content.querySelector("[data-profile-submit]");
     const tabs = content.querySelectorAll("[data-profile-mode]");
