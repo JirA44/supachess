@@ -276,28 +276,165 @@
     };
   }
 
+  const EVO_COLORS = {
+    blunder: "#ef4444",
+    erreur: "#f97316",
+    inaccuracy: "#eab308",
+    bon: "#22c55e",
+    brilliant: "#c16cff"
+  };
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function trendLabel(trend, lowerIsBetter) {
+    if (!trend) return '<span class="trend-flat">données insuffisantes</span>';
+    const delta = trend.delta;
+    if (Math.abs(delta) < 0.5) return trend.old.toFixed(1) + "% → " + trend.recent.toFixed(1) + '% <span class="trend-flat">≈ stable</span>';
+    const up = delta > 0;
+    const good = lowerIsBetter ? !up : up;
+    return trend.old.toFixed(1) + "% → " + trend.recent.toFixed(1) + "% " +
+      '<span class="' + (good ? "trend-up" : "trend-down") + '">' + (up ? "▲" : "▼") + " " + (delta > 0 ? "+" : "") + delta.toFixed(1) + "</span>";
+  }
+
+  function renderEvolutionHtml(collected) {
+    const rows = collected.rows || [];
+    if (!rows.length) {
+      return '<p class="muted">Aucune partie analysée : joue ou analyse des parties pour remplir l’évolution des types de coups.</p>';
+    }
+    const bars = rows.map(function (row) {
+      const segs = ["blunder", "erreur", "inaccuracy", "bon", "brilliant"].map(function (key) {
+        const p = row.pct[key];
+        if (p <= 0) return "";
+        return '<span style="height:' + Math.max(1, p) + "%;background:" + EVO_COLORS[key] + '" title="' + BUCKETS[key].label + " : " + p.toFixed(1) + '%"></span>';
+      }).join("");
+      return '<div class="evo-col" title="' + escapeHtml(row.date + " — " + (row.opponent || "partie locale") + " : " + row.moves + " coups notés") + '">' + segs + "</div>";
+    }).join("");
+    const cards = ["blunder", "erreur", "inaccuracy", "bon", "brilliant"].map(function (key) {
+      const values = rows.map(function (row) { return row.pct[key]; });
+      const lowerIsBetter = key === "blunder" || key === "erreur" || key === "inaccuracy";
+      return '<div class="trend-card"><strong>' + BUCKETS[key].label + "</strong><br>" + trendLabel(splitTrend(values), lowerIsBetter) + "</div>";
+    }).join("");
+    return '<div class="evo-legend">' +
+      '<span><i style="background:' + EVO_COLORS.blunder + '"></i>Gaffes</span>' +
+      '<span><i style="background:' + EVO_COLORS.erreur + '"></i>Erreurs</span>' +
+      '<span><i style="background:' + EVO_COLORS.inaccuracy + '"></i>Imprécisions</span>' +
+      '<span><i style="background:' + EVO_COLORS.bon + '"></i>Bons coups</span>' +
+      '<span><i style="background:' + EVO_COLORS.brilliant + '"></i>Brillants</span></div>' +
+      '<div class="evo-bars" role="img" aria-label="Répartition des types de coups, anciennes parties à gauche">' + bars + "</div>" +
+      '<div class="trend-summary">' + cards + "</div>";
+  }
+
+  function renderDomainPanelHtml(report, domainKey) {
+    const key = DOMAINS[domainKey] ? domainKey : "ouvertures";
+    const meta = DOMAINS[key];
+    const info = report.domains[key];
+    const eloLine = info.insufficient
+      ? "Elo : <strong>—</strong> · données insuffisantes · " + info.moveCount + " coup(s) noté(s), minimum " + MIN_DOMAIN_MOVES
+      : "Elo des parties notées : <strong>" + info.elo + "</strong> · " + info.moveCount + " coups";
+    let table;
+    if (!info.games.length) {
+      table = '<p class="muted">Pas encore de coups classés dans ce domaine.</p>';
+    } else {
+      table = '<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Adversaire</th><th>Coups</th><th>% bons</th><th>Elo partie</th></tr></thead><tbody>' +
+        info.games.slice().reverse().map(function (row) {
+          return "<tr><td>" + escapeHtml(row.date) + "</td><td>" + escapeHtml(row.opponent || "partie locale") + "</td><td>" + row.count + "</td><td>" +
+            row.accuracy.toFixed(1) + "</td><td>" + (row.estimate != null ? row.estimate : "—") + "</td></tr>";
+        }).join("") + "</tbody></table></div>";
+    }
+    const worst = !info.worst.length
+      ? '<p class="muted">Aucun coup problématique relevé dans ce domaine.</p>'
+      : "<ul>" + info.worst.slice(0, 5).map(function (item) {
+        return "<li>" + escapeHtml(item.date) + " · " + escapeHtml(item.move.san) +
+          (item.move.lossCp != null ? " · perte " + Math.round(item.move.lossCp) + " cp" : "") + "</li>";
+      }).join("") + "</ul>";
+    return "<h3>" + escapeHtml(meta.titre) + "</h3><p>" + eloLine + "</p><p class=\"muted\">" + escapeHtml(meta.desc) + "</p>" + table +
+      "<details><summary>Pires coups du domaine</summary>" + worst + "</details>";
+  }
+
   function renderProfileSectionsHtml(report) {
     const data = report || overview();
     const elos = data.collected.storedElos || {};
     const cards = Object.keys(DOMAINS).map(function (key) {
       const domain = data.domains[key];
       if (domain.insufficient) {
-        return '<div class="elo-card" data-domain="' + key + '"><div class="val">—</div><div class="lbl">' + DOMAINS[key].titre + '</div><div class="trend trend-flat">données insuffisantes</div><div class="lbl">' + domain.moveCount + " coup(s) noté(s)</div></div>";
+        return '<button type="button" class="elo-card" data-domain-tab="' + key + '"><div class="val">—</div><div class="lbl">' + DOMAINS[key].titre + '</div><div class="trend trend-flat">données insuffisantes</div><div class="lbl">' + domain.moveCount + " coup(s) noté(s)</div></button>";
       }
-      return '<div class="elo-card" data-domain="' + key + '"><div class="val">' + domain.elo + '</div><div class="lbl">' + DOMAINS[key].titre + '</div><div class="trend trend-flat">estimation des parties notées · ' + domain.moveCount + " coups</div></div>";
+      return '<button type="button" class="elo-card" data-domain-tab="' + key + '"><div class="val">' + domain.elo + '</div><div class="lbl">' + DOMAINS[key].titre + '</div><div class="trend trend-flat">estimation des parties notées · ' + domain.moveCount + " coups</div></button>";
     }).join("");
     const stored = [];
+    stored.push("Parties analysées : <strong>" + data.totals.games + "</strong>");
+    stored.push("Coups notés : <strong>" + data.totals.moves + "</strong>");
     if (elos.adaptiveElo != null) stored.push("Elo adaptatif Stockfish : <strong>" + elos.adaptiveElo + "</strong>");
     if (elos.puzzleElo != null) stored.push("Elo puzzle : <strong>" + elos.puzzleElo + "</strong>");
     Object.keys(elos.classic || {}).forEach(function (mode) {
       stored.push(mode + " : <strong>" + elos.classic[mode] + "</strong>");
     });
-    return '<style>#profile-domain-overview .elo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}#profile-domain-overview .elo-card{border:1px solid rgba(56,189,248,.35);border-radius:12px;background:linear-gradient(145deg,#030614,#12286e);padding:12px;text-align:center;color:#f5f7fb}#profile-domain-overview .val{font-size:1.6rem;font-weight:800;color:#f4c95d}#profile-domain-overview .kpis{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#profile-domain-overview .kpi{border:1px solid rgba(56,189,248,.35);border-radius:10px;padding:6px 10px}</style>' +
-      '<section class="panel" id="profile-domain-overview"><h2>Elo par domaine</h2>' +
-      '<p class="muted">Les Elo de domaine reprennent uniquement l’estimation déjà enregistrée sur les parties notées. Moins de ' + MIN_DOMAIN_MOVES + " coups dans un domaine = données insuffisantes. Ce n’est pas un Elo FIDE.</p>" +
-      (stored.length ? '<div class="kpis">' + stored.map(function (item) { return '<div class="kpi">' + item + "</div>"; }).join("") + "</div>" : '<p class="muted">Aucun Elo de classement enregistré sur cet appareil.</p>') +
+    const tabs = Object.keys(DOMAINS).map(function (key, index) {
+      return '<button type="button" class="domain-tab" role="tab" data-domain-tab="' + key + '" aria-selected="' + (index === 0 ? "true" : "false") + '">' + DOMAINS[key].titre + "</button>";
+    }).join("");
+    return '<style>' +
+      "#profile-domain-overview{margin:12px 0;padding:14px;border:1px solid rgba(56,189,248,.35);border-radius:12px;background:rgba(3,6,20,.55);color:#f5f7fb}" +
+      "#profile-domain-overview .elo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}" +
+      "#profile-domain-overview .elo-card{border:1px solid rgba(56,189,248,.35);border-radius:12px;background:linear-gradient(145deg,#030614,#12286e);padding:12px;text-align:center;color:#f5f7fb;cursor:pointer}" +
+      "#profile-domain-overview .val{font-size:1.6rem;font-weight:800;color:#f4c95d}" +
+      "#profile-domain-overview .kpis{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}" +
+      "#profile-domain-overview .kpi{border:1px solid rgba(56,189,248,.35);border-radius:10px;padding:6px 10px}" +
+      "#profile-domain-overview .domain-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}" +
+      "#profile-domain-overview .domain-tab{border:1px solid rgba(56,189,248,.35);border-radius:999px;background:#091742;color:#f5f7fb;padding:6px 10px;cursor:pointer}" +
+      "#profile-domain-overview .domain-tab[aria-selected=true]{background:#f4c95d;color:#1a1f2e}" +
+      "#profile-domain-overview .evo-bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin:8px 0}" +
+      "#profile-domain-overview .evo-col{flex:1;display:flex;flex-direction:column-reverse;min-width:10px;background:#091742;border-radius:4px;overflow:hidden}" +
+      "#profile-domain-overview .evo-col span{display:block;width:100%}" +
+      "#profile-domain-overview .evo-legend,#profile-domain-overview .trend-summary{display:flex;flex-wrap:wrap;gap:8px}" +
+      "#profile-domain-overview .evo-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}" +
+      "#profile-domain-overview .trend-card{border:1px solid rgba(56,189,248,.35);border-radius:10px;padding:8px;min-width:120px}" +
+      "#profile-domain-overview table{width:100%;border-collapse:collapse;font-size:.9rem}" +
+      "#profile-domain-overview th,#profile-domain-overview td{border-bottom:1px solid rgba(56,189,248,.2);padding:4px 6px;text-align:left}" +
+      "#profile-domain-overview .muted{opacity:.85}" +
+      "</style>" +
+      '<section class="panel" id="profile-domain-overview"><h2>Aperçu : Elo par domaine</h2>' +
+      '<p class="muted">Sections ouvertures, tactique, stratégie, finales et coups brillants. Les Elo reprennent uniquement l’estimation déjà enregistrée. Moins de ' + MIN_DOMAIN_MOVES + " coups dans un domaine = données insuffisantes. Ce n’est pas un Elo FIDE.</p>" +
+      '<div class="kpis">' + stored.map(function (item) { return '<div class="kpi">' + item + "</div>"; }).join("") + "</div>" +
       '<div class="elo-grid">' + cards + "</div>" +
+      "<h2>Évolution des répartitions % de types de coups</h2>" +
+      '<p class="muted">Chaque colonne = une partie (anciennes à gauche). Objectif : gaffes, erreurs et imprécisions en baisse. Moins de ' + MIN_TREND_GAMES + " parties = tendance non calculée.</p>" +
+      renderEvolutionHtml(data.collected) +
+      '<div class="domain-tabs" role="tablist" aria-label="Sections du profil">' + tabs + "</div>" +
+      '<div data-domain-panel role="tabpanel">' + renderDomainPanelHtml(data, "ouvertures") + "</div>" +
       '<p class="muted"><a href="https://jira44.github.io/supachess-web/PROFIL_JOUEUR.html">Ouvrir le profil détaillé</a></p></section>';
+  }
+
+  function bindProfileSections(root) {
+    const host = root && root.querySelector ? root : (typeof document !== "undefined" ? document : null);
+    if (!host) return;
+    const section = host.id === "profile-domain-overview" ? host : host.querySelector("#profile-domain-overview");
+    if (!section || section.dataset.boundDomain === "1") return;
+    section.dataset.boundDomain = "1";
+    const report = overview();
+    function showDomain(key) {
+      section.querySelectorAll("[data-domain-tab]").forEach(function (btn) {
+        if (btn.classList.contains("domain-tab")) btn.setAttribute("aria-selected", btn.getAttribute("data-domain-tab") === key ? "true" : "false");
+      });
+      const panel = section.querySelector("[data-domain-panel]");
+      if (panel) panel.innerHTML = renderDomainPanelHtml(report, key);
+    }
+    section.addEventListener("click", function (event) {
+      const btn = event.target.closest("[data-domain-tab]");
+      if (!btn || !section.contains(btn)) return;
+      showDomain(btn.getAttribute("data-domain-tab"));
+    });
+  }
+
+  function mountProfileSections(host) {
+    if (!host) return;
+    host.innerHTML = renderProfileSectionsHtml();
+    bindProfileSections(host);
   }
 
   return {
@@ -312,6 +449,8 @@
     splitTrend: splitTrend,
     overview: overview,
     readStoredElos: readStoredElos,
-    renderProfileSectionsHtml: renderProfileSectionsHtml
+    renderProfileSectionsHtml: renderProfileSectionsHtml,
+    bindProfileSections: bindProfileSections,
+    mountProfileSections: mountProfileSections
   };
 });

@@ -172,10 +172,15 @@
     if (window.SupaProfiles && typeof window.SupaProfiles.bindProfileProgressionAndRadar === "function") {
       window.SupaProfiles.bindProfileProgressionAndRadar(content);
     }
-    if (window.SupaProfileDomainStats && typeof window.SupaProfileDomainStats.renderProfileSectionsHtml === "function") {
+    if (window.SupaProfileDomainStats && typeof window.SupaProfileDomainStats.mountProfileSections === "function") {
+      const host = document.createElement("div");
+      host.id = "profile-domain-host";
+      window.SupaProfileDomainStats.mountProfileSections(host);
+      content.insertBefore(host, content.firstChild);
+    } else if (window.SupaProfileDomainStats && typeof window.SupaProfileDomainStats.renderProfileSectionsHtml === "function") {
       const host = document.createElement("div");
       host.innerHTML = window.SupaProfileDomainStats.renderProfileSectionsHtml();
-      content.appendChild(host);
+      content.insertBefore(host, content.firstChild);
     }
     const form = content.querySelector("[data-profile-form]");
     const submit = content.querySelector("[data-profile-submit]");

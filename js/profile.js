@@ -1685,10 +1685,15 @@ function renderProfileModal(data){
   });
   renderProfileSettings(box);
   bindProfileProgressionAndRadar(box);
-  if(auth&&auth.currentUser&&data&&data.uid===auth.currentUser.uid&&window.SupaProfileDomainStats&&typeof window.SupaProfileDomainStats.renderProfileSectionsHtml==="function"){
+  if(auth&&auth.currentUser&&data&&data.uid===auth.currentUser.uid&&window.SupaProfileDomainStats&&typeof window.SupaProfileDomainStats.mountProfileSections==="function"){
     var domainHost=document.createElement("div");
-    domainHost.innerHTML=window.SupaProfileDomainStats.renderProfileSectionsHtml();
-    box.appendChild(domainHost);
+    domainHost.id="profile-domain-host";
+    window.SupaProfileDomainStats.mountProfileSections(domainHost);
+    box.insertBefore(domainHost, box.firstChild);
+  } else if(auth&&auth.currentUser&&data&&data.uid===auth.currentUser.uid&&window.SupaProfileDomainStats&&typeof window.SupaProfileDomainStats.renderProfileSectionsHtml==="function"){
+    var fallbackHost=document.createElement("div");
+    fallbackHost.innerHTML=window.SupaProfileDomainStats.renderProfileSectionsHtml();
+    box.insertBefore(fallbackHost, box.firstChild);
   }
   bindLessonProgressRangeControls(box);
   bindProfilePerformanceRangeControls(box);
