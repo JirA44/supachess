@@ -7,3 +7,5 @@ Le bouton **Profil** du coach affiche en tête l’aperçu Elo (ouvertures, tact
 Données : `supachess_games`, Elo adaptatif, puzzle, estimations `stockfishRatingEstimate`. Moins de 8 coups notés dans un domaine = données insuffisantes.
 
 Détail : `js/profile-domain-stats.js`.
+
+`PROFIL_JOUEUR.html` sur le site coach redirige vers le hub. L’audit anti-gris ne recolore pas `#profile-domain-overview`, pour garder le contraste de l’aperçu.
