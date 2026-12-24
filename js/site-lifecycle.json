@@ -1,0 +1,20 @@
+{
+  "site": "supachess",
+  "siteUrl": "https://jira44.github.io/supachess/",
+  "createdAt": "2026-06-12T17:04:08Z",
+  "createdCommit": "4ce45da63903193503d6daca6829daee7278e0de",
+  "createdSource": "Premier commit git GitHub main 4ce45da — feat: SupaChess coach - SF18 MultiPV, interception, coach supa",
+  "updateCount": 1079,
+  "updateCountGithubNow": 1078,
+  "pendingCommits": 1,
+  "updateSource": "Nombre de commits git sur GitHub main (historique complet, 1078 commits avant cette publication).",
+  "lastUpdateAt": "2026-12-24T04:05:11Z",
+  "lastCommit": null,
+  "spanMs": 16801263000,
+  "averageIntervalMs": 15585587,
+  "averageMethod": "Durée entre le premier et le dernier commit, divisée par (nombre de commits − 1).",
+  "generatedAt": "2026-12-24T04:05:11Z",
+  "noteUnknown": null,
+  "repoCreatedAt": "2026-03-16T01:47:00Z",
+  "repoCreatedNote": "Le dépôt GitHub a été créé le 16 mars 2026, avant le premier commit conservé (12 juin 2026). La date affichée est celle du premier commit, pas une date inventée."
+}

@@ -154,6 +154,7 @@ npx serve .
 - `scripts/` — maintenance scripts (lesson alignment, asset builds).
 - `docs/` — project documentation.
 - `sitemap.xml`, `robots.txt` — deployment metadata for GitHub Pages.
+- Footer lifecycle (`js/site-lifecycle.js`, [`docs/SITE_LIFECYCLE.md`](docs/SITE_LIFECYCLE.md)) — creation date, git update count, average time between updates.
 
 ## Limits and honesty rules
 
