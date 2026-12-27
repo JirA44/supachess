@@ -116,7 +116,7 @@ button.active, .btn.active, [aria-selected="true"], .appearance-choice[aria-pres
 button:disabled, .btn:disabled, [disabled] {
   background: linear-gradient(145deg, #02030a 0%, #070e29 100%) !important;
   border-color: color-mix(in srgb, var(--accent-site) 22%, transparent) !important;
-  color: color-mix(in srgb, var(--texte-secondaire) 55%, transparent) !important;
+  color: var(--texte-secondaire) !important;
   opacity: 1 !important;
   cursor: not-allowed;
 }

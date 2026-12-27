@@ -76,6 +76,16 @@
   --bordure-vif: rgba(163, 230, 53, 0.45);
 }
 
+/* Contraste : libellés, onglets, pied de page suivent les tokens du thème. */
+html, body { color: var(--texte-pur, #ffffff); font-size: 16px; }
+footer, footer a, .appearance-choice-label { color: var(--texte-pur, #ffffff); }
+[role="tab"] { color: var(--texte-secondaire, #bae6fd) !important; }
+[role="tab"][aria-selected="true"] { color: var(--texte-pur, #ffffff) !important; }
+.nav-ply-help, .setting-hint, .text-muted, .muted { color: var(--texte-secondaire, #bae6fd) !important; }
+.sc-topbar .topbar-lessons-btn, .sc-topbar .brand-tag, .sc-topbar .engine-status,
+.sc-vip-badge, .site-lifecycle { font-size: 1rem !important; }
+.site-lifecycle .site-lifecycle-method { font-size: 0.95rem !important; }
+
 /* Psychédélique = overlay cases uniquement : ne jamais écraser le fond SITE */
 :root[data-psychedelic="true"] html,
 :root[data-psychedelic="true"] body,

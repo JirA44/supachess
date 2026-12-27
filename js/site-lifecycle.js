@@ -21,10 +21,10 @@
     style.textContent = [
       ".site-lifecycle{display:flex!important;flex-wrap:wrap;justify-content:center;gap:8px 18px;",
       "width:100%;margin:10px auto 4px;padding:10px 12px;border:1px solid #38bdf8!important;",
-      "border-radius:12px;background:#071338!important;color:#e0f2fe!important;font:600 13px/1.45 system-ui,sans-serif;",
-      "text-align:center;opacity:1!important}",
+      "border-radius:12px;background:#071338!important;color:#e0f2fe!important;",
+      "text-align:center;opacity:1!important;font:600 16px/1.45 system-ui,sans-serif}",
       ".site-lifecycle strong{color:#67e8f9!important;font-weight:800}",
-      ".site-lifecycle .site-lifecycle-method{flex:1 1 100%;color:#bae6fd!important;font-weight:500;font-size:12px}"
+      ".site-lifecycle .site-lifecycle-method{flex:1 1 100%;color:#bae6fd!important;font-weight:500;font-size:15px}"
     ].join("");
     document.head.appendChild(style);
   }

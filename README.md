@@ -155,6 +155,7 @@ npx serve .
 - `docs/` — project documentation.
 - `sitemap.xml`, `robots.txt` — deployment metadata for GitHub Pages.
 - Footer lifecycle (`js/site-lifecycle.js`, [`docs/SITE_LIFECYCLE.md`](docs/SITE_LIFECYCLE.md)) — creation date, git update count, average time between updates.
+- Theme contrast (`css/site-themes.css`, [`docs/THEME_CONTRAST.md`](docs/THEME_CONTRAST.md)) — readable 16 px labels on every site theme.
 
 ## Limits and honesty rules
 
