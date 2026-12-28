@@ -23,3 +23,8 @@ svg text, .overlay-label {
 }
 #pgn-file { display: block; max-width: 100%; margin: 0.4rem 0; }
 #pgn-file-status { font-size: 0.85rem; }
+
+/* Outline the colored arrows without changing their meaning. */
+.engine-arrow-overlay, .pedagogy-arrow-overlay {
+  filter: drop-shadow(0 0 0.6px #000);
+}
