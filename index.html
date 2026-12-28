@@ -154,6 +154,7 @@
 <link rel="stylesheet" href="css/supachess-no-grey.css?v=no-grey-contrast-20261224">
 <link rel="stylesheet" href="css/site-themes.css?v=site-themes-contrast-20261227">
 <link rel="stylesheet" href="css/atelier.css">
+<link rel="stylesheet" href="css/readability-outline.css?v=1">
 </head>
 <body class="supachess-pro-layout" data-analysis-surface="game">
 <header class="sc-topbar topbar">
@@ -224,7 +225,7 @@
           <span class="nav-ply-help" data-nav-help></span>
         </div>
         <button id="btn-flip-board" class="btn" type="button" aria-pressed="false" title="Retourner l’échiquier">↕ Retourner</button>
-        <button id="btn-best-move" class="btn" type="button" title="Jouer le meilleur demi-coup Stockfish ; en relecture, il remplace le coup affiché dans une variante temporaire." disabled>💡 Indice</button>
+        <button id="btn-best-move" class="btn" type="button" title="Jouer le meilleur demi-coup Stockfish ; en relecture, il remplace le coup affiché dans une variante temporaire." disabled>Jouer le meilleur demi-coup</button>
         <button id="btn-abandon-game" class="btn danger" type="button" title="Abandonner la partie en cours" disabled>Abandonner</button>
         <button id="btn-stop-game" class="btn" type="button" title="Arrêter la partie en cours" disabled>Arrêter</button>
         <button id="btn-pause-game" class="btn" type="button" title="Mettre la partie en pause" disabled aria-pressed="false">Pause</button>
@@ -611,7 +612,7 @@
           <h2>Import et export</h2>
           <div class="sc-button-row">
             <button id="btn-fen" class="btn" title="Importer une position au format FEN">Importer FEN</button>
-            <button id="btn-analyze-pgn" class="btn" title="Coller un PGN pour l’analyser avec Supa">Analyser un PGN (Supa)</button>
+            <button id="btn-analyze-pgn" class="btn" title="Coller un PGN pour l’analyser avec Supa">Charger la partie (PGN)</button>
             <button id="btn-pgn" class="btn" title="Exporter la partie en PGN enrichi (éval, tags, raisons)">⬇ PGN</button>
             <button id="btn-export-enriched-pgn" class="btn" type="button" title="Télécharger le PGN annoté (NAG, [%eval], tags pédagogiques)">⬇ PGN enrichi</button>
           </div>
@@ -764,6 +765,9 @@
   <div class="pgn-modal-box">
     <h2 id="pgn-modal-title">Analyser un PGN avec Supa</h2>
     <p style="font-size:.85em;opacity:.85">Collez un PGN (le vôtre ou d'ailleurs) : chaque position est analysée par Stockfish, puis Supa génère un bilan pédagogique.</p>
+    <label for="pgn-file">Charger un fichier PGN</label>
+    <input id="pgn-file" type="file" accept=".pgn,application/x-chess-pgn,text/plain">
+    <p id="pgn-file-status" role="status" aria-live="polite"></p>
     <label for="pgn-input">Colle la partie au format PGN</label>
     <textarea id="pgn-input" rows="10" placeholder="[Event &#34;...&#34;]&#10;&#10;1. e4 e5 2. Nf3 ..."></textarea>
     <div class="coach-actions">
@@ -903,5 +907,29 @@
 })();
 </script>
 <script src="js/no-grey-audit.js?v=no-grey-audit-20261223-v2"></script>
+<script>
+(() => {
+  const fileInput = document.getElementById("pgn-file");
+  const input = document.getElementById("pgn-input");
+  const status = document.getElementById("pgn-file-status");
+  let selection = 0;
+  fileInput.addEventListener("change", async () => {
+    const current = ++selection;
+    const file = fileInput.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      if (current !== selection) return;
+      input.value = text.replace(/^\uFEFF/, "");
+      status.textContent = text.trim() ? "Fichier chargé. Lancez l’analyse pour continuer." : "Le fichier est vide.";
+      input.focus();
+    } catch (error) {
+      if (current === selection) status.textContent = "Impossible de lire ce fichier.";
+    } finally {
+      if (current === selection) fileInput.value = "";
+    }
+  });
+})();
+</script>
 </body>
 </html>
