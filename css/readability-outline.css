@@ -1,0 +1,25 @@
+/* Fine black outlines keep text and symbols readable across board themes. */
+body {
+  -webkit-text-stroke: 0.35px #000;
+  paint-order: stroke fill;
+}
+button, input, select, textarea {
+  -webkit-text-stroke: 0.35px #000;
+  paint-order: stroke fill;
+}
+svg text, .overlay-label {
+  stroke: #000;
+  stroke-width: 0.8px;
+  paint-order: stroke fill;
+}
+.sq .piece.w, :root[data-piece-theme] .sq .piece.w {
+  -webkit-text-stroke: 0.9px #000;
+  paint-order: stroke fill;
+}
+.sq .piece.b, :root[data-piece-theme] .sq .piece.b {
+  -webkit-text-stroke: 1.1px #fff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 0 0.55px #000);
+}
+#pgn-file { display: block; max-width: 100%; margin: 0.4rem 0; }
+#pgn-file-status { font-size: 0.85rem; }
