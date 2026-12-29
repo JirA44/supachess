@@ -124,6 +124,9 @@ try {
     state.chess = new Chess("k2r4/8/8/8/8/8/3B4/K2Q4 w - - 0 1");
     state.phase = "userTurn";
     state.userColor = "w";
+    state.gameMode = "vs-engine";
+    state.unassistedGame = false;
+    state.clocksEnabled = false;
     state.candidates = [];
     window.SupaChessRenderBoard();
   });

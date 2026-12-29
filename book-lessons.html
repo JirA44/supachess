@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>if (new URLSearchParams(location.search).get("embed") === "1") document.documentElement.classList.add("lesson-embedded");</script>
   <meta name="theme-color" content="#17211a">
   <title>SupaChess Académie — Leçons d'échecs guidées par Stockfish</title>
   <meta name="description" content="Des leçons d'échecs guidées pas à pas : principe à retenir, coup à trouver, réplique adverse expliquée et comparaison Stockfish. Progression locale.">
@@ -21,6 +22,18 @@
   <link rel="stylesheet" href="css/lesson-concepts.css?v=concept-curriculum-80-20261105-v1">
   <link rel="stylesheet" href="css/method-paths.css?v=methods-player-lessons-20261028">
 <style>.lesson-settings-shortcuts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.lesson-settings-shortcuts .btn{font-size:.9rem}@media(max-width:600px){.lesson-topbar{flex-wrap:wrap}.lesson-settings-shortcuts{order:3;width:100%;justify-content:center}}</style>
+  <style>
+    #embedded-lesson-return[hidden] { display: none !important; }
+    .lesson-embedded .lesson-topbar, .lesson-embedded .site-version-footer,
+    .lesson-embedded .book-lessons > :not(.lesson-workspace) { display: none !important; }
+    .lesson-embedded body { min-height: 0; height: auto; overflow: visible; }
+    .lesson-embedded .book-lessons { width: 100%; max-width: none; padding: 8px; margin: 0; }
+    .lesson-embedded .lesson-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .lesson-embedded .lesson-board-column, .lesson-embedded .lesson-card { min-width: 0; }
+    .lesson-embedded .lesson-previous, .lesson-embedded .lesson-next,
+    .lesson-embedded .lesson-next-preview { display: none !important; }
+    .lesson-embedded .embedded-lesson-return { justify-self: start; }
+  </style>
 </head>
 <body class="lesson-mode" data-analysis-surface="analysis">
   <header class="topbar lesson-topbar">
@@ -40,6 +53,7 @@
     </section>
 
     <section class="lesson-workspace" id="lesson-workspace" aria-labelledby="lesson-title">
+      <button class="btn embedded-lesson-return" id="embedded-lesson-return" type="button" hidden>← Retour à la routine</button>
       <div class="lesson-board-column">
         <p class="lesson-status" id="lesson-status" role="status" aria-live="polite">Choisis une leçon pour commencer.</p>
         <p class="lesson-turn-indicator" id="lesson-turn-indicator" role="status" aria-live="polite">Trait aux Blancs — c’est aux Blancs de jouer.</p>
@@ -445,6 +459,9 @@
       <div class="lesson-filter-row">
         <label>Rechercher<input id="lesson-search" type="search" placeholder="thème, coup, piège ou méthode"></label>
         <label>Niveau<select id="lesson-level-filter"><option value="">Tous les niveaux</option><option>Débutant</option><option>Intermédiaire</option><option>Avancé</option><option>Expert</option></select></label>
+        <label>Elo indicatif <input id="lesson-elo-target" type="number" min="0" max="3000" step="50" placeholder="Ton Elo"></label>
+        <button id="lesson-elo-next" type="button" class="btn">Prochaine leçon adaptée</button>
+        <small id="lesson-elo-status" role="status">Choisis un Elo pour obtenir une progression indicative.</small>
         <label>Parcours<select id="lesson-program-filter"><option value="">Tous les parcours</option><option>Méthode · trouver le meilleur coup</option><option>Carlsen · amélioration et conversion</option><option>Carlsen · reconnaissance des motifs</option><option>Étude des ouvertures</option><option>Étude du milieu de jeu</option><option>Étude des finales</option><option>Étudier le demi-coup adverse</option><option>Fischer · préparation et précision</option><option>Auto-réfutation · méthode Hikaru</option><option>Auto-évaluation · méthode Hikaru</option><option>Tal · tactique et sacrifices à calculer</option><option>Kasparov · coups candidats et calcul</option><option>Stockfish · comparer et vérifier</option><option>Capablanca · fondamentaux et principes</option><option>Lasker · mobilisation et principes</option><option>Edward Lasker · calcul et stratégie</option><option>Calcul · meilleure réponse adverse</option><option>Manuels classiques · principes et technique</option><option>Calcul profond · parties maîtresses</option><option>Précision · jouer juste et vérifier</option><option>SupaChess · représenter les possibilités</option><option>Fischer · préparation et précision</option><option>Carlsen · amélioration et conversion</option><option>Capablanca · fondamentaux et principes</option><option>Lasker · mobilisation et principes</option><option>Edward Lasker · calcul et stratégie</option><option>Tal · tactique et sacrifices à calculer</option><option>Kasparov · coups candidats et calcul</option><option>Stockfish · comparer et vérifier</option><option>Anti-erreurs · anticiper l’adversaire</option><option>Calcul · meilleure réponse adverse</option><option>Manuels classiques · principes et technique</option><option>Calcul profond · parties maîtresses</option><option>Précision · jouer juste et vérifier</option><option>SupaChess · représenter les possibilités</option><option>Cours · milieu de jeu et conversion</option><option>Cours · milieu de jeu : forces et plans</option><option>Cours · finales de pions</option><option>Cours · fondamentaux et règles</option><option>Cours · défense active et ressources</option><option>Calcul avancé · lignes de grands maîtres</option><option>Calcul avancé · palier super-GM</option><option>Calcul avancé · palier 2800+</option><option>Calcul avancé · palier moteur</option></select></label>
         <label>Concept
           <select id="lesson-concept-filter"><option value="">Tous les concepts</option></select>
@@ -483,7 +500,7 @@
 
   <script src="vendor/chess.js"></script>
   <script src="js/engine.js"></script>
-  <script src="js/board.js?v=piece-pointer-drag-20261105-v2"></script>
+  <script src="js/board.js?v=piece-pointer-drag-20261105-v2&revision=20261228-v3"></script>
   <script src="js/curriculum.js?v=trap-defense-20261103"></script>
   <script src="js/appearance.js?v=profile-settings-20261103"></script>
   <script src="js/analysis-settings.js?v=profile-settings-20261103"></script>
@@ -491,7 +508,7 @@
   <script src="js/selfplay-method-lessons.js?v=selfplay-method-20261116-v3"></script>
   <script src="js/provided-course-lessons.js?v=chess-courses-20261119-v1"></script>
   <script src="js/course-content-pipeline.js?v=course-verifier-generators-20261120-v1"></script>
-  <script src="js/book-lessons.js?v=lesson-efficacy-20261210-v1"></script>
+  <script src="js/book-lessons.js?v=lesson-efficacy-20261210-v1&revision=20261228-v3"></script>
   <script src="js/lesson-concepts.js?v=imagination-concepts-20261116-v1"></script>
   <script src="js/academy-content-counts.js?v=academy-content-counters-20261106-v1"></script>
   <script src="js/selfplay-study.js?v=engine-match-pgn-20261116-v1"></script>
@@ -502,7 +519,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
   <script src="js/profile-domain-stats.js?v=domain-elo-20261223e"></script>
-  <script src="js/profile.js?v=leaderboard-stat-types-20261120-v1&classic10m-20261210-v1&domain-elo-20261223"></script>
+  <script src="js/profile.js?v=leaderboard-stat-types-20261120-v1&classic10m-20261210-v1&domain-elo-20261223&revision=20261228-v3"></script>
   <script src="js/profile-page.js?v=lessons-in-page-profile-20261029&leaderboards=20261120-v1"></script>
 </body>
 </html>

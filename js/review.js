@@ -21,8 +21,9 @@ const REVIEW_MOVE_CLASSES = [
 ];
 
 const reviewState = { fens: [], moves: [], grades: [], moveGrades: [], correctionExercises: [], currentHeaders: {}, gameSummary: null, sessionStats: null, exercise: null, displayActive: false, running: false, analysisGeneration: 0, returnState: null, modalReturnFocus: null, variation: null, bestMovePending: false };
+window.reviewState = reviewState;
 window.SupaChessClearReviewAccuracy = () => { reviewState.gameSummary = null; reviewState.sessionStats = null; };
-window.SupaChessPrepareNewGame = () => {
+window.SupaChessPrepareNewGame = (options = {}) => {
   reviewState.analysisGeneration++;
   reviewState.running = false;
   reviewState.returnState = null;
@@ -46,7 +47,8 @@ window.SupaChessPrepareNewGame = () => {
   document.getElementById("btn-replay-game").classList.add("hidden");
   document.getElementById("replay-bar").classList.add("hidden");
   document.getElementById("replay-label").textContent = "Importez ou analysez une partie pour la parcourir";
-  document.getElementById("pgn-modal")?.classList.add("hidden");
+  if (!options.preserveModal) document.getElementById("pgn-modal")?.classList.add("hidden");
+  reviewHideBestMoveExplanation();
   reviewSetPlayerClocksHidden(false);
   reviewSetReplayControls(false);
   reviewClearCorrectionResumeParams();
@@ -73,7 +75,9 @@ function reviewShowModal(pgn) {
   const modal = document.getElementById("pgn-modal");
   reviewState.modalReturnFocus = document.activeElement;
   modal.classList.remove("hidden");
-  if (pgn) document.getElementById("pgn-input").value = pgn;
+  document.getElementById("pgn-input").value = pgn || "";
+  const fileStatus = document.getElementById("pgn-file-status");
+  if (fileStatus) fileStatus.textContent = "";
   document.getElementById("pgn-input").focus();
 }
 function reviewHideModal() {
@@ -366,7 +370,7 @@ function reviewHistoryRender(statusText) {
     const gap = Number.isFinite(whiteAccuracy) && Number.isFinite(blackAccuracy)
       ? Math.abs(whiteAccuracy - blackAccuracy) : null;
     const gapDetail = gap === null ? "" :
-      `Écart de précision : ${gap.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} % (${whiteAccuracy === blackAccuracy ? "égalité" : "en faveur de " + (whiteAccuracy > blackAccuracy ? item.white || "Blancs" : item.black || "Noirs")})`;
+      `Écart de précision : ${gap.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} points (${whiteAccuracy === blackAccuracy ? "égalité" : "en faveur de " + (whiteAccuracy > blackAccuracy ? item.white || "Blancs" : item.black || "Noirs")})`;
     const detail = [item.event, item.result, when, gapDetail].filter(Boolean).join(" · ");
     return `<div class="review-history-row" data-review-history-id="${esc(item.id)}">
       <div class="review-history-meta"><strong>${esc(title)}</strong>${detail ? `<br><small>${esc(detail)}</small>` : ""}${reviewHistoryMoveButtons(item)}</div>
@@ -769,14 +773,14 @@ function reviewAcplMetrics(rows) {
   };
 }
 window.SupaChessReviewAcplMetrics = reviewAcplMetrics;
-function reviewAcplDifferenceHtml(rows) {
+function reviewAcplDifferenceHtml(rows, headers = {}) {
   const metrics = reviewAcplMetrics(rows);
   const format = (value) => value === null ? "—" : value.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const difference = metrics.difference === null ? "indisponible" : format(metrics.difference) + " cp";
-  const moreAccurate = metrics.moreAccurateColor === "w" ? " · ACPL plus basse : Blancs"
-    : metrics.moreAccurateColor === "b" ? " · ACPL plus basse : Noirs"
+  const moreAccurate = metrics.moreAccurateColor === "w" ? " · pour " + esc(headers.White || "les Blancs")
+    : metrics.moreAccurateColor === "b" ? " · pour " + esc(headers.Black || "les Noirs")
     : metrics.difference === 0 ? " · égalité" : "";
-  return `<div class="review-acpl-difference"><strong>ACPL Blancs/Noirs :</strong> ${format(metrics.white)} / ${format(metrics.black)} cp · <strong>écart par partie :</strong> ${difference}${moreAccurate}<br><small>Une ACPL plus basse signifie moins de centipions perdus en moyenne par demi-coup mesuré.</small></div>`;
+  return `<div class="review-acpl-difference"><strong>ACPL —</strong> (Blanc) ${esc(headers.White || "Blancs")} : ${format(metrics.white)} cp · (Noir) ${esc(headers.Black || "Noirs")} : ${format(metrics.black)} cp · <strong>Écart ACPL :</strong> ${difference}${moreAccurate}</div>`;
 }
 function reviewRenderLocal(rows, accW, accB, headers) {
   rows.forEach((row, i) => {
@@ -894,14 +898,14 @@ function reviewRenderLocal(rows, accW, accB, headers) {
     ? (measuredLosses.reduce((sum, loss) => sum + loss, 0) / measuredLosses.length).toLocaleString("fr-FR", { maximumFractionDigits: 1 })
     : "indisponible";
   const accuracyGap = Number.isFinite(accW) && Number.isFinite(accB)
-    ? `<div class="review-accuracy-difference"><strong>Écart de précision :</strong> ${Math.abs(accW - accB).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} % (${accW === accB ? "égalité" : "en faveur de " + esc(accW > accB ? headers.White || "Blancs" : headers.Black || "Noirs")})</div>`
+    ? `<div class="review-accuracy-difference"><strong>Précision —</strong> (Blanc) ${esc(headers.White || "Blancs")} : ${accW.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} % · (Noir) ${esc(headers.Black || "Noirs")} : ${accB.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} % · <strong>Écart de précision :</strong> ${Math.abs(accW - accB).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} % (${accW === accB ? "égalité" : "en faveur de " + esc(accW > accB ? headers.White || "Blancs" : headers.Black || "Noirs")})</div>`
     : `<div class="review-accuracy-difference"><strong>Écart de précision :</strong> non calculable avec les données disponibles.</div>`;
   document.getElementById("review-report").innerHTML = `
     <div class="review-local">
       <h3>Bilan Stockfish (local)</h3>
       <div class="review-meta">${esc(headers.White || "Blancs")} vs ${esc(headers.Black || "Noirs")} — ${esc(headers.Result || "*")}</div>
       ${accuracyGap}
-      ${reviewAcplDifferenceHtml(rows)}
+      ${reviewAcplDifferenceHtml(rows, headers)}
       <div class="review-player-grid">${playerCard("w", headers.White || "Blancs", accW)}${playerCard("b", headers.Black || "Noirs", accB)}</div>
       <div id="review-acpl-summary"><strong>Perte moyenne (ACPL)</strong> ${averageLossCp}${measuredLosses.length?" cp · "+measuredLosses.length+" demi-coup(s) mesuré(s)":""}</div>
       ${worst.length ? `<div class="review-worst"><strong>Moments clés :</strong> ${worst.map(moveLabel).map(esc).join(" · ")}</div>`
@@ -1425,10 +1429,44 @@ function reviewExitCorrectionExercises(){
 function reviewSyncBestMoveButton() {
   const button = document.getElementById("btn-replay-best-move");
   if (!button) return;
-  const active = Boolean(reviewState.returnState && reviewState.fens.length);
+  const active = Boolean(reviewState.returnState && (reviewState.fens.length || reviewState.exercise));
   const correctionNeedsRetry = Boolean(reviewState.exercise && (reviewState.exercise.awaitingRetry || reviewState.exercise.solved));
-  button.classList.toggle("hidden", !active);
   button.disabled = !active || !state.engine || reviewState.bestMovePending || correctionNeedsRetry;
+}
+
+function reviewExplainBestMove(fen, move, line) {
+  const output = document.getElementById("review-best-move-explanation");
+  if (!output) return;
+  const position = new Chess(fen);
+  const continuation = [];
+  for (const uci of (line.pv || []).slice(0, 5)) {
+    try {
+      const played = position.move(uciToMoveObj(uci));
+      if (!played) break;
+      continuation.push(played.san);
+    } catch (_) { break; }
+  }
+  const facts = [];
+  if (move.captured) facts.push("capture " + ({ p: "un pion", n: "un cavalier", b: "un fou", r: "une tour", q: "une dame" }[move.captured] || "une pièce"));
+  if (move.flags.includes("k") || move.flags.includes("q")) facts.push("met le roi et la tour en place par le roque");
+  if (move.san.includes("+")) facts.push("donne échec");
+  if (move.san.includes("#")) facts.push("fait échec et mat");
+  if (move.promotion) facts.push("permet une promotion");
+  if ((move.piece === "n" && ["b1", "g1", "b8", "g8"].includes(move.from)) ||
+      (move.piece === "b" && ["c1", "f1", "c8", "f8"].includes(move.from))) {
+    facts.push("développe " + (move.piece === "n" ? "un cavalier" : "un fou") + " depuis sa case initiale");
+  }
+  if (["d4", "e4", "d5", "e5"].includes(move.to)) facts.push("occupe une case centrale");
+  const depth = Number.isFinite(line.depth) ? " à profondeur " + line.depth : "";
+  output.textContent = "Stockfish classe " + move.san + " premier" + depth + "." +
+    (facts.length ? " Ce coup " + facts.join(" et ") + "." : " Le motif stratégique précis reste à confirmer.") +
+    (continuation.length ? " Variante calculée : " + continuation.join(" ") + "." : "");
+  output.hidden = false;
+}
+
+function reviewHideBestMoveExplanation() {
+  const output = document.getElementById("review-best-move-explanation");
+  if (output) { output.hidden = true; output.textContent = ""; }
 }
 
 function reviewSetReplayControls(active) {
@@ -1613,6 +1651,7 @@ async function reviewPlayBestHalfMove() {
       setStatus("Stockfish a renvoyé un demi-coup illégal pour cette position.");
       return false;
     }
+    reviewExplainBestMove(baseFen, move, line);
     if (!reviewState.variation) reviewState.variation = { basePly, moves: [] };
     reviewState.variation.moves.push({ from: move.from, to: move.to, san: move.san, color: move.color, uci });
     state.chess = variant;
@@ -1674,6 +1713,7 @@ window.reviewPlayBestHalfMove = reviewPlayBestHalfMove;
 /* ── Relecture de la partie analysée ── */
 async function replayGoto(i) {
   if (!reviewState.fens.length) return;
+  reviewHideBestMoveExplanation();
   reviewState.variation = null;
   const idx = Math.max(0, Math.min(reviewState.fens.length - 1, i));
   window.SupaReplayHistory = {

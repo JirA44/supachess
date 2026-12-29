@@ -209,7 +209,10 @@ try {
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForTimeout(350);
-  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await page.evaluate(() => {
+    const workspace = document.querySelector(".lesson-workspace");
+    window.scrollTo({ top: workspace.getBoundingClientRect().bottom + window.scrollY - window.innerHeight, behavior: "instant" });
+  });
   await page.waitForTimeout(400);
   const scrolled = await measure(page);
   assert.ok(scrolled.question.top >= -0.5,

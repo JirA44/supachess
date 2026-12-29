@@ -70,6 +70,7 @@ try {
   await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelectorAll("#board .sq").length === 64, { timeout: 20000 });
   await page.waitForTimeout(400);
+  await page.evaluate(() => window.deactivateLevelDiagnosticForReview("test des calques"));
 
   report.theme = await page.evaluate(() => {
     const rootElement = document.documentElement;

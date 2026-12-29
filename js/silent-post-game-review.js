@@ -7,7 +7,7 @@
     blunder: 1000,
     error: 700,
     inaccuracy: 400,
-    brilliant: 350,
+    brilliant: 550,
     best: 80,
     "very-good": 40,
     good: 20,

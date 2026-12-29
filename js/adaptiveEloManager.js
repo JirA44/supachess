@@ -42,6 +42,7 @@
       });
       if (this.state.history.length > 50) this.state.history.shift();
       this.saveState();
+      if (this.selectEl && this.state.autoAdjust) this.snapToSelectOptions(this.selectEl);
 
       return {
         previousElo,
@@ -65,6 +66,15 @@
       ];
     }
 
+    getState() {
+      return { ...this.state, history: this.state.history.map(entry => ({ ...entry })) };
+    }
+
+    setAutoAdjust(enabled) {
+      this.state.autoAdjust = Boolean(enabled);
+      this.saveState();
+    }
+
     snapToSelectOptions(selectEl) {
       if (!selectEl) return this.state.currentElo;
       const options = Array.from(selectEl.options)
@@ -85,17 +95,23 @@
     }
 
     loadState() {
-      try { return JSON.parse(localStorage.getItem(ELO_STORAGE_KEY)); }
+      try { return JSON.parse(global.localStorage.getItem(ELO_STORAGE_KEY)); }
       catch { return null; }
     }
 
     saveState() {
-      try { localStorage.setItem(ELO_STORAGE_KEY, JSON.stringify(this.state)); }
+      try { global.localStorage.setItem(ELO_STORAGE_KEY, JSON.stringify(this.state)); }
       catch (_) {}
     }
   }
 
   global.SupaChessUpgrade = global.SupaChessUpgrade || {};
   global.SupaChessUpgrade.AdaptiveEloManager = AdaptiveEloManager;
+  if (typeof document !== "undefined") {
+    const select = document.getElementById("sel-elo");
+    const manager = new AdaptiveEloManager(Number(select?.value) || 1600);
+    manager.selectEl = select;
+    global.SupaChessAdaptiveElo = manager;
+  }
   if (typeof module !== "undefined" && module.exports) module.exports = { AdaptiveEloManager };
 })(typeof window !== "undefined" ? window : globalThis);

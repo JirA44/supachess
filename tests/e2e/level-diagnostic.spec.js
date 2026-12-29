@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-test('turning the diagnostic off reactivates both move aids even if saved preferences were off', async ({ page }) => {
+test('turning the diagnostic off restores the saved move aid preferences', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('supachess-show-candidate-dots', 'false');
     localStorage.setItem('supachess-show-legal-move-dots', 'false');
@@ -13,6 +13,7 @@ test('turning the diagnostic off reactivates both move aids even if saved prefer
     }));
   });
   await page.goto('/index.html');
+  await page.locator('#sc-tab-analysis-btn').click();
   await expect(page.locator('body')).toHaveAttribute('data-engine-ready', '1', { timeout: 30000 });
   const panel = page.locator('#review-insights-panel');
   const toggle = panel.locator('[data-level-diagnostic-toggle]');
@@ -31,8 +32,8 @@ test('turning the diagnostic off reactivates both move aids even if saved prefer
   await toggle.click();
   await expect(page.locator('#btn-dots')).toBeEnabled();
   await expect(page.locator('#btn-move-dots')).toBeEnabled();
-  await expect(page.locator('#btn-dots')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#btn-move-dots')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#btn-dots')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#btn-move-dots')).toHaveAttribute('aria-pressed', 'false');
   const restored = await page.evaluate(() => ({
     dots: boardUI.showDots,
     moveDots: boardUI.showMoveDots,
@@ -42,8 +43,8 @@ test('turning the diagnostic off reactivates both move aids even if saved prefer
     visibleLegalPoints: document.querySelectorAll('.legal-hint').length,
   }));
   expect(restored).toEqual({
-    dots: true, moveDots: true, savedDots: 'true', savedMoveDots: 'true',
-    visibleBubbles: 1, visibleLegalPoints: 1,
+    dots: false, moveDots: false, savedDots: 'false', savedMoveDots: 'false',
+    visibleBubbles: 0, visibleLegalPoints: 0,
   });
 });
 
@@ -56,6 +57,7 @@ test('level diagnostic keeps all visual aids disabled until it ends', async ({ p
     sessionStorage.setItem('level-diagnostic-e2e-seeded', 'true');
   });
   await page.goto('/index.html');
+  await page.locator('#sc-tab-analysis-btn').click();
   const panel = page.locator('#review-insights-panel');
   const toggle = panel.locator('[data-level-diagnostic-toggle]');
   await expect(toggle).toHaveText('Diagnostic actif — arrêter');
@@ -67,8 +69,8 @@ test('level diagnostic keeps all visual aids disabled until it ends', async ({ p
   await expect(page.locator('#btn-evalbar-toggle')).toBeDisabled();
   await expect(page.locator('#btn-pedagogy-overlays')).toBeDisabled();
   await expect(page.locator('#btn-undo')).toContainText('0/1');
-  await expect(page.locator('#level-diagnostic-banner')).toContainText('1 missclick');
-  await expect(page.locator('#level-diagnostic-banner')).toContainText('diagnostic');
+  await expect(page.locator('#level-diagnostic-banner')).toContainText('Un misclick');
+  await expect(page.locator('#level-diagnostic-banner')).toContainText(/diagnostic/i);
   await expect(panel.locator('[data-level-diagnostic-status]')).toContainText('0/10');
   const hiddenHints = await page.evaluate(() => {
     boardUI.dots = [{ square: 'e4', label: '★1', quality: 'best' }];
@@ -84,6 +86,7 @@ test('level diagnostic keeps all visual aids disabled until it ends', async ({ p
   expect(hiddenHints).toEqual({ bubbles: 0, legalPoints: 0, candidateSetting: false, legalSetting: false });
 
   await page.reload();
+  await page.locator('#sc-tab-analysis-btn').click();
   await expect(page.locator('#btn-dots')).toBeDisabled();
   await expect(page.locator('#btn-move-dots')).toBeDisabled();
   await expect(panel.locator('[data-level-diagnostic-status]')).toContainText('0/10');
@@ -97,8 +100,10 @@ test('level diagnostic keeps all visual aids disabled until it ends', async ({ p
       analysis,
       analyzedAt,
     }));
-    localStorage.setItem('supachess_reviewed_pgns', JSON.stringify(games));
-    reviewHistoryRender();
+    localStorage.setItem('supachess_games', JSON.stringify(games.map(game => ({
+      ...game, result: '1-0', userColor: 'w', trainingAidsUsed: false
+    }))));
+    refreshLevelDiagnosticProgress();
   });
   await expect(panel.locator('[data-level-diagnostic-status]')).toContainText('Diagnostic terminé sur 10 parties');
   await expect(page.locator('#btn-dots')).toBeEnabled();

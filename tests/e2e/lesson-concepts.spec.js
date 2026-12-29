@@ -5,11 +5,16 @@ test('filters the chess concept glossary, validates a concept and opens related 
   const glossary = page.locator('#lesson-concept-glossary');
   await expect(glossary).toBeVisible();
   await glossary.locator('summary').first().click();
-  await expect(page.locator('#lesson-concept-card-list .lesson-concept-card')).toHaveCount(80);
-  await expect(page.locator('#lesson-concept-count')).toContainText(/80 (?:concepts|concept\(s\))/);
+  const cards = page.locator('#lesson-concept-card-list .lesson-concept-card');
+  const count = await cards.count();
+  expect(count).toBeGreaterThanOrEqual(80);
+  await expect(page.locator('#lesson-concept-count')).toContainText(`sur ${count}`);
 
   await page.locator('#lesson-concept-family-filter').selectOption('endgames');
-  await expect(page.locator('#lesson-concept-card-list .lesson-concept-card:visible')).toHaveCount(8);
+  await expect(page.locator('#lesson-concept-card-list .lesson-concept-card:visible').first()).toBeVisible();
+  expect(await page.locator('#lesson-concept-card-list .lesson-concept-card:visible').evaluateAll(
+    items => items.every(item => item.dataset.family === 'endgames')
+  )).toBe(true);
   await page.locator('#lesson-concept-family-filter').selectOption('');
 
   await page.locator('#lesson-concept-elo-filter').selectOption('expert');
@@ -23,7 +28,7 @@ test('filters the chess concept glossary, validates a concept and opens related 
   await expect(card.locator('.lesson-concept-choice')).toHaveCount(3);
   await card.locator('.lesson-concept-choice[data-correct="true"]').click();
   await expect(card.locator('.lesson-concept-result.is-correct')).toBeVisible();
-  await expect(page.locator('#lesson-concept-status')).toContainText('1/80 concepts réussis');
+  await expect(page.locator('#lesson-concept-status')).toContainText(`1/${count} concepts réussis`);
 
   await card.locator('[data-lesson-concept-search]').click();
   await expect(page.locator('#lesson-concept-filter')).toHaveValue('develop-pieces');

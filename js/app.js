@@ -164,6 +164,7 @@ function startLevelDiagnostic() {
     active: true,
     defaultActivation: false,
     startedAt: new Date().toISOString(),
+    previousGameKeys: (window.SupaProfiles?.diagnosticGames?.() || []).map(game => String(game.id ?? String(game.pgn || "").trim())),
     restoreDots: existing && typeof existing.restoreDots === "boolean"
       ? existing.restoreDots : localStorage.getItem(DOTS_STORAGE_KEY) !== "false",
     restoreMoveDots: existing && typeof existing.restoreMoveDots === "boolean"
@@ -178,15 +179,14 @@ function startLevelDiagnostic() {
 window.startLevelDiagnostic = startLevelDiagnostic;
 ensureDefaultLevelDiagnostic();
 if (new URLSearchParams(window.location.search).get("start-diagnostic") === "1") {
-  const currentDiagnostic = readLevelDiagnostic();
-  if (!currentDiagnostic || !currentDiagnostic.active) startLevelDiagnostic();
+  startLevelDiagnostic();
   const launchUrl = new URL(window.location.href);
   launchUrl.searchParams.delete("start-diagnostic");
   window.history.replaceState(window.history.state, "", launchUrl);
 }
 let levelDiagnosticLockWasActive = isDiagnosticControlLockActive();
 function countCompletedDiagnosticGames() {
-  return window.SupaProfiles?.diagnosticGames?.().length ?? 0;
+  return (window.SupaProfiles?.currentDiagnosticGames?.() ?? window.SupaProfiles?.diagnosticGames?.() ?? []).length;
 }
 function refreshLevelDiagnosticProgress() {
   const diagnostic = readLevelDiagnostic();
@@ -208,6 +208,7 @@ function refreshLevelDiagnosticProgress() {
       }));
     } catch (_) {}
     applyLevelDiagnosticLock();
+    window.dispatchEvent(new Event("supachess:level-diagnostic-change"));
     return;
   }
   syncLevelDiagnosticBanner();
@@ -342,6 +343,10 @@ setTimeout(syncEvalBarToggle, 0);
 function applyLevelDiagnosticLock() {
   let diagnostic = readLevelDiagnostic();
   const active = Boolean(diagnostic && diagnostic.active) && !correctionExerciseModeActive;
+  if (levelDiagnosticLockWasActive && diagnostic && !diagnostic.active &&
+      state.gameMode === "vs-engine" && state.unassistedGame) {
+    setUnassistedGameMode(false);
+  }
   if (active && !diagnostic.aidsInitialized) {
     diagnostic = {
       ...diagnostic,
@@ -763,12 +768,12 @@ async function init() {
     $("sel-clock-white").value = queuedClockMinutes;
     $("sel-clock-black").value = queuedClockMinutes;
     newGame({ unassisted: true });
-  } else newGame({ unassisted: resumeUnaided, resume: resumeUnaided, clocksEnabled: false });
+  } else newGame({ unassisted: resumeUnaided, resume: resumeUnaided, clocksEnabled: false, preserveAids: true });
   document.dispatchEvent(new Event("supachess:engine-ready"));
 }
 
 function newGame(options = {}) {
-  window.SupaChessPrepareNewGame?.();
+  window.SupaChessPrepareNewGame?.({ preserveModal: state.phase === "init" });
   state.gameMode = ["self-play", "supa-vs-supa", "vs-human"].includes(options.gameMode) ? options.gameMode : "vs-engine";
   state.gameOpponentEngineId = selectedOpponentEngineId();
   stopPlayerClock();
@@ -786,7 +791,7 @@ function newGame(options = {}) {
   state.clockIncrementMs = selectedClockIncrementMs();
   const diagnosticGame = isLevelDiagnosticActive();
   setUnassistedGameMode(Boolean(options.unassisted || diagnosticGame || state.gameMode !== "vs-engine"), { resume: Boolean(options.resume) });
-  if (!options.resume) setNewGameAidsOff();
+  if (!options.resume && !options.preserveAids) setNewGameAidsOff();
   window.SupaReplayHistory = null;
   state.abandoned = false;
   state.stopped = false;
@@ -2769,7 +2774,7 @@ function accuracyDifferenceHtml(white, black, whiteLabel, blackLabel) {
   if (!Number.isFinite(white) || !Number.isFinite(black)) return "";
   const difference = Math.abs(white - black);
   const leadingLabel = difference < 0.005 ? "égalité" : esc(white > black ? whiteLabel : blackLabel);
-  return `<span class="accuracy-difference"> · Écart de précision : <strong>${formatAccuracyPct(difference)} %</strong> (${leadingLabel})</span>`;
+  return `<span class="accuracy-difference"> · Écart de précision : <strong>${formatAccuracyPct(difference)} points</strong> (${leadingLabel})</span>`;
 }
 function accuracyHtml() {
   const review = typeof reviewState !== "undefined" ? reviewState : null;
@@ -3144,7 +3149,7 @@ try {
     window.SupaChessUpgrade.supaCoach = window.SupaChessUpgrade.connectSupaCoachBrain();
   }
   if (window.SupaChessUpgrade.AdaptiveEloManager) {
-    window.SupaChessUpgrade.adaptiveElo = new window.SupaChessUpgrade.AdaptiveEloManager(Number($("sel-elo")?.value) || 1600);
+    window.SupaChessUpgrade.adaptiveElo = window.SupaChessAdaptiveElo || new window.SupaChessUpgrade.AdaptiveEloManager(Number($("sel-elo")?.value) || 1600);
   }
 } catch (_) {}
 

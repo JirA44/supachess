@@ -106,7 +106,7 @@ try {
   }
 
   await page.goto(`http://127.0.0.1:${server.address().port}/leaderboards.html`, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => document.querySelectorAll("#leaderboard-tabs button").length === 9);
+  await page.waitForFunction(() => document.querySelectorAll("#leaderboard-tabs button").length === 10);
   for (const button of await page.locator("#leaderboard-tabs button").all()) {
     await button.click();
     assert.equal(await button.getAttribute("aria-pressed"), "true", "each ranking mode should activate its own table");

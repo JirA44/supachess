@@ -100,7 +100,7 @@
       hints: ["Le cavalier en c7 touche e8 et a8 en meme temps.", "Le roi doit bouger, donc la tour reste en prise."],
       positions: [
         {
-          fen: "r3k3/8/8/3N4/7q/8/8/4K3 w - - 0 1",
+          fen: "r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1",
           answer: "Jouer Nc7+ : le cavalier donne l'echec au roi e8 tout en attaquant la tour a8, la defense du roi livre la tour.",
           distractors: ["Jouer Nb3 : le cavalier se retire et la tour a8 n'est plus menacee du tout.", "Jouer Nc3 : le cavalier recule, aucune double menace ne se forme."],
           sequence: [
@@ -220,13 +220,13 @@
       hints: ["La tour de la 8e rangee est detournee par la dame.", "La tour sacrifiee sur e8 est reprise par l'autre tour, qui mate sur la meme rangee."],
       positions: [
         {
-          fen: "1r5k/R5pp/8/8/8/8/8/4R2K w - - 0 1",
+          fen: "Rr5k/6pp/8/8/8/8/8/4R2K w - - 0 1",
           answer: "Jouer Re8+ : la tour est sacrificee pour degager la 8e rangee, la reprise de la tour adverse se fait par l'autre tour qui mate.",
           distractors: ["Jouer Rh1 : la tour va se poser sur la 1re rangee, le mur de pions adverse n'est pas attaque.", "Jouer Rb7 : la tour se pose sur la 7e rangee sans menacer le roi, aucun echec ne suit."],
           sequence: [
             { side: "user", san: "Re8+", explanation: "La tour e1 joue sur la 8e rangee : elle donne l'echec au roi h8 et se sacrifie, car la tour adverse peut la reprendre." },
             { side: "book", san: "Rxe8", explanation: "La tour b8 reprend la tour blanche : c'est exactement le but du sacrifice, le defenseur est attire sur e8." },
-            { side: "user", san: "Rxe8#", explanation: "La tour a7 prend la tour sur e8 : elle controle la 8e rangee, le roi h8 est mate car ses propres pions ferment g7 et h7." }
+            { side: "user", san: "Rxe8#", explanation: "La tour a8 prend la tour sur e8 : elle controle la 8e rangee, le roi h8 est mate car ses propres pions ferment g7 et h7." }
           ]
         }
       ]
@@ -264,10 +264,10 @@
       positions: [
         {
           fen: "rnbq1bkr/ppp1pppp/2np4/2p5/2P1P3/2N2N2/PP3PPP/R1Q1B1KR w - - 0 1",
-          answer: "Jouer Nfd5 : le cavalier s'installe sur la case forte d5, protege par le pion c4 et que l'adversaire ne peut plus attaquer avec un pion.",
+          answer: "Jouer Nd5 : le cavalier s'installe sur la case forte d5, protege par le pion c4 et que l'adversaire ne peut plus attaquer avec un pion.",
           distractors: ["Jouer d5 : le pion avance sur une case ou il sera bloque et expose, sans proteger aucune piece.", "Jouer Ne5 : le cavalier s'ecarte de la zone de combat pour une case ou il sera facilement exchange."],
           sequence: [
-            { side: "user", san: "Nfd5", explanation: "Le cavalier f3 s'installe en d5 : il occupe une case que le pion c4 defend et que le pion adverse c5, bloque par le pion c4, ne peut plus contester." },
+            { side: "user", san: "Nd5", explanation: "Le cavalier c3 s'installe en d5 : le pion c4 defend cette case et le pion adverse c5 ne peut plus la contester." },
             { side: "book", san: "b6", explanation: "Les Noirs jouent un coup de developments : ils ne peuvent pas chasser le cavalier sans echange, l'avant-poste est acquis." }
           ]
         }
@@ -281,15 +281,15 @@
       principle: "L'attaque de minorite consiste a engager un pion de moins sur une aile pour echanger les pions de l'adversaire et ouvrir un passage, notamment sur la colonne ou se trouve la structure rochoise.",
       transfer: "Compte les pions de chaque camp sur l'aile ou tu veux jouer : si tu as moins de pions mais une meilleure structure, l'attaque de minorite est le bon plan.",
       pitfall: "Attaquer avec sa majorite sans raison : on offre des pions sur une aile ou l'adversaire est deja plus solide.",
-      hints: ["Les Blancs ont un pion de moins sur l'aile dame.", "Le pion c5 adverse est le pion a chasser."],
+      hints: ["Les Blancs ont un pion de moins sur l'aile dame.", "La poussee b5 mettra le pion c6 sous pression."],
       positions: [
         {
-          setup: ["d4", "Nf6", "c4", "e6", "Nc3", "Bb4", "e3", "O-O", "Bd3", "d5", "Nf3", "c5", "O-O", "Nc6", "a3"],
-          answer: "Jouer b4 : c'est l'attaque de minorite, un pion de moins pour attaquer le pion c5 et ouvrir la colonne c.",
+          setup: ["d4", "d5", "c4", "e6", "Nc3", "Nf6", "cxd5", "exd5", "Bg5", "c6", "e3", "Be7", "Bd3", "O-O", "Nf3", "Nbd7", "O-O", "Re8", "Qc2", "Nf8", "Rab1", "a5", "a3", "Bd6"],
+          answer: "Jouer b4 : l'attaque de minorite prepare b5 contre le pion c6 et vise a ouvrir la colonne c.",
           distractors: ["Jouer b3 : on prepare b4 sans contrainte, l'adversaire a encore le temps de defender.", "Jouer Bb2 : on developpe le fou mais on laisse le plan de minorite sans execution."],
           sequence: [
-            { side: "user", san: "b4", explanation: "Le pion b2 avance en b4 : il attaque le pion c5, la minorite s engage sur l'aile dame." },
-            { side: "book", san: "cxb4", explanation: "Le pion c5 prend le pion b4 : l'echange cree un pion c4 mais ouvre la colonne c, le plan continue." }
+            { side: "user", san: "b4", explanation: "Le pion b2 avance en b4 pour preparer b5 et attaquer la structure noire." },
+            { side: "book", san: "axb4", explanation: "Le pion a5 prend en b4. Les Blancs peuvent reprendre avec le pion a3." }
           ]
         }
       ]
@@ -302,14 +302,14 @@
       principle: "Un plan est une suite d'actions concrete liee a la position : developper, occuper un point fort, puis frapper ; il doit pouvoir etre dit en une phrase et preveru coup par coup.",
       transfer: "Quand tu hesites entre deux coups, formule le plan que chacun annonce : le coup qui sert le plan que tu veux est presque toujours le bon.",
       pitfall: "Enoncer un plan sans sequence : attaquer n'est pas un plan, il faut dire comment, avec quelles pieces et sur quelle case.",
-      hints: ["Le fou veut la diagonale c1-h6 et la case f4.", "La dame doit pouvoir suivre en f3 pour attaquer g7."],
+      hints: ["Le fou veut la diagonale c1-h6 et la case f4.", "La dame peut ensuite se placer en d2."],
       positions: [
         {
-          setup: ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "d3", "d6", "O-O", "Bg5", "h6", "Bh4", "Nc3", "O-O"],
-          answer: "Jouer Bf4 : le plan en une phrase est de deplacer le fou en f4 pour preparer Qf3 puis l'attaque du pion g7 et du mat.",
+          setup: ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "d3", "d6", "O-O", "Nf6", "Nc3", "O-O"],
+          answer: "Jouer Bf4 : le developpement du fou prepare Qd2 et augmente la pression sur le centre.",
           distractors: ["Jouer Bd3 : le fou reste passif, il n'annonce aucune preparation d'attaque.", "Jouer Bg5 : la diagonale se referme, la tour e1 n'a toujours pas de cible."],
           sequence: [
-            { side: "user", san: "Bf4", explanation: "Le fou c4 se replace en f4 : ce n'est pas un coup de placement, c'est la premiere etape du plan d'attaque." },
+            { side: "user", san: "Bf4", explanation: "Le fou c1 se developpe en f4 et exerce une pression sur e5 et d6." },
             { side: "book", san: "g6", explanation: "Les Noirs protegent g7 : le plan blanc s'execute plus lentement, il faut donc le mener vite." }
           ]
         }
@@ -323,15 +323,15 @@
       principle: "La prophylaxie consiste a jouer un coup qui gene le plan adverse avant qu'il ne soit joue : on refuse une case, une ligne ou une structure a l'adversaire.",
       transfer: "Cherche le coup qui retire a l'adversaire sa meilleure case : meme sans gain immediat, il gagne un temps et evite une catastrophe.",
       pitfall: "Jouer la prophylaxie trop tot ou sans but : un coup neutre qui ne gene rien ne fait que perdre un tempo.",
-      hints: ["Le fou adverse pourrait venir en g4 depuis c8.", "En h3, le pion attaque g4 et la diagonale e1-h4 est surveillee."],
+      hints: ["Le fou adverse pourrait venir en g4 depuis c8.", "En h3, le pion attaque g4."],
       positions: [
         {
-          setup: ["d4", "Nf6", "c4", "e6", "Nc3", "Bb4", "Nf3", "O-O", "e3", "d5", "Bd3", "c5", "O-O", "Nc6", "a3"],
+          setup: ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "d3", "d6", "O-O", "Nf6", "Nc3", "O-O"],
           answer: "Jouer h3 : c'est une prophylaxis, elle refuse au fou adverse la case g4 d'ou il menacerait la diagonale et la dame.",
           distractors: ["Jouer h4 : le pion avance de deux cases et laisse la case g4 libre, la prophylaxis rate sa cible.", "Jouer Bd3 : le fou se developpe sans EMPECHER quoi que ce soit, le plan adverse reste intact."],
           sequence: [
             { side: "user", san: "h3", explanation: "Le pion h2 avance en h3 : la case g4 devient inconfortable pour le fou adverse, la diagonale est surveillee." },
-            { side: "book", san: "Bxc3", explanation: "Les Noirs capturent le cavalier : ils疼entent leur plan d'attaque sur la grande diagonale, la prophylaxis a force ce choix." }
+            { side: "book", san: "Be6", explanation: "Les Noirs developpent leur fou en e6, ou il attaque le fou c4." }
           ]
         }
       ]

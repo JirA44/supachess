@@ -110,6 +110,7 @@ export async function runBrowserSimulation({ chromium, executablePath, url } = {
       status: 200, contentType: "text/javascript", body: engineStub(),
     }));
     await page.goto(baseUrl);
+    await page.evaluate(() => window.deactivateLevelDiagnosticForReview("simulation des aides"));
     await page.waitForFunction(() => document.body.dataset.engineReady === "1", { timeout: 10000 })
       .catch((error) => { throw new Error(`${error.message}\nPage errors: ${report.consoleErrors.join(" | ") || "none"}`); });
 

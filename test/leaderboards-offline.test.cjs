@@ -17,6 +17,7 @@ function makeElement() {
     listeners: {},
     classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
     setAttribute(name, value) { this.attributes[name] = String(value); },
+    removeAttribute(name) { delete this.attributes[name]; },
     getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null; },
     addEventListener(type, handler) { (this.listeners[type] = this.listeners[type] || []).push(handler); },
     appendChild(child) { this.children.push(child); return child; },

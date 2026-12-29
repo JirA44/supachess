@@ -1,7 +1,10 @@
 const { test, expect } = require('@playwright/test');
+const { Chess } = require('chess.js');
 
 test('hides player clocks in PGN review and restores them for a new game', async ({ page }) => {
   await page.goto('/index.html');
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await page.click("#sc-tab-analysis-btn");
   await expect.poll(() => page.locator('body').getAttribute('data-engine-ready'), { timeout: 30000 }).toBe('1');
 
   await page.evaluate(() => reviewStart('[Event "Clock visibility"]\n[White "A"]\n[Black "B"]\n\n1. e4 e5 *'));
@@ -9,12 +12,15 @@ test('hides player clocks in PGN review and restores them for a new game', async
   await expect(page.locator('.player-clocks')).toHaveCSS('display', 'none');
 
   await page.evaluate(() => reviewHideModal());
-  await page.getByRole('button', { name: 'Nouvelle partie' }).click();
+  await page.click('#sc-tab-play-btn');
+  await page.locator('#btn-new').click();
   await expect(page.locator('.player-clocks')).toBeVisible();
 });
 
 test('colors white and black player names in both accuracy summaries', async ({ page }) => {
   await page.goto('/index.html');
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await page.click("#sc-tab-analysis-btn");
   await expect.poll(() => page.locator('body').getAttribute('data-engine-ready'), { timeout: 30000 }).toBe('1');
 
   await page.evaluate(() => reviewStart('', { White: 'WIDBIFS', Black: 'Javokhir_Sindarov05' }));
@@ -31,8 +37,10 @@ test('colors white and black player names in both accuracy summaries', async ({ 
 
 
 test('starting a self-play game clears the previously loaded PGN replay', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('supachess-level-diagnostic', JSON.stringify({ active: false, completed: true })));
+  await page.addInitScript(() => localStorage.setItem('supachess-level-diagnostic', JSON.stringify({ active: false, endedEarly: true })));
   await page.goto('/index.html');
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await page.click("#sc-tab-analysis-btn");
   await expect.poll(() => page.locator('body').getAttribute('data-engine-ready'), { timeout: 30000 }).toBe('1');
 
   await page.evaluate(() => {
@@ -56,6 +64,7 @@ test('starting a self-play game clears the previously loaded PGN replay', async 
     window.SupaReplayHistory = { moves: ['e4'], currentPly: 1 };
   });
 
+  await page.click('#sc-tab-play-btn');
   await page.getByRole('button', { name: 'Jouer contre soi-même' }).click();
   await expect(page.locator('#review-panel')).toBeHidden();
   await expect(page.locator('#replay-bar')).toBeHidden();

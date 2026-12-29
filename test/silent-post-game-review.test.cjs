@@ -123,7 +123,7 @@ test("SilentPostGameRecorder : top 3 + reveal seulement en OFF", () => {
   assert.equal(top.length, 3);
   assert.equal(top[0].category, "blunder");
   assert.equal(top[0].ply, 5);
-  assert.deepEqual(top.map((m) => m.category), ["blunder", "error", "brilliant"]);
+  assert.deepEqual(Array.from(top, (m) => m.category), ["blunder", "error", "brilliant"]);
 
   const revealed = rec.reveal({ message: "fin test" });
   assert.equal(revealed.length, 3);

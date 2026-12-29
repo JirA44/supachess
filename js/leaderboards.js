@@ -66,14 +66,14 @@
     return "puzzle";
   }
 
-  function syncTypeInUrl(type) {
+  function syncTypeInUrl(type, push = false) {
     try {
       if (!window.history || typeof window.history.replaceState !== "function") return;
       const url = new URL(window.location.href);
       url.searchParams.delete("type");
       url.searchParams.delete("tab");
       url.hash = type && type !== "puzzle" ? type : "";
-      window.history.replaceState(null, "", url.pathname + url.search + (url.hash || ""));
+      window.history[push ? "pushState" : "replaceState"](null, "", url.pathname + url.search + (url.hash || ""));
     } catch (_) {}
   }
 
@@ -266,7 +266,10 @@
   function load(type) {
     selected = type;
     const token = ++requestId;
-    tabs.querySelectorAll("button[data-type]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.type === type)));
+    tabs.querySelectorAll("[data-type]").forEach((link) => {
+      if (link.dataset.type === type) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
     heading.textContent = labelFor(type);
     if (playShortcut) {
       const clocks = { classic1m: 1, classic3m: 3, classic5m: 5, classic10m: 10, classicUnlimited: 0 };
@@ -395,20 +398,21 @@
   }
 
   function setupTabs() {
-    const existing = Array.from(tabs.querySelectorAll("button[data-type]"));
+    const existing = Array.from(tabs.querySelectorAll("[data-type]"));
     if (existing.length) {
-      existing.forEach((button) => button.addEventListener("click", () => {
-        syncTypeInUrl(button.dataset.type);
+      existing.forEach((button) => button.addEventListener("click", (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        event.preventDefault();
+        syncTypeInUrl(button.dataset.type, true);
         load(button.dataset.type);
       }));
       return;
     }
     categories.forEach(([type, label]) => {
-      const button = document.createElement("button");
-      button.type = "button";
+      const button = document.createElement("a");
+      button.href = "#" + type;
       button.className = "leaderboard-tab";
       button.dataset.type = type;
-      button.setAttribute("aria-pressed", "false");
       button.textContent = label;
       button.addEventListener("click", () => {
         syncTypeInUrl(type);

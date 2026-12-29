@@ -492,7 +492,7 @@
     }
     function syncDiagnostic() {
       const diagnostic = readDiagnostic();
-      const progress = levelDiagnosticProgress(diagnostic, root.SupaProfiles?.diagnosticGames?.());
+      const progress = levelDiagnosticProgress(diagnostic, root.SupaProfiles?.currentDiagnosticGames?.() ?? root.SupaProfiles?.diagnosticGames?.());
       if (diagnostic && diagnostic.active && progress.complete) {
         writeDiagnostic({ ...diagnostic, active: false, completed: true, analyzedGamesAtCompletion: progress.analyzedGames, completedAt: new Date().toISOString() });
         diagnosticButton.textContent = "Diagnostic terminé — recommencer";
@@ -513,7 +513,7 @@
     diagnosticButton.addEventListener("click", () => {
       const current = readDiagnostic();
       if (current && current.active) {
-        const progress = levelDiagnosticProgress(current, root.SupaProfiles?.diagnosticGames?.());
+        const progress = levelDiagnosticProgress(current, root.SupaProfiles?.currentDiagnosticGames?.() ?? root.SupaProfiles?.diagnosticGames?.());
         writeDiagnostic({ ...current, active: false, completed: false, endedEarly: true, analyzedGamesAtEnd: progress.analyzedGames });
         syncDiagnostic();
         return;
@@ -521,6 +521,7 @@
       writeDiagnostic({
         active: true,
         startedAt: new Date().toISOString(),
+        previousGameKeys: (root.SupaProfiles?.diagnosticGames?.() || []).map(game => String(game.id ?? String(game.pgn || "").trim())),
         analyzedGamesAtCompletion: 0,
         restoreDots: root.localStorage.getItem("supachess-show-candidate-dots") !== "false",
         restoreMoveDots: root.localStorage.getItem("supachess-show-legal-move-dots") !== "false",
@@ -794,6 +795,7 @@
     root.addEventListener("storage", (event) => {
       if (event.key === LEVEL_DIAGNOSTIC_KEY) syncDiagnostic();
     });
+    root.addEventListener("supachess:level-diagnostic-change", syncDiagnostic);
     list.addEventListener("change", (event) => {
       const checkbox = event.target.closest("input[data-review-insights-id]");
       if (!checkbox) return;

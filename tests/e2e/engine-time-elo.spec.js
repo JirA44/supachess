@@ -52,14 +52,13 @@ test('shows a time-sensitive FIDE-like estimate and gives the opponent the selec
 });
 
 
-test('offers 50-point FIDE-like levels through 3450 and reports the running-accuracy change', async ({ page }) => {
+test('offers 50-point FIDE-like levels up to the UCI limit and reports the running-accuracy change', async ({ page }) => {
   await page.goto('/index.html');
   const levels = await page.locator('#sel-elo option').evaluateAll(options =>
     options.map(option => Number(option.value)).filter(value => value >= 2400 && value <= 3450)
   );
-  expect(levels).toEqual(Array.from({ length: 22 }, (_, index) => 2400 + index * 50));
-  await expect(page.locator("#sel-elo option[value=\"3200\"]")).toContainText("3 200");
-  await expect(page.locator("#sel-elo option[value=\"3450\"]")).toContainText("3 450");
+  expect(levels).toEqual([...Array.from({ length: 16 }, (_, index) => 2400 + index * 50), 3190]);
+  await expect(page.locator("#sel-elo option[value=\"3190\"]")).toContainText(/3[  ]190/);
   await expect(page.locator(".opponent-fide-note")).toContainText("plafonné à 3 190");
 
   const result = await page.evaluate(() => {
@@ -88,8 +87,10 @@ test('offers gradual engine levels and reports only observed accuracy for the se
   );
   expect(levels).toEqual([
     1400,1500,1600,1700,1800,1900,2000,2100,2200,2300,
-    2400,2450,2500,2550,2600,2650,2700,2750,2800,2850,2900,2950,3000,3050,3100,3150,3200,3250,3300,3350,3400,3450
+    2400,2450,2500,2550,2600,2650,2700,2750,2800,2850,2900,2950,3000,3050,3100,3150,3190
   ]);
+  await page.waitForFunction(() => document.body.dataset.engineReady === '1', null, { timeout: 30000 });
+  await page.evaluate(() => stopCurrentGame());
   await page.locator('#sel-movetime').selectOption('3000');
   await page.locator('#sel-elo').selectOption('2200');
   await expect(page.locator('#opponent-fide-estimate')).toContainText('2 200 Elo FIDE-like');
@@ -113,7 +114,7 @@ test('does not start a one-minute game automatically on page load', async ({ pag
   await expect(page.locator("#clock-control-status")).toContainText("arrêtée");
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("supachess-pending-clock-game-v1"))).toBeNull();
 
-  await page.getByRole("button", { name: "Nouvelle partie" }).click();
+  await page.locator("#btn-new").click();
   await expect.poll(() => page.evaluate(() => state.clockActiveColor)).toBe("w");
   await expect(page.locator("#clock-control-status")).toContainText("pendule en cours");
 });

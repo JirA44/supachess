@@ -37,6 +37,7 @@ try {
   }));
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
   await page.waitForFunction(() => document.body.dataset.engineReady === "1");
+  await page.click("#sc-tab-analysis-btn");
   await page.evaluate(() => localStorage.removeItem("supachess_reviewed_pgns"));
 
   await page.click("#btn-analyze-pgn");
@@ -61,6 +62,7 @@ try {
 
   await page.reload();
   await page.waitForFunction(() => document.body.dataset.engineReady === "1");
+  await page.click("#sc-tab-analysis-btn");
   await page.waitForSelector("#review-history-list .review-history-row");
   assert.match(await page.locator("#review-history-list").innerText(), /Alice vs Bob/);
   assert.equal(await page.locator("#review-history-list input[data-review-insights-id]").count(), 2);

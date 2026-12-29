@@ -412,7 +412,8 @@ class BoardUI {
       if (piece.type === "k" && this.mateFall && this.mateFall.square === sq && this.mateFall.color === piece.color) {
         const bottomColor = this.flipped ? "b" : "w";
         const direction = piece.color === bottomColor ? "bottom" : "top";
-        pieceClass += " checkmate-king " + (this.mateFallAnimated ? "checkmate-king-fallen" : "checkmate-king-fall-" + direction) + " checkmate-fall-" + direction;
+        // Keep the animation class stable across board renders until the position changes.
+        pieceClass += " checkmate-king checkmate-king-fall-" + direction + " checkmate-fall-" + direction;
         this.mateFallAnimated = true;
         kingSquare = true;
       }

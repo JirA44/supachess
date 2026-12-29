@@ -31,6 +31,7 @@
       this.checkMilestones();
       this.save();
       this.renderBadges();
+      radarContainerEl = radarContainerEl || (typeof document !== "undefined" ? document.getElementById("supa-skill-radar-box") : null);
       if (radarContainerEl && global.SupaChessUpgrade?.renderSkillRadar) {
         global.SupaChessUpgrade.renderSkillRadar(radarContainerEl, this.profile.radar);
       } else if (radarContainerEl) {
@@ -48,7 +49,7 @@
         ["initiative", "Initiative"],
         ["endgame", "Finales"],
       ];
-      container.innerHTML = axes.map(([key, label]) => {
+      container.innerHTML = '<strong>Radar de compétence</strong>' + axes.map(([key, label]) => {
         const value = radar[key] || 0;
         return `<div class="supa-radar-bar"><span>${label}</span><strong>${value}</strong>
           <i style="display:block;height:8px;border-radius:999px;background:linear-gradient(90deg,#0284c7,#9333ea);width:${value}%"></i></div>`;
@@ -61,6 +62,7 @@
         { id: "iron_shield", label: "🛡️ Bouclier d’Acier (Sécurité ≥ 85)", cond: r.safety >= 85 },
         { id: "tactical_vision", label: "⚡ Œil de Lynx (Tactique ≥ 85)", cond: r.tactics >= 85 },
         { id: "pawn_architect", label: "⚓ Architecte (Structure ≥ 85)", cond: r.structure >= 85 },
+        { id: "initiative_master", label: "⚔️ Maître de l’Initiative (Initiative ≥ 85)", cond: r.initiative >= 85 },
         { id: "syzygy_master", label: "👑 Maître des Finales (Finales ≥ 85)", cond: r.endgame >= 85 },
       ];
       for (const rule of rules) {
@@ -97,6 +99,30 @@
       URL.revokeObjectURL(url);
     }
 
+    async importProfileJson(file) {
+      try {
+        const data = JSON.parse(await file.text());
+        const axes = ["safety", "tactics", "structure", "initiative", "endgame"];
+        if (!data || !Number.isInteger(data.gamesAnalyzed) || data.gamesAnalyzed < 0 ||
+            !data.radar || !axes.every(key => Number.isFinite(data.radar[key]) && data.radar[key] >= 5 && data.radar[key] <= 100) ||
+            !Array.isArray(data.unlockedBadges) || !data.unlockedBadges.every(id => typeof id === "string")) {
+          throw new Error("Profil invalide");
+        }
+        this.profile = {
+          gamesAnalyzed: data.gamesAnalyzed,
+          radar: Object.fromEntries(axes.map(key => [key, data.radar[key]])),
+          unlockedBadges: [...new Set(data.unlockedBadges)]
+        };
+        this.save();
+        this.renderBadges();
+        const container = typeof document !== "undefined" ? document.getElementById("supa-skill-radar-box") : null;
+        if (container) this.renderSimpleRadar(container, this.profile.radar);
+        return this.profile;
+      } catch (_) {
+        throw new Error("Profil invalide");
+      }
+    }
+
     metricsFromMoveGrades(moveGrades) {
       const grades = Array.isArray(moveGrades) ? moveGrades : [];
       const rated = grades.filter((g) => g && g.category && g.category !== "unrated");
@@ -117,20 +143,23 @@
     }
 
     load() {
-      try { return JSON.parse(localStorage.getItem(PROFILE_KEY)); }
+      try { return JSON.parse(global.localStorage.getItem(PROFILE_KEY)); }
       catch { return null; }
     }
 
     save() {
-      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(this.profile)); }
+      try { global.localStorage.setItem(PROFILE_KEY, JSON.stringify(this.profile)); }
       catch (_) {}
     }
   }
 
   function bootProfileUi() {
     if (!global.SupaChessUpgrade) return;
-    const tracker = new PlayerProfileTracker();
+    const tracker = global.SupaChessPlayerProfile || new PlayerProfileTracker();
     global.SupaChessUpgrade.profileTracker = tracker;
+    const container = document.getElementById("supa-skill-radar-box");
+    if (container) tracker.renderSimpleRadar(container, tracker.profile.radar);
+    tracker.renderBadges();
     /* Radar / badges / export sont montés dans le modal Profil.
        Ici on prépare seulement le tracker (pas d’UI sous l’échiquier). */
   }
@@ -138,6 +167,7 @@
   global.SupaChessUpgrade = global.SupaChessUpgrade || {};
   global.SupaChessUpgrade.PlayerProfileTracker = PlayerProfileTracker;
   if (typeof document !== "undefined") {
+    global.SupaChessPlayerProfile = new PlayerProfileTracker();
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootProfileUi);
     else bootProfileUi();
   }

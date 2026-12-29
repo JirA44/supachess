@@ -165,6 +165,13 @@ body:not(.user-is-vip) [data-vip-locked="true"] .analysis-toggle {
 }
 
 /* Thèmes d’échiquier — variables de secours (dégradés appliqués aussi en JS) */
+#candidates-list .move-grade-rating {
+  color: #07142f !important;
+  background: linear-gradient(135deg, #dbeafe 0%, #a5f3fc 52%, #c4b5fd 100%) !important;
+  border-radius: 0.4rem;
+  padding: 0.15rem 0.4rem;
+}
+
 :root[data-board-theme="cyber"] { --sq-light:#dbeafe; --sq-dark:#1d4ed8; }
 :root[data-board-theme="emerald"] { --sq-light:#d1fae5; --sq-dark:#047857; }
 :root[data-board-theme="nebula"] { --sq-light:#ede9fe; --sq-dark:#6d28d9; }

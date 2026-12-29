@@ -63,6 +63,13 @@ test("detects newly created pressure and reports attacker/defender counts as a c
   const r=tacticalMisses("3rk3/8/8/8/8/8/3B4/3QK3 w - - 0 1","d2e3",{lossCp:100});
   assert.ok(r.facts.some(f=>f.id==="PRESSURE_OR_DEFENDER_CHANGE"&&f.square==="d1"&&f.newlyAttacked));
   assert.ok(r.diagnostics.some(d=>d.evidence==="GEOMETRIC_ATTACK_DEFENDER_COUNT"&&d.square==="d1"));
+  assert.ok(r.diagnostics.some(d=>d.square==="d1" && d.text.includes("ta dame")));
+});
+
+test("les pions et cavaliers utilisent le possessif masculin", () => {
+  const r=tacticalMisses("3rk3/8/8/8/8/2B5/3P4/4K3 w - - 0 1","c3e5",{lossCp:100});
+  assert.ok(r.diagnostics.some(d=>d.square==="d2" && d.text.includes("ton pion")));
+  assert.ok(r.diagnostics.every(d=>!d.text.includes("ta pion")));
 });
 
 test("counts a best-move target attacked three times and defended once", () => {

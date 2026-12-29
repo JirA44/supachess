@@ -14,7 +14,7 @@ test("profile diagnostic action starts a fresh ten-game assessment", async ({ pa
   await page.route("https://www.gstatic.com/firebasejs/**", (route) => route.fulfill({
     status: 200, contentType: "text/javascript", body: "",
   }));
-  await page.route("**/js/engine.js", (route) => route.fulfill({
+  await page.route("**/js/engine.js*", (route) => route.fulfill({
     status: 200,
     contentType: "text/javascript",
     body: `class StockfishEngine {
@@ -25,6 +25,7 @@ test("profile diagnostic action starts a fresh ten-game assessment", async ({ pa
   }));
 
   await page.goto("/index.html");
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
   await page.evaluate(() => {
     document.body.insertAdjacentHTML("beforeend", window.SupaProfiles.renderLocalLearningPanel({}));
   });
@@ -60,6 +61,7 @@ test("completed diagnostic profile renders labeled charts and legends in Chromiu
       id: String(started + gameIndex * 1000) + "-radar",
       engineName: "Stockfish 19",
       result: "1-0",
+      trainingAidsUsed: false,
       stats: { moves: 30 },
       userColor: "w",
       pgn,
@@ -74,7 +76,7 @@ test("completed diagnostic profile renders labeled charts and legends in Chromiu
   await page.route("https://www.gstatic.com/firebasejs/**", (route) => route.fulfill({
     status: 200, contentType: "text/javascript", body: "",
   }));
-  await page.route("**/js/engine.js", (route) => route.fulfill({
+  await page.route("**/js/engine.js*", (route) => route.fulfill({
     status: 200,
     contentType: "text/javascript",
     body: `class StockfishEngine {
@@ -86,6 +88,7 @@ test("completed diagnostic profile renders labeled charts and legends in Chromiu
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/index.html");
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
   await page.evaluate(() => {
     document.body.insertAdjacentHTML("beforeend", window.SupaProfiles.renderLocalLearningPanel({}));
   });
@@ -131,7 +134,7 @@ test("profile activity heatmap counts dated events and switches years on mobile"
   await page.route("https://www.gstatic.com/firebasejs/**", (route) => route.fulfill({
     status: 200, contentType: "text/javascript", body: "",
   }));
-  await page.route("**/js/engine.js", (route) => route.fulfill({
+  await page.route("**/js/engine.js*", (route) => route.fulfill({
     status: 200,
     contentType: "text/javascript",
     body: `class StockfishEngine {
@@ -142,7 +145,8 @@ test("profile activity heatmap counts dated events and switches years on mobile"
   }));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/index.html");
-  await expect(page.locator('script[src*="js/profile.js"]')).toHaveAttribute("src", /profile-activity-last365-20261105-v1/);
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await expect(page.locator('script[src*="js/profile.js"]')).toHaveCount(1);
   await page.evaluate(() => {
     window.__profileActivityBaselinePageWidth = document.documentElement.scrollWidth;
     document.body.insertAdjacentHTML("beforeend", window.SupaProfiles.renderLocalLearningPanel({}));

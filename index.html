@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
@@ -151,10 +151,11 @@
     .game-engine-details { display:block; margin-top:3px; color:#d2dcec; font-size:.9em; line-height:1.45; }
 </style>
 <link rel="stylesheet" href="css/chesscom-pro-theme.css?v=pro-layout-20261227-text">
-<link rel="stylesheet" href="css/supachess-no-grey.css?v=no-grey-contrast-20261224">
+<link rel="stylesheet" href="css/supachess-no-grey.css?v=no-grey-contrast-20261224&qa=20261228-v1">
 <link rel="stylesheet" href="css/site-themes.css?v=site-themes-contrast-20261227">
 <link rel="stylesheet" href="css/atelier.css">
 <link rel="stylesheet" href="css/readability-outline.css?v=1">
+<link rel="stylesheet" href="css/workspace-layout.css?v=1&revision=20261228-v3">
 </head>
 <body class="supachess-pro-layout" data-analysis-surface="game">
 <header class="sc-topbar topbar">
@@ -176,6 +177,10 @@
   <section class="sc-board-stage board-zone">
     <div class="board-col sc-board-col">
       <div id="status-line" class="status-line sc-status-line">Échiquier prêt — le moteur adverse se prépare.</div>
+      <div class="review-best-move-controls">
+        <button id="btn-replay-best-move" class="btn" type="button" disabled>Jouer le meilleur demi-coup à la place du dernier demi-coup</button>
+        <p id="review-best-move-explanation" role="status" hidden></p>
+      </div>
       <div id="review-exercise-panel" class="review-exercise-panel hidden" aria-live="polite">
         <strong id="review-exercise-heading"></strong>
         <label class="review-exercise-phase-label" for="review-exercise-phase">Phase
@@ -300,6 +305,20 @@
         <div class="coach-actions">
           <button id="anti-blunder-replay" class="btn" type="button">Revérifier et rejouer</button>
           <button id="anti-blunder-play-anyway" class="btn danger" type="button">Jouer quand même</button>
+        </div>
+      </div>
+      <div id="tablebase-panel" class="panel tablebase-panel">
+        <h2>Finales résolues par tablebase</h2>
+        <details class="sc-details">
+          <summary>Ce que couvre la tablebase Syzygy</summary>
+          <p>Syzygy couvre complètement les positions légales de 7 pièces ou moins, sans droit au roque ni prise en passant. Pour certaines finales à 8 pièces, l’API peut aussi fournir des données OP1 partielles; certaines positions à 9 pièces peuvent y accéder après un coup. Cette couverture ne garantit pas de résultat pour toutes ces positions. Les catégories tiennent compte des limites liées aux 50 coups et aux arrondis DTZ.</p>
+        </details>
+        <button id="tablebase-check" class="btn" type="button">Vérifier cette position</button>
+        <p class="tablebase-source-note">La FEN est envoyée à la tablebase Lichess; l’historique de répétition n’y figure pas. Les évaluations DTC d’OP1 sont partielles et ignorent la règle des 50 coups. <a href="https://lichess.org/%40/lichess/blog/7-piece-syzygy-tablebases-are-complete/W3WeMyQA" target="_blank" rel="noopener">À propos des tables Syzygy</a> · <a href="https://github.com/lichess-org/op1" target="_blank" rel="noopener">Couverture OP1</a>.</p>
+        <p id="tablebase-status" class="tablebase-status" role="status" aria-live="polite">La tablebase complète couvre les finales jusqu’à 7 pièces.</p>
+        <div id="tablebase-result" class="tablebase-result" hidden>
+          <strong id="tablebase-summary"></strong>
+          <ul id="tablebase-moves" class="tablebase-moves"></ul>
         </div>
       </div>
     </div>
@@ -481,8 +500,12 @@
               </div>
               <p class="routine-detail" data-routine-detail="lesson">Leçon du jour : —</p>
               <div class="routine-actions">
-                <button class="btn mini" type="button" data-routine-action="lesson-open" disabled>Ouvrir la leçon</button>
+                <button class="btn mini" type="button" data-routine-action="lesson-open" disabled>Continuer la leçon ici</button>
                 <button class="btn mini" type="button" data-routine-action="lesson-skip">Passer cette étape</button>
+              </div>
+              <div id="routine-lesson-host" class="routine-lesson-host" hidden>
+                <button class="btn mini" id="routine-lesson-close" type="button">Masquer la leçon</button>
+                <div id="routine-lesson-frame"></div>
               </div>
             </li>
             <li class="routine-step" data-routine-step="woodpecker">
@@ -548,7 +571,6 @@
           <button id="btn-replay-prev" class="btn" type="button" aria-label="Coup précédent" disabled>◀</button>
           <span id="replay-label" aria-live="polite">Importez ou analysez une partie pour la parcourir</span>
           <button id="btn-replay-next" class="btn" type="button" aria-label="Coup suivant" disabled>▶</button>
-          <button id="btn-replay-best-move" class="btn hidden" type="button" title="Jouer le meilleur demi-coup Stockfish dans une variante temporaire." aria-label="Jouer le meilleur demi-coup à la place du coup de la partie">Jouer le meilleur demi-coup</button>
           <button id="btn-replay-quit" class="btn hidden" type="button">Quitter la relecture</button>
         </div>
 
@@ -631,6 +653,28 @@
                 <select id="sel-board-theme" class="btn select" title="Change le thème de l’échiquier (dégradés inclus) ; le choix est conservé sur cet appareil."></select>
               </label>
               <p id="board-theme-visibility-hint" class="setting-hint">Choisir un thème coupe automatiquement le mode psychédélique pour afficher les vraies couleurs.</p>
+              <section class="workspace-controls" aria-labelledby="workspace-layout-title">
+                <h3 id="workspace-layout-title">Dimensions des fenêtres</h3>
+                <label for="workspace-board-size">Taille maximale de l’échiquier <output id="workspace-board-value"></output>
+                  <input id="workspace-board-size" type="range" min="320" max="1400" step="10" value="900">
+                </label>
+                <label for="workspace-sidebar-size">Largeur du panneau latéral <output id="workspace-sidebar-value"></output>
+                  <input id="workspace-sidebar-size" type="range" min="280" max="800" step="10" value="410">
+                </label>
+                <label for="workspace-panel-select">Fenêtre à dimensionner
+                  <select id="workspace-panel-select"></select>
+                </label>
+                <label for="workspace-panel-width">Largeur de la fenêtre <output id="workspace-panel-width-value"></output>
+                  <input id="workspace-panel-width" type="range" min="30" max="100" step="5" value="100">
+                </label>
+                <label for="workspace-panel-height">Hauteur de la fenêtre <output id="workspace-panel-height-value"></output>
+                  <input id="workspace-panel-height" type="range" min="0" max="1600" step="10" value="0">
+                </label>
+                <small>À 0, la hauteur s’adapte au contenu. L’échiquier reste limité à la largeur disponible.</small>
+                <label class="workspace-lock"><input id="workspace-layout-lock" type="checkbox"> Fixer les dimensions</label>
+                <button id="workspace-layout-reset" type="button" class="btn">Rétablir les dimensions</button>
+                <button id="workspace-shortcuts" type="button" class="btn">Configurer les raccourcis clavier</button>
+              </section>
               <label class="sc-inline-field" for="sel-board-size">Taille du plateau
                 <select id="sel-board-size" class="btn select" title="Compacte, normale, grande ou maximale. Par défaut : grande. Conservé sur cet appareil.">
                   <option value="compact">Compacte</option>
@@ -719,20 +763,6 @@
           </div>
         </details>
 
-        <div id="tablebase-panel" class="panel tablebase-panel">
-          <h2>Finales résolues par tablebase</h2>
-          <details class="sc-details">
-            <summary>Ce que couvre la tablebase Syzygy</summary>
-            <p>Syzygy couvre complètement les positions légales de 7 pièces ou moins, sans droit au roque ni prise en passant. Pour certaines finales à 8 pièces, l’API peut aussi fournir des données OP1 partielles; certaines positions à 9 pièces peuvent y accéder après un coup. Cette couverture ne garantit pas de résultat pour toutes ces positions. Les catégories tiennent compte des limites liées aux 50 coups et aux arrondis DTZ.</p>
-          </details>
-          <button id="tablebase-check" class="btn" type="button">Vérifier cette position</button>
-          <p class="tablebase-source-note">La FEN est envoyée à la tablebase Lichess; l’historique de répétition n’y figure pas. Les évaluations DTC d’OP1 sont partielles et ignorent la règle des 50 coups. <a href="https://lichess.org/%40/lichess/blog/7-piece-syzygy-tablebases-are-complete/W3WeMyQA" target="_blank" rel="noopener">À propos des tables Syzygy</a> · <a href="https://github.com/lichess-org/op1" target="_blank" rel="noopener">Couverture OP1</a>.</p>
-          <p id="tablebase-status" class="tablebase-status" role="status" aria-live="polite">La tablebase complète couvre les finales jusqu’à 7 pièces.</p>
-          <div id="tablebase-result" class="tablebase-result" hidden>
-            <strong id="tablebase-summary"></strong>
-            <ul id="tablebase-moves" class="tablebase-moves"></ul>
-          </div>
-        </div>
 
         <div id="move-grade-legend-panel" class="panel">
           <h2>Légende des qualités de demi-coup</h2>
@@ -800,25 +830,25 @@
 <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
 <script src="js/site-stats.js?v=unique-devices-localstorage-20261217-v1"></script>
 <script src="js/profile-domain-stats.js?v=domain-elo-20261223e"></script>
-<script src="js/profile.js?v=history-elo-20261218&game-leaderboard-public-20261217-v1&puzzle-elo-publish-20261217-v1&progression-resume-20261217-v3&ranking-account-name-20261211-v1&classic10m-20261210-v1&puzzle-challenge-rankings-20261210-v1&domain-elo-20261223c"></script>
+<script src="js/profile.js?v=history-elo-20261218&game-leaderboard-public-20261217-v1&puzzle-elo-publish-20261217-v1&progression-resume-20261217-v3&ranking-account-name-20261211-v1&classic10m-20261210-v1&puzzle-challenge-rankings-20261210-v1&domain-elo-20261223c&revision=20261228-v3"></script>
 <script src="js/sounds.js?v=profile-sounds-20261104"></script>
 <script src="vendor/chess.js"></script>
 <script src="js/engine.js?v=berserk14-integration-20261116-v1"></script>
-<script src="js/supaCoachBrain.js?v=coach-brain-20261217-v1"></script>
+<script src="js/supaCoachBrain.js?v=coach-brain-20261217-v1&qa=20261228-v1"></script>
 <script src="js/supaCoachLearning.js?v=learning-v1-20261216"></script>
 <script src="js/supaCoachLongitudinal.js?v=coach-100-games-20261216"></script>
 <script src="js/supaCoachQuality.js?v=quality-agents-20261216"></script>
 <script src="js/coach.js"></script>
 <script src="js/supa.js?v=supa-brilliant-feed-20261103-v1"></script>
-<script src="js/board.js?v=atelier-v1&per-side-grade-20261218&premove-queue-20261217-v1&pedagogy-arrows-20261217-v1&checkmate-king-fall-20261105-v1&chesscom-coords-20261129-v1"></script>
+<script src="js/board.js?v=atelier-v1&per-side-grade-20261218&premove-queue-20261217-v1&pedagogy-arrows-20261217-v1&checkmate-king-fall-20261105-v1&chesscom-coords-20261129-v1&revision=20261228-v3"></script>
 <script src="js/board-themes.js?v=themes-no-grey-20261217-v1"></script>
 <script src="js/site-themes.js?v=site-themes-20261217-v1"></script>
 <script defer src="js/atelier.js"></script>
 <script src="js/appearance.js?v=atelier-v1&board-size-20261217-v1"></script>
 <script src="js/purge-inline-greys.js?v=no-grey-20261217-v1"></script>
 <script src="js/coachBrainConnector.js?v=coach-connector-20261217-v1"></script>
-<script src="js/adaptiveEloManager.js?v=adaptive-elo-20261217-v1"></script>
-<script src="js/profileRadarStorage.js?v=profile-radar-20261217-v1"></script>
+<script src="js/adaptiveEloManager.js?v=adaptive-elo-20261217-v1&qa=20261228-v1"></script>
+<script src="js/profileRadarStorage.js?v=profile-radar-20261217-v1&qa=20261228-v1"></script>
 <script src="js/game-type-aids.js?v=aides-par-type-20261217-v2"></script>
 <script src="js/premove-queue.js?v=premove-queue-20261217-v1"></script>
 <script src="js/analysis-settings.js?v=show-move-types-20261217-v1"></script>
@@ -830,8 +860,8 @@
 <script src="js/ui-shell.js?v=training-entry-20261210-v1"></script>
 <script src="js/move-feedback.js?v=supa-brilliant-indicator-20261103-v1"></script>
 <script src="js/live-analysis-lock.js?v=live-analysis-lock-20261217-v1"></script>
-<script src="js/silent-post-game-review.js?v=silent-postgame-20261217-v1"></script>
-<script src="js/app.js?v=atelier-v1&history-elo-20261218&per-side-grade-20261218&pedagogy-types-live-20261217-v1&upgrade-v2-20261217-v1&site-shortcuts-20261210-v1&berserk14-integration-20261116-v1&evalbar-side-score-20261116-v1&supa-vs-supa-live-grades-20261117-v2&new-game-clears-review-20261116-v1&self-play-modes-20261115-v1&stop-engine-20261105-v1&clock=explicit-start-20261105-v1&review-clocks-20261105-v1&accuracy-player-colors-20261105-v2&checkmate=king-fall-20261105-v1&precision-gap=20261106-v1&precision-gap-every-game-20261106-v1&diagnostic-only-play-mode-20261106-v2&profile-name-20261106-v1&game-number-20261106-v1&diagnostic-no-aid-label-20261108-v1&precision-gap-percent-20261106-v1&pause-controls-20261107-v1&diagnostic-toggle-20261107-v1&diagnostic-no-aid-mode-20261108-v1&acpl-mate-guard-20261108-v1&best-move-replay-20261108-v3&review-display-move-history-20261108-v1&unassisted-aids-review-unlocked-20261120-v2&evalbar-mobile-20261129-v1&live-analysis-lock-20261217-v1&silent-postgame-20261217-v1&diag-missclick-1-20261217-v1&aides-par-type-20261217-v1&elo-lock-ingame-20261217-v1&pvp-local-2j-20261217-v1"></script>
+<script src="js/silent-post-game-review.js?v=silent-postgame-20261217-v1&qa=20261228-v1"></script>
+<script src="js/app.js?v=atelier-v1&history-elo-20261218&per-side-grade-20261218&pedagogy-types-live-20261217-v1&upgrade-v2-20261217-v1&site-shortcuts-20261210-v1&berserk14-integration-20261116-v1&evalbar-side-score-20261116-v1&supa-vs-supa-live-grades-20261117-v2&new-game-clears-review-20261116-v1&self-play-modes-20261115-v1&stop-engine-20261105-v1&clock=explicit-start-20261105-v1&review-clocks-20261105-v1&accuracy-player-colors-20261105-v2&checkmate=king-fall-20261105-v1&precision-gap=20261106-v1&precision-gap-every-game-20261106-v1&diagnostic-only-play-mode-20261106-v2&profile-name-20261106-v1&game-number-20261106-v1&diagnostic-no-aid-label-20261108-v1&precision-gap-percent-20261106-v1&pause-controls-20261107-v1&diagnostic-toggle-20261107-v1&diagnostic-no-aid-mode-20261108-v1&acpl-mate-guard-20261108-v1&best-move-replay-20261108-v3&review-display-move-history-20261108-v1&unassisted-aids-review-unlocked-20261120-v2&evalbar-mobile-20261129-v1&live-analysis-lock-20261217-v1&silent-postgame-20261217-v1&diag-missclick-1-20261217-v1&aides-par-type-20261217-v1&elo-lock-ingame-20261217-v1&pvp-local-2j-20261217-v1&qa=20261228-v2&revision=20261228-v3"></script>
 <script src="js/board-overlays.js?v=pedagogy-overlays-aides-type-20261217-v1"></script>
 <script src="js/move-pedagogy.js?v=pedagogy-types-live-20261217-v1"></script>
 <script src="js/experimental-moves.js?v=experimental-moves-aides-type-20261217-v1"></script>
@@ -844,21 +874,21 @@
 <script src="js/diagnostic-undo-lock.js?v=aides-par-type-20261217-v1"></script>
 <script src="js/anti-blunder-shield.js?v=routine-20261127-v1"></script>
 <script src="js/curriculum.js?v=routine-20261127-v1"></script>
-<script src="js/daily-routine.js?v=routine-checkpoint-20261217-v3"></script>
-<script src="js/games.js?v=atelier-v1&history-elo-20261218&ranking-aids-exclude-20261217-v1&account-attach-20261217-v1&ranked-legacy-game-recovery-20261211-v1&classic10m-20261210-v1&progression-loop-20261217-v3&pvp-local-2j-20261217-v1"></script>
+<script src="js/daily-routine.js?v=routine-checkpoint-20261217-v3&revision=20261228-v3"></script>
+<script src="js/games.js?v=atelier-v1&history-elo-20261218&ranking-aids-exclude-20261217-v1&account-attach-20261217-v1&ranked-legacy-game-recovery-20261211-v1&classic10m-20261210-v1&progression-loop-20261217-v3&pvp-local-2j-20261217-v1&revision=20261228-v3"></script>
 <script src="js/tablebase.js?v=op1-partial-tablebase-20261027"></script>
-<script src="js/blindspots.js?v=pressure-defender-causes-20261030"></script>
+<script src="js/blindspots.js?v=pressure-defender-causes-20261030&revision=20261228-v3"></script>
   <script src="js/learning-loop.js"></script>
   <script src="js/centipawn-explanations.js?v=chess-cause-library-20261030"></script>
-<script src="js/keyboard-shortcut-settings.js?v=auto-keyboard-layout-detection-20261101"></script>
-<script src="js/review.js?v=pedagogy-types-post-20261217-v1&review-exit-reset-20261105-v1&clocks=20261105-v1&precision-gap-20261106-v1&acpl-gap-20261106-v1&precision-gap-percent-20261106-v1&best-move-review-20261108-v3&review-player-labels-20261108-v2&opponent-best-reply-refutation-20261109-v2&replay-start-20261116-v1&new-game-clears-review-20261116-v1&replay-next-end-20261116-v1&diagnostic-review-aids-20261120-v1&evalbar-mobile-20261129-v1&lesson-links-20261210-v2&progression-loop-20261217-v3&analyse-cancel-20261217-v1"></script>
+<script src="js/keyboard-shortcut-settings.js?v=auto-keyboard-layout-detection-20261101&revision=20261228-v3"></script>
+<script src="js/review.js?v=pedagogy-types-post-20261217-v1&review-exit-reset-20261105-v1&clocks=20261105-v1&precision-gap-20261106-v1&acpl-gap-20261106-v1&precision-gap-percent-20261106-v1&best-move-review-20261108-v3&review-player-labels-20261108-v2&opponent-best-reply-refutation-20261109-v2&replay-start-20261116-v1&new-game-clears-review-20261116-v1&replay-next-end-20261116-v1&diagnostic-review-aids-20261120-v1&evalbar-mobile-20261129-v1&lesson-links-20261210-v2&progression-loop-20261217-v3&analyse-cancel-20261217-v1&qa=20261228-v2&revision=20261228-v3"></script>
 <script src="js/analyse-batch-actions.js?v=analyse-batch-actions-20261217-v1"></script>
 
-<script src="js/move-grade-navigation.js?v=cumulative-move-counts-20261108-v2&selected-grade-chip-20261108-v1"></script>
+<script src="js/move-grade-navigation.js?v=cumulative-move-counts-20261108-v2&selected-grade-chip-20261108-v1&qa=20261228-v1"></script>
 <script src="js/keyboard-nav.js?v=nav-ply-20261130-v2"></script>
-<script src="js/review-insights.js?v=history-elo-20261218&practice-error-breakdown-20261210-v1&review-lesson-suggestions-20261210-v1"></script>
+<script src="js/review-insights.js?v=history-elo-20261218&practice-error-breakdown-20261210-v1&review-lesson-suggestions-20261210-v1&revision=20261228-v3"></script>
 <script src="js/profile-analysis-batch.js?v=profile-batch-stockfish-20261108-v3"></script>
-<script src="js/profile-page.js?v=local-progression-20261217-v1&profile-shortcut-close-20261101&ranked-game-retry-20261210-v1&domain-elo-20261223c"></script>
+<script src="js/profile-page.js?v=local-progression-20261217-v1&profile-shortcut-close-20261101&ranked-game-retry-20261210-v1&domain-elo-20261223c&revision=20261228-v3"></script>
 <script>
 (function(){
   function openSettingsFromHash(){
@@ -907,6 +937,7 @@
 })();
 </script>
 <script src="js/no-grey-audit.js?v=no-grey-audit-20261223-v2"></script>
+<script src="js/workspace-layout.js?v=1&revision=20261228-v3"></script>
 <script>
 (() => {
   const fileInput = document.getElementById("pgn-file");
@@ -919,7 +950,7 @@
     if (!file) return;
     try {
       const text = await file.text();
-      if (current !== selection) return;
+      if (current !== selection || document.getElementById("pgn-modal").classList.contains("hidden")) return;
       input.value = text.replace(/^\uFEFF/, "");
       status.textContent = text.trim() ? "Fichier chargé. Lancez l’analyse pour continuer." : "Le fichier est vide.";
       input.focus();

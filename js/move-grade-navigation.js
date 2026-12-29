@@ -75,6 +75,10 @@
   }
 
   function currentGradeEntries() {
+    // Correction positions use their own FEN and an explicit historical cutoff.
+    if (typeof reviewState !== "undefined" && reviewState.exercise) {
+      return state.moveGradeHistory;
+    }
     const inReplay = typeof reviewState !== "undefined" && reviewState.returnState;
     if (inReplay) {
       return moveGradeEntriesThroughPosition(reviewState.moveGrades, state.replayIdx, reviewState.moves);

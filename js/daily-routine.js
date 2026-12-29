@@ -503,11 +503,20 @@
       : [];
     const selection = api.selectDailyLesson(lessons, routineState.dayKey);
     const step = routineState.steps.lesson;
-    if (!step.lessonId || step.lessonGroup !== selection.group) {
-      step.lessonId = selection.id;
-      step.lessonTitle = selection.title;
-      step.lessonGroup = selection.group;
+    let checkpoint = null;
+    try { checkpoint = readJson(safeStorage(), "supachess.routine-lesson-checkpoint.v1", null); } catch (_) {}
+    const savedId = step.lessonId || checkpoint?.id;
+    const group = api.LESSON_GROUPS.find(entry => entry.lessonIds.includes(savedId));
+    const savedTitle = lessons.find(lesson => "curriculum-" + lesson.id === savedId)?.title || LESSON_TITLES[savedId];
+    if (savedId && savedTitle && group) {
+      step.lessonId = savedId;
+      step.lessonTitle = savedTitle;
+      step.lessonGroup = group.id;
+      return { id: savedId, title: savedTitle, group: group.id, groupLabel: group.label };
     }
+    step.lessonId = selection.id;
+    step.lessonTitle = selection.title;
+    step.lessonGroup = selection.group;
     return selection;
   }
 
@@ -546,7 +555,28 @@
     return tacticsTarget || relativeTacticsUrl() || tacticsFallbackUrl();
   }
 
-  function lessonUrl(lessonId) {    return "book-lessons.html?lesson=" + encodeURIComponent(lessonId);
+  function lessonUrl(lessonId) {
+    return "book-lessons.html?embed=1&lesson=" + encodeURIComponent(lessonId);
+  }
+
+  function openRoutineLesson(lessonId) {
+    const host = element("routine-lesson-host");
+    const mount = element("routine-lesson-frame");
+    if (!host || !mount || !lessonId) return;
+    let frame = mount.querySelector("iframe");
+    if (!frame || frame.dataset.lessonId !== lessonId) {
+      frame = document.createElement("iframe");
+      frame.title = "Leçon de la routine du jour";
+      frame.dataset.lessonId = lessonId;
+      frame.src = lessonUrl(lessonId);
+      mount.replaceChildren(frame);
+    }
+    host.hidden = false;
+  }
+
+  function closeRoutineLesson() {
+    const host = element("routine-lesson-host");
+    if (host) host.hidden = true;
   }
 
   function renderStreak() {
@@ -594,7 +624,7 @@
     const open = document.querySelector('[data-routine-action="lesson-open"]');
     if (open) {
       open.disabled = !selection.id;
-      open.textContent = step.done ? "Revoir la leçon" : "Ouvrir la leçon";
+      open.textContent = step.done ? "Revoir la leçon ici" : "Continuer la leçon ici";
     }
     renderStep("lesson", now);
   }
@@ -756,6 +786,7 @@
     persist();
     render();
     renderStatus("Étape " + api.STEP_LABELS[stepId] + " démarrée · 15 minutes.");
+    if (stepId === "lesson") openRoutineLesson(currentLesson().id);
   }
 
   function pauseCurrentStep() {
@@ -795,7 +826,7 @@
       }
       api.startStep(routineState, "lesson", now);
       persist();
-      window.location.href = lessonUrl(selection.id);
+      openRoutineLesson(selection.id);
       return;
     }
     if (action === "lesson-skip") {
@@ -898,6 +929,23 @@
   }
 
   function bindUi() {
+    element("routine-lesson-close")?.addEventListener("click", closeRoutineLesson);
+    window.addEventListener("message", (event) => {
+      const frame = element("routine-lesson-frame")?.querySelector("iframe");
+      if (!frame || event.source !== frame.contentWindow || event.origin !== window.location.origin) return;
+      if (event.data?.type === "supachess:routine-lesson-size") {
+        const height = Number(event.data.height);
+        if (Number.isFinite(height) && height > 0) frame.style.height = Math.min(30000, Math.ceil(height) + 12) + "px";
+      } else if (event.data?.type === "supachess:routine-lesson-complete") {
+        checkLessonCompletion();
+        render();
+      } else if (event.data?.type === "supachess:routine-lesson-close") {
+        closeRoutineLesson();
+      }
+    });
+    window.addEventListener("storage", (event) => {
+      if (event.key === api.LESSON_PROGRESS_KEY) { checkLessonCompletion(); render(); }
+    });
     const button = element("btn-daily-routine");
     if (button) {
       button.addEventListener("click", () => {

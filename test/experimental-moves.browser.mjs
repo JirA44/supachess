@@ -38,6 +38,7 @@ const report = { ok: false };
 try {
   await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: "domcontentloaded", timeout: 60000 });
   await page.waitForFunction(() => Boolean(window.SupaChessExperimentalMoves && window.SupaChessMovePedagogy), null, { timeout: 20000 });
+  await page.evaluate(() => window.deactivateLevelDiagnosticForReview("test des aides"));
 
   const ui = await page.evaluate(() => {
     const pills = [...document.querySelectorAll("#experimental-mode-pills [data-exp-mode]")].map((el) => el.getAttribute("data-exp-mode"));

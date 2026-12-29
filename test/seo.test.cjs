@@ -6,6 +6,7 @@ const path = require("node:path");
 const ROOT = path.join(__dirname, "..");
 const BASE = "https://jira44.github.io/supachess/";
 const REDIRECT_PAGES = new Set(["academy.html", "learn-moves.html", "learn-progressive.html"]);
+const EXTERNAL_REDIRECT_PAGES = new Set(["PROFIL_JOUEUR.html"]);
 const DESCRIPTION_MIN = 130;
 const DESCRIPTION_MAX = 155;
 
@@ -32,6 +33,11 @@ test("chaque page publique a un head SEO complet et unique", () => {
     assert.equal((html.match(/<title>/g) || []).length, 1, `${file} : un seul <title>`);
     const title = matchOne(html, /<title>([^<]*)<\/title>/, "title", file);
     const canonical = matchOne(html, /<link rel="canonical" href="([^"]*)"/, "canonical", file);
+    if (EXTERNAL_REDIRECT_PAGES.has(file)) {
+      assert.match(html, /<meta name="robots" content="noindex,follow">/);
+      assert.ok(html.includes(`content="0;url=${canonical}"`), `${file} : la redirection doit correspondre au canonical`);
+      continue;
+    }
     assert.ok(canonical.startsWith(BASE), `${file} : canonical attendu sous ${BASE}`);
     assert.doesNotMatch(canonical, /\?/, `${file} : le canonical ne doit pas porter de query string`);
 
@@ -79,7 +85,7 @@ test("le sitemap couvre toutes les pages publiques et robots.txt le référence"
   const sitemap = fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8");
   const robots = fs.readFileSync(path.join(ROOT, "robots.txt"), "utf8");
   for (const file of pages()) {
-    if (REDIRECT_PAGES.has(file)) continue;
+    if (REDIRECT_PAGES.has(file) || EXTERNAL_REDIRECT_PAGES.has(file)) continue;
     const url = file === "index.html" ? BASE : BASE + file;
     assert.ok(sitemap.includes(`<loc>${url}</loc>`), `sitemap.xml : ${url} absent`);
   }

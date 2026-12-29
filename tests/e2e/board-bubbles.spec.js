@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 async function preparePracticeMode(page) {
   await page.addInitScript(() => {
     localStorage.setItem('supachess-level-diagnostic', JSON.stringify({
-      active: false, completed: true, analyzedGamesAtCompletion: 10
+      active: false, endedEarly: true
     }));
   });
 }
@@ -86,9 +86,9 @@ test("evaluation bar keeps centipawn precision", async ({ page }) => {
   await preparePracticeMode(page);
   await page.goto("/index.html");
   await page.evaluate(() => updateEvalBar({ scoreCp: 10, mate: null }));
-  await expect(page.locator("#evalbar-label")).toHaveText("+0.10");
+  await expect(page.locator("#evalbar-label")).toHaveText("Blancs +0.10");
   await page.evaluate(() => updateEvalBar({ scoreCp: -3, mate: null }));
-  await expect(page.locator("#evalbar-label")).toHaveText("-0.03");
+  await expect(page.locator("#evalbar-label")).toHaveText("Noirs +0.03");
 });
 
 
@@ -182,6 +182,7 @@ test("selecting a piece shows independent hot and cold move points and a chosen 
 
   await page.evaluate(({ from, to }) => {
     boardUI.lastMove = { from, to, san: 'Test', grade: moveGrade(80), evaluation: '-0.80' };
+    boardUI.resolvePlayedMoves = null;
     boardUI.render(state.chess);
   }, move);
   await expect(page.locator(`[data-square="${move.to}"].bad-move .bad-move-marker`)).toHaveText('!');
@@ -200,6 +201,7 @@ test('move grade dots use distinct colors with a violet brilliant indicator', as
       from: 'e2', to: 'e4', san: 'e4', evaluation: '+0.00',
       grade: moveGrade(5, true)
     };
+    boardUI.resolvePlayedMoves = null;
     boardUI.render(state.chess);
     state.moveGradeHistory = categories.map((category, index) => ({
       ply: index + 1, color: 'w', category
@@ -224,7 +226,7 @@ test('move grade dots use distinct colors with a violet brilliant indicator', as
       playedColor: getComputedStyle(square.querySelector('.played-move-bubble')).backgroundColor,
       listColors: [...document.querySelectorAll('#candidates-list .cl-dot')].map((dot) => getComputedStyle(dot).backgroundColor),
       summaryColors: categories.map((category) => getComputedStyle(
-        document.querySelector('.move-grade-count-row.grade-' + category + ' .move-grade-count-dot')
+        document.querySelector('.move-grade-table-row.grade-' + category + ' .move-grade-count-dot')
       ).backgroundColor),
       brilliantCategory: moveGradeCategory(20, true, false),
       brilliantTone: moveGrade(5, true).tone

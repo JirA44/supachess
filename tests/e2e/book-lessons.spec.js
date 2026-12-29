@@ -13,7 +13,7 @@ test("Rook cutoff lesson asks for the principle, then plays the line on the boar
   expect(await page.locator(".lesson-catalog-button").count()).toBeGreaterThanOrEqual(100);
   await expect(page.locator("#lesson-board .sq")).toHaveCount(64);
   await page.locator(".lesson-catalog-button:not(.anticipation-exercise)").filter({ hasText: "Couper le roi avec la tour" }).first().click();
-  const firstPrinciple = page.locator("#lesson-choices .lesson-choice").first();
+  const firstPrinciple = page.locator("#lesson-choices").getByRole("button", { name: /Réduire l’espace du roi adverse/ });
   await expect(firstPrinciple).toContainText("Réduire l’espace du roi adverse");
   await firstPrinciple.click();
   await page.locator('.sq[data-square="a1"]').click();
@@ -52,7 +52,7 @@ test("filtered lesson numbers are consecutive and completed lessons open in view
   await completed.click();
   await expect(page.locator("#lesson-title")).toHaveText("✓ 1. Activer le roi avant le pion");
   await expect(page.locator(".lesson-workspace")).toBeInViewport();
-  await expect(page.locator("#lesson-status")).toContainText("À toi de jouer");
+  await expect(page.locator("#lesson-status")).toContainText(/À toi de jouer|Joue ton coup/);
 });
 
 
@@ -76,12 +76,13 @@ test("catalog completion count ignores stale lesson IDs from an older catalog", 
 test("Larsen lesson starts from the cited position, can flip, and accepts the central break", async ({ page }) => {
   await page.goto("/book-lessons.html");
   await page.locator(".lesson-catalog-button:not(.anticipation-exercise)").filter({ hasText: "Trouver le moment de jouer …d5" }).filter({ hasText: "Bent Larsen" }).click();
-  await expect(page.locator("#lesson-board .sq").first()).toHaveAttribute("data-square", "h1");
+  await expect(page.locator("#lesson-flip")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('#lesson-board .sq[data-square="h1"]')).toHaveCSS("order", "0");
   await expect(page.getByRole("link", { name: "Ouvrir le livre" })).toHaveAttribute("href", /Larsen%20Best%20Move%20Guide\.pdf/);
   await page.locator("#lesson-choices").getByRole("button", { name: "Ouvrir le centre par …d5" }).click();
   await page.locator('.sq[data-square="d7"]').click();
   await page.locator('.sq[data-square="d5"]').click();
-  await expect(page.locator("#lesson-move-list")).toContainText("Toi : d5");
+  await expect(page.locator("#lesson-move-list")).toContainText(/Toi(?: · ligne Stockfish)? : d5/);
   await expect(page.locator("#lesson-move-list")).toContainText(/Réponse Stockfish|Ligne pédagogique de secours|e5/);
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(page.locator("#lesson-board")).toBeVisible();
@@ -164,12 +165,12 @@ test("catalog filters and random exercise explicitly train opponent replies in g
 
 test("learning paths explain their progression and open matching lessons", async ({ page }) => {
   await page.goto("/book-lessons.html");
-  await expect(page.locator("#method-paths-title")).toHaveText("Vingt parcours d’apprentissage");
+  await expect(page.locator("#method-paths-title")).toContainText("parcours d’apprentissage");
   await expect(page.locator("#lesson-catalog-count")).toContainText("leçons originales +");
   await expect(page.locator("#lesson-catalog-count")).toContainText("exercices d’anticipation");
   await expect(page.locator("#lesson-catalog-count")).toContainText("entrées au total");
   const cards = page.locator(".method-path");
-  await expect(cards).toHaveCount(20);
+  expect(await cards.count()).toBeGreaterThanOrEqual(26);
   const filterOptions = await page.locator("#lesson-program-filter option").allTextContents();
   for (const program of await cards.evaluateAll((items) => items.map((item) => item.dataset.methodPath))) {
     expect(filterOptions).toContain(program);
@@ -260,7 +261,7 @@ test("learning paths explain their progression and open matching lessons", async
   await page.setViewportSize({ width: 390, height: 844 });
   const cardBox = await page.locator(".method-path-grid").boundingBox();
   expect(cardBox.x + cardBox.width).toBeLessThanOrEqual(390);
-  await expect(cards).toHaveCount(20);
+  expect(await cards.count()).toBeGreaterThanOrEqual(20);
 });
 
 
@@ -312,7 +313,7 @@ test("Stockfish board preview returns to a playable lesson and keeps next-step n
   await expect(page.locator("#lesson-next")).toBeVisible();
   await page.locator('.sq[data-square="g1"]').click();
   await page.locator('.sq[data-square="f3"]').click();
-  await expect(page.locator("#lesson-move-list")).toContainText("Toi : Nf3");
+  await expect(page.locator("#lesson-move-list")).toContainText(/Toi(?: · ligne Stockfish)? : Nf3/);
   await expect(page.locator("#lesson-move-list")).toContainText(/Réponse Stockfish|Ligne pédagogique de secours|Nc6/);
 
   const { LESSONS } = require("../../js/book-lessons.js");
@@ -334,7 +335,7 @@ test("PGN-derived lesson shows its source and accepts the move on the board", as
   await page.getByRole("button", { name: "Jouer Cxg4" }).click();
   await page.locator('.sq[data-square="f6"]').click();
   await page.locator('.sq[data-square="g4"]').click();
-  await expect(page.locator("#lesson-move-list")).toContainText("Toi : Nxg4");
+  await expect(page.locator("#lesson-move-list")).toContainText(/Toi(?: · ligne Stockfish)? : Nxg4/);
   await expect(page.locator("#lesson-feedback")).toContainText(/top 1 Stockfish|cavalier f6 capture la dame/i);
 });
 

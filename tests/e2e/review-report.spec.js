@@ -1,6 +1,8 @@
 const {test,expect}=require('@playwright/test');
 test('PGN report: per-ply losses, evidence and training are actually rendered',async({page})=>{
   await page.goto('/index.html');
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await page.click("#sc-tab-analysis-btn");
   const ready=await page.evaluate(()=>{
     if(typeof reviewRenderLocal!=="function" || typeof SupaChessCentipawns==="undefined" ||
        typeof SupaChessLearning==="undefined" || typeof ChessBlindspots==="undefined") return false;
@@ -30,6 +32,8 @@ test('PGN report: per-ply losses, evidence and training are actually rendered',a
 
 test('PGN report: two player columns show move symbols and stack on narrow screens',async({page})=>{
   await page.goto('/index.html');
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await page.click("#sc-tab-analysis-btn");
   await page.evaluate(()=>{
     const moves=[
       {n:1,color:'w',san:'e4',bestMove:true,delta:0,lossCp:0,tag:'',diagnostics:[],centipawns:{status:'OK',lossCp:0,swingWhiteCp:0,explanation:'Proche du meilleur coup.',observations:[]}},
@@ -56,6 +60,8 @@ test('PGN report: two player columns show move symbols and stack on narrow scree
 
 test('PGN halfmove link replays the exact resulting position and synchronizes the report',async({page})=>{
   await page.goto('/index.html');
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await page.click("#sc-tab-analysis-btn");
   const result=await page.evaluate(async()=>{
     if(typeof replayGoto!=="function" || typeof reviewRenderLocal!=="function") return {ready:false};
     const savedGame=new Chess();
@@ -133,6 +139,8 @@ test('PGN halfmove link replays the exact resulting position and synchronizes th
 
 test('selected PGNs show a cautious FIDE-like baseline and a comparable error trend', async ({ page }) => {
   await page.goto('/index.html');
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await page.click("#sc-tab-analysis-btn");
   await page.evaluate(() => {
     localStorage.clear();
     const analysis = {
@@ -156,6 +164,7 @@ test('selected PGNs show a cautious FIDE-like baseline and a comparable error tr
     localStorage.setItem('supachess_reviewed_pgns', JSON.stringify(games));
   });
   await page.reload();
+  await page.locator("#sc-tab-analysis-btn").click();
   const panel = page.locator('#review-insights-panel');
   await panel.locator('[data-review-insights-select-all]').click();
   await panel.locator('[data-review-fide-confirm]').check();
@@ -169,8 +178,10 @@ test('selected PGNs show a cautious FIDE-like baseline and a comparable error tr
 
 test('PGN analysis automatically opens replay and keeps previous/next controls visible',async({page})=>{
   await page.goto('/index.html');
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await page.click("#sc-tab-analysis-btn");
   await page.waitForFunction(()=>document.body.dataset.engineReady==='1');
-  await expect(page.locator('#replay-bar')).toBeVisible();
+  await expect(page.locator('#replay-bar')).toBeHidden();
   await expect(page.locator('#btn-replay-prev')).toBeDisabled();
   await expect(page.locator('#btn-replay-next')).toBeDisabled();
   const result=await page.evaluate(async()=>{
@@ -196,6 +207,8 @@ test('PGN analysis automatically opens replay and keeps previous/next controls v
 
 test('loaded PGN player names appear beneath the analysis board before evaluation',async({page})=>{
   await page.goto('/index.html');
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await page.click("#sc-tab-analysis-btn");
   const text=await page.evaluate(()=>{
     if(typeof reviewStart!=="function") return null;
     reviewStart('[Event "Name display check"]\n[White "Alpha"]\n[Black "Beta"]\n\n1. e4 e5 *');

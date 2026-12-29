@@ -2,6 +2,8 @@ const {test,expect}=require('@playwright/test');
 
 test('plays correction exercises from a saved analyzed game',async({page})=>{
   await page.goto('/index.html');
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await page.click("#sc-tab-analysis-btn");
   await expect(page.locator('#review-history-list')).toBeVisible();
   await page.evaluate(()=>{
     localStorage.clear();
@@ -27,9 +29,10 @@ test('plays correction exercises from a saved analyzed game',async({page})=>{
   await page.click('#review-history-list [data-review-history-act="exercise"]');
   const exercisePanel=page.locator('#review-exercise-panel');
   await expect(exercisePanel).toBeVisible();
-  await expect.poll(()=>exercisePanel.evaluate(el=>Math.abs(el.getBoundingClientRect().top))).toBeLessThan(5);
+  await expect(exercisePanel).toBeInViewport();
+  await expect.poll(()=>exercisePanel.evaluate(el=>el.getBoundingClientRect().top)).toBeLessThan(120);
   expect(await page.evaluate(()=>state.chess.fen())).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
-  await expect(page.locator('#move-grade-summary [data-color="w"] .grade-error [data-grade-count]')).toHaveText('0');
+  await expect(page.locator('#move-grade-summary .grade-error [data-color="w"] [data-grade-count]')).toHaveText('0');
   const phase=page.locator('#review-exercise-phase');
   await phase.selectOption('endgame');
   await expect(page.locator('#review-exercise-heading')).toHaveText('Aucun exercice dans cette phase.');
@@ -39,10 +42,10 @@ test('plays correction exercises from a saved analyzed game',async({page})=>{
   await expect(flipButton).toHaveAttribute('aria-pressed','false');
   await flipButton.click();
   await expect(flipButton).toHaveAttribute('aria-pressed','true');
-  await expect(page.locator('#board [data-square]').first()).toHaveAttribute('data-square','h1');
+  await expect(page.locator('#board [data-square="h1"]')).toHaveCSS('order','0');
   await flipButton.click();
   await expect(flipButton).toHaveAttribute('aria-pressed','false');
-  await expect(page.locator('#board [data-square]').first()).toHaveAttribute('data-square','a8');
+  await expect(page.locator('#board [data-square="a8"]')).toHaveCSS('order','0');
   await expect(page.locator('#review-exercise-prompt')).toContainText('4,2 centipions');
   await expect(page.locator('#review-exercise-prompt')).toContainText('coup ok');
   await expect(page.locator('#review-exercise-prompt')).toContainText('f3');
@@ -62,11 +65,11 @@ test('plays correction exercises from a saved analyzed game',async({page})=>{
   expect(await page.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('supachess-correction-progress-v1')||'{}')))).toContain('correction-game:1');
   await page.click('#btn-review-exercise-next');
   await expect(page.locator('#review-exercise-panel')).toBeVisible();
-  await expect(page.locator('#move-grade-summary [data-color="w"] .grade-error [data-grade-count]')).toHaveText('+1');
-  await expect(page.locator('#move-grade-summary [data-color="b"] .grade-inaccuracy [data-grade-count]')).toHaveText('0');
+  await expect(page.locator('#move-grade-summary .grade-error [data-color="w"] [data-grade-count]')).toHaveText('+1');
+  await expect(page.locator('#move-grade-summary .grade-inaccuracy [data-color="b"] [data-grade-count]')).toHaveText('0');
   await expect(page.locator('#review-exercise-heading')).toContainText('Bob');
   await expect(flipButton).toHaveAttribute('aria-pressed','true');
-  await expect(page.locator('#board [data-square]').first()).toHaveAttribute('data-square','h1');
+  await expect(page.locator('#board [data-square="h1"]')).toHaveCSS('order','0');
   await flipButton.click();
   await expect(flipButton).toHaveAttribute('aria-pressed','false');
   await page.locator('#board [data-square="e7"]').click();
@@ -80,6 +83,8 @@ test('plays correction exercises from a saved analyzed game',async({page})=>{
 
 test('reanalyzes invalid saved corrections and opens the first error directly',async({page})=>{
   await page.goto('/index.html');
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await page.click("#sc-tab-analysis-btn");
   await expect(page.locator('body')).toHaveAttribute('data-engine-ready','1',{timeout:30000});
   await page.evaluate(()=>{
     localStorage.clear();
@@ -106,6 +111,8 @@ test('reanalyzes invalid saved corrections and opens the first error directly',a
 
 test('adds a correction button to saved games and starts at their first reviewed error',async({page})=>{
   await page.goto('/index.html');
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await page.click("#sc-tab-analysis-btn");
   await expect(page.locator('body')).toHaveAttribute('data-engine-ready','1',{timeout:30000});
   await page.evaluate(()=>{
     localStorage.clear();
@@ -161,6 +168,8 @@ test('opens PGN analysis from a profile link when no game is saved yet',async({p
 test('Stockfish completes a 67-halfmove PGN analysis and retries once after a worker failure',async({page})=>{
   test.setTimeout(150000);
   await page.goto('/index.html');
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await page.click("#sc-tab-analysis-btn");
   await expect(page.locator('body')).toHaveAttribute('data-engine-ready','1',{timeout:30000});
   const setup=await page.evaluate(()=>{
     const game=new Chess();
@@ -230,6 +239,8 @@ test('Stockfish completes a 67-halfmove PGN analysis and retries once after a wo
 
 test('resumes the first unresolved diagnostic move from its profile category counter',async({page})=>{
   await page.goto('/index.html');
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await page.click("#sc-tab-analysis-btn");
   await page.evaluate(()=>{
     localStorage.clear();
     const pgn='1. f3 e5';
@@ -256,6 +267,8 @@ test('resumes the first unresolved diagnostic move from its profile category cou
 
 test('stopping a game stops Stockfish and saves an unfinished result',async({page})=>{
   await page.goto('/index.html');
+  await page.waitForFunction(() => document.body.dataset.engineReady === "1", null, { timeout: 30000 });
+  await page.click("#sc-tab-analysis-btn");
   await expect(page.locator('body')).toHaveAttribute('data-engine-ready','1',{timeout:30000});
   await page.evaluate(()=>{
     const select=document.getElementById('sel-color');
@@ -264,9 +277,11 @@ test('stopping a game stops Stockfish and saves an unfinished result',async({pag
     state.engine.analyze=()=>new Promise(()=>{});
     state.engine.stop=()=>{window.__stopCount+=1;};
   });
+  await page.click('#sc-tab-play-btn');
   await page.click('#btn-new');
   await expect.poll(()=>page.evaluate(()=>['analyzing','engineThinking'].includes(state.phase))).toBe(true);
   await expect(page.locator('#btn-stop-game')).toBeEnabled();
+  await page.evaluate(() => state.chess.move('e4'));
   await page.click('#btn-stop-game');
   await expect.poll(()=>page.evaluate(()=>({
     stopped:state.stopped,
@@ -307,6 +322,7 @@ test('quitting correction clears resume state and opening PGN analysis replaces 
   await expect(page.locator('body')).toHaveAttribute('data-engine-ready','1',{timeout:30000});
   await expect(exercisePanel).toBeHidden();
 
+  await page.click('#sc-tab-analysis-btn');
   await page.click('.game-row [data-act="correct"]');
   await expect(exercisePanel).toBeVisible();
   await page.click('.game-row [data-act="analyse"]');

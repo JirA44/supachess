@@ -747,12 +747,19 @@ function diagnosticGames(games){
   });
 }
 
+function currentDiagnosticGames(){
+  var diagnostic=null;
+  try{diagnostic=JSON.parse(localStorage.getItem('supachess-level-diagnostic')||'null');}catch(_e){}
+  var excluded=new Set(Array.isArray(diagnostic?.previousGameKeys)?diagnostic.previousGameKeys:[]);
+  return diagnosticGames().filter(function(game){return !excluded.has(String(game.id??String(game.pgn||'').trim()));});
+}
+
 function readDiagnosticProfile(){
   function read(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'');}catch(_e){return fallback;}}
   var diagnostic=read('supachess-level-diagnostic',null);
   var games=read('supachess_games',[]);
   if(!diagnostic||!Array.isArray(games))return {diagnostic:diagnostic,games:[],ratedMoves:[],gameCount:0,unaidedHistoryCount:0};
-  var selected=diagnosticGames(games);
+  var selected=Array.isArray(diagnostic.previousGameKeys)?currentDiagnosticGames():diagnosticGames(games);
   var ratedMoves=[];
   selected.forEach(function(game){
     var phaseByPly={};
@@ -1825,6 +1832,7 @@ function initRankingSection(){
   load('puzzle');
 }
 window.SupaProfiles={diagnosticGames:diagnosticGames,init:init, ensureUserProfile:ensureUserProfile, updateStats:updateStats, recordTimedGame:recordTimedGame, recordRatedGame:recordRatedGame, searchUsers:searchUsers, getTopRanking:getTopRanking, getTopPuzzleChallengeRanking:getTopPuzzleChallengeRanking, getTopLevelRanking:getTopLevelRanking, publishLearningLevel:publishLearningLevel, publishLocalPuzzleRating:publishLocalPuzzleRating, getProfile:getProfile, renderProfileModal:renderProfileModal, readLocalLearningProgress:readLocalLearningProgress, summarizeAccuracyGames:summarizeAccuracyGames, summarizeCentipawnLossGames:summarizeCentipawnLossGames, mergeProfileAnalysisGames:mergeProfileAnalysisGames, renderLocalLearningPanel:renderLocalLearningPanel, renderProfileProgressionAndRadar:renderProfileProgressionAndRadar, bindProfileProgressionAndRadar:bindProfileProgressionAndRadar, renderOwnProfileFallback:renderOwnProfileFallback, lessonProgressSeries:lessonProgressSeries, renderLessonProgressRangeChart:renderLessonProgressRangeChart, bindLessonProgressRangeControls:bindLessonProgressRangeControls, renderProfileActivityChart:renderProfileActivityChart, renderProfileActivityContent:renderProfileActivityContent, initSearchBar:initSearchBar, initRankingSection:initRankingSection, isCompletedUnaidedClassifiedGame:isCompletedUnaidedClassifiedGame, resolveProfileUserColor:resolveProfileUserColor, GAME_TYPES:GAME_TYPES};
+window.SupaProfiles.currentDiagnosticGames=currentDiagnosticGames;
 if(document&&typeof document.querySelector==='function'){
   document.addEventListener('click',handleProfileActivityYearClick);
   if(document.readyState==='loading'&&typeof document.addEventListener==='function') document.addEventListener('DOMContentLoaded',initRankingSection,{once:true});

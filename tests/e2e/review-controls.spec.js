@@ -20,6 +20,7 @@ test('analyzed PGN populates move counters and the best-move button plays a repl
     reviewAskSupa = async () => {};
   });
 
+  await page.click('#sc-tab-analysis-btn');
   await page.click('#btn-analyze-pgn');
   await page.fill('#pgn-input', '[Event "Replay controls"]\n[White "Alice"]\n[Black "Bob"]\n[Result "*"]\n\n1. e4 e5 *');
   await page.click('#btn-run-review');
@@ -35,12 +36,12 @@ test('analyzed PGN populates move counters and the best-move button plays a repl
   await expect(page.locator('#accuracy-badge .accuracy-player-dot-w')).toBeVisible();
   await expect(page.locator('#accuracy-badge .accuracy-player-dot-b')).toBeVisible();
 
-  const firstReplayMove = page.locator('#move-history [data-replay-ply="1"]');
+  const firstReplayMove = page.locator('#supa-history-feed [data-history-ply="1"]');
   await firstReplayMove.click();
   await expect.poll(() => page.evaluate(() => state.replayIdx)).toBe(1);
-  await expect(firstReplayMove).toHaveClass(/active/);
-  await expect(firstReplayMove.locator('.mv-san')).toHaveText('e4');
-  await expect(firstReplayMove.locator('.mv-quality')).toBeVisible();
+  await expect(firstReplayMove).toHaveClass(/is-active/);
+  await expect(firstReplayMove.locator('.supa-history-san')).toHaveText('e4');
+  await expect(firstReplayMove.locator('.supa-history-quality')).toBeVisible();
 
   await expect(page.locator('#btn-replay-start')).toBeEnabled();
   await page.click('#btn-replay-start');

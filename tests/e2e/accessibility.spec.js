@@ -8,6 +8,7 @@ test("home page exposes accessible replay controls and keyboard-operable PGN dia
   await expect(page.locator("#btn-replay-next")).toHaveAttribute("aria-label", "Coup suivant");
 
   const opener = page.locator("#btn-analyze-pgn");
+  await page.getByRole("tab", { name: "Analyser" }).click();
   await opener.click();
   const dialog = page.getByRole("dialog", { name: "Analyser un PGN avec Supa" });
   const input = page.getByLabel("Colle la partie au format PGN");
@@ -15,7 +16,11 @@ test("home page exposes accessible replay controls and keyboard-operable PGN dia
   await expect(dialog).toBeVisible();
   await expect(input).toBeFocused();
   await page.keyboard.press("Shift+Tab");
+  await expect(page.getByLabel("Charger un fichier PGN")).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
   await expect(close).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Charger un fichier PGN")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(input).toBeFocused();
   await page.keyboard.press("Escape");

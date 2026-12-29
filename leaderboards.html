@@ -23,8 +23,8 @@
     .leaderboards-page{width:min(1080px,calc(100% - 28px));margin:24px auto 48px}
     .leaderboards-intro,.leaderboards-panel{padding:20px;background:var(--grad-carte,var(--panel));border:1px solid var(--bordure-vif,var(--panel-edge));border-radius:14px;margin:14px 0}
     .leaderboard-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
-    .leaderboard-tab{padding:9px 13px;border:1px solid var(--bordure-vif,#38bdf8);border-radius:9px;background:var(--grad-btn,#0e1f5c);color:var(--texte-pur,#fff);font:inherit;cursor:pointer}
-    .leaderboard-tab[aria-pressed="true"]{background:linear-gradient(145deg,#065f46 0%,#059669 100%);border-color:#6ee7b7;box-shadow:0 0 0 1px #6ee7b7 inset}
+    .leaderboard-tab{padding:9px 13px;border:1px solid var(--bordure-vif,#38bdf8);border-radius:9px;background:var(--grad-btn,#0e1f5c);color:var(--texte-pur,#fff);font:inherit;cursor:pointer;text-decoration:none}
+    .leaderboard-tab[aria-current="page"]{background:linear-gradient(145deg,#065f46 0%,#059669 100%);border-color:#6ee7b7;box-shadow:0 0 0 1px #6ee7b7 inset}
     .leaderboard-play-shortcut{display:inline-flex;align-items:center;gap:8px;margin:0 0 16px;padding:10px 15px;border:1px solid #6ee7b7;border-radius:9px;background:linear-gradient(145deg,#065f46 0%,#047857 100%);color:#fff;font-weight:800;text-decoration:none}
     .leaderboard-play-shortcut:hover,.leaderboard-play-shortcut:focus-visible{background:linear-gradient(145deg,#047857 0%,#10b981 100%);outline:2px solid #6ee7b7;outline-offset:2px}
     .leaderboard-table-wrap{overflow-x:auto}
@@ -66,17 +66,17 @@
       <p>Un tableau séparé pour chaque format : Elo puzzle, parties classiques, sprints, survie et bataille. Les scores de <strong>cet appareil</strong> apparaissent tout de suite (étiquetés « sur cet appareil »). Firebase/cloud est optionnel : s’il est disponible, les scores synchronisés s’ajoutent ; s’il est en quota ou hors service, le classement local reste complet.</p>
       <p class="leaderboard-note">Elo interne indicatif (pas FIDE). Onglet vide = aucun score local ni cloud pour ce format (pas une invention de joueurs).</p>
       <nav class="leaderboard-tabs" aria-label="Type de classement" id="leaderboard-tabs">
-        <button type="button" class="leaderboard-tab" data-type="puzzle" aria-pressed="true">🧩 Elo puzzles atteint</button>
-        <button type="button" class="leaderboard-tab" data-type="classic1m" aria-pressed="false">⚡ 1 minute</button>
-        <button type="button" class="leaderboard-tab" data-type="classic3m" aria-pressed="false">⏱️ 3 minutes</button>
-        <button type="button" class="leaderboard-tab" data-type="classic5m" aria-pressed="false">♟ 5 minutes</button>
-        <button type="button" class="leaderboard-tab" data-type="classic10m" aria-pressed="false">⏱️ 10 minutes</button>
-        <button type="button" class="leaderboard-tab" data-type="classicUnlimited" aria-pressed="false">∞ Sans limite</button>
-        <button type="button" class="leaderboard-tab" data-type="puzzleSprint3m" aria-pressed="false">🚀 Sprint puzzles · 3 min</button>
-        <button type="button" class="leaderboard-tab" data-type="puzzleSprint5m" aria-pressed="false">🚀 Sprint puzzles · 5 min</button>
-        <button type="button" class="leaderboard-tab" data-type="puzzleSurvival" aria-pressed="false">🛡️ Survie puzzles</button>
-        <button type="button" class="leaderboard-tab" data-type="puzzleBattle" aria-pressed="false">⚔️ Bataille de puzzles</button>
-        <button type="button" class="leaderboard-tab" data-type="simulatedEngines" aria-pressed="false">🤖 Moteurs simulés · général</button>
+        <a href="#puzzle" class="leaderboard-tab" data-type="puzzle" aria-current="page">🧩 Elo puzzles atteint</a>
+        <a href="#classic1m" class="leaderboard-tab" data-type="classic1m">⚡ 1 minute</a>
+        <a href="#classic3m" class="leaderboard-tab" data-type="classic3m">⏱️ 3 minutes</a>
+        <a href="#classic5m" class="leaderboard-tab" data-type="classic5m">♟ 5 minutes</a>
+        <a href="#classic10m" class="leaderboard-tab" data-type="classic10m">⏱️ 10 minutes</a>
+        <a href="#classicUnlimited" class="leaderboard-tab" data-type="classicUnlimited">∞ Sans limite</a>
+        <a href="#puzzleSprint3m" class="leaderboard-tab" data-type="puzzleSprint3m">🚀 Sprint puzzles · 3 min</a>
+        <a href="#puzzleSprint5m" class="leaderboard-tab" data-type="puzzleSprint5m">🚀 Sprint puzzles · 5 min</a>
+        <a href="#puzzleSurvival" class="leaderboard-tab" data-type="puzzleSurvival">🛡️ Survie puzzles</a>
+        <a href="#puzzleBattle" class="leaderboard-tab" data-type="puzzleBattle">⚔️ Bataille de puzzles</a>
+        <a href="#simulatedEngines" class="leaderboard-tab" data-type="simulatedEngines">🤖 Moteurs simulés · général</a>
       </nav>
       <a class="leaderboard-play-shortcut" id="leaderboard-play-shortcut" href="https://jira44.github.io/supachess-web/TRAINING_TACTICS.html">▶ Participer au format sélectionné</a>
     </section>
@@ -106,10 +106,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
   <script src="js/local-leaderboards.js?v=offline-closure-20261217-v4"></script>
   <script src="js/profile-domain-stats.js?v=domain-elo-20261223e"></script>
-  <script src="js/profile.js?v=offline-closure-20261217-v3&puzzle-guest-empty-20261217-v1&game-leaderboard-public-20261217-v1&domain-elo-20261223"></script>
+  <script src="js/profile.js?v=offline-closure-20261217-v3&puzzle-guest-empty-20261217-v1&game-leaderboard-public-20261217-v1&domain-elo-20261223&revision=20261228-v3"></script>
   <script src="js/profile-page.js?v=leaderboards-profile-20261120-v1"></script>
   <script src="js/engine-tournament.js?v=engine-tournament-shortcut-20261210-v1"></script>
   <script src="js/site-themes.js?v=site-themes-20261217-v1"></script>
-  <script src="js/leaderboards.js?v=offline-closure-20261217-v4"></script>
+  <script src="js/leaderboards.js?v=offline-closure-20261217-v4&revision=20261228-v3"></script>
 </body>
 </html>

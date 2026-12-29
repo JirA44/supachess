@@ -8,6 +8,8 @@ const ChessBlindspots = (() => {
   const worth = {p:1,n:3,b:3,r:5,q:9,k:100};
   const other = c => c === "w" ? "b" : "w";
   const pieceName = p => names[p] || p;
+  const femininePiece = p => p === "r" || p === "q";
+  const possessivePiece = p => (femininePiece(p) ? "ta " : "ton ") + pieceName(p);
   const legalCaptures = (chess, victimColor) =>
     chess.moves({verbose:true}).filter(m => m.captured && m.color === other(victimColor));
 
@@ -127,7 +129,7 @@ const ChessBlindspots = (() => {
         move:result.san,
         severity:"erreur_probable",
         evidence:"CAPTURE_LEGALE_IMMEDIATE",
-        text:`Après ${result.san}, ta ${names[fact.piece]} en ${fact.square} pouvait être prise immédiatement par ${fact.captureSan}. Avais-tu vérifié cette capture adverse avant de jouer ?`,
+        text:`Après ${result.san}, ${possessivePiece(fact.piece)} en ${fact.square} pouvait être ${femininePiece(fact.piece) ? "prise" : "pris"} immédiatement par ${fact.captureSan}. Avais-tu vérifié cette capture adverse avant de jouer ?`,
         caveat:"La capture est légale, mais cela ne prouve pas une perte nette de matériel : vérifier les échanges et l'analyse moteur.",
         suggestedHabit:"Avant chaque coup : quels sont les échecs, prises et menaces adverses ?"
       });
@@ -140,10 +142,10 @@ const ChessBlindspots = (() => {
         square:fact.square,move:result.san,severity:"piste_a_verifier",
         evidence:"GEOMETRIC_ATTACK_DEFENDER_COUNT",
         text:fact.lostDefender&&fact.enemyAttackers.length
-          ?`Après ${result.san}, ta ${pieceName(fact.piece)} en ${fact.square} a perdu un défenseur et reste attaquée (${ratio}).`
+          ?`Après ${result.san}, ${possessivePiece(fact.piece)} en ${fact.square} a perdu un défenseur et reste ${femininePiece(fact.piece) ? "attaquée" : "attaqué"} (${ratio}).`
           :fact.lostDefender
-            ?`Après ${result.san}, ta ${pieceName(fact.piece)} en ${fact.square} a perdu un défenseur géométrique; aucune prise immédiate n’est confirmée par ce constat seul.`
-            :`Après ${result.san}, ta ${pieceName(fact.piece)} en ${fact.square} est davantage attaquée (${ratio}).`,
+            ?`Après ${result.san}, ${possessivePiece(fact.piece)} en ${fact.square} a perdu un défenseur géométrique; aucune prise immédiate n’est confirmée par ce constat seul.`
+            :`Après ${result.san}, ${possessivePiece(fact.piece)} en ${fact.square} est davantage ${femininePiece(fact.piece) ? "attaquée" : "attaqué"} (${ratio}).`,
         attackers:fact.enemyAttackers,defenders:fact.defenders,
         caveat:"Comptage géométrique indicatif : les pièces clouées, les échanges et la valeur des captures doivent être vérifiés dans la variante Stockfish.",
         suggestedHabit:"Après chaque coup candidat, vérifie quelles pièces sont attaquées, combien les défendent, puis calcule les prises et reprises."});

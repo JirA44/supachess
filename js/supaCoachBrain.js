@@ -133,6 +133,34 @@
   }
 
   class SupaCoachBrain {
+    static analyze(fen, options = {}) {
+      const Chess = ChessCtor();
+      if (!Chess) throw new Error("Chess indisponible");
+      const chess = new Chess(fen);
+      const color = options.color === "b" || options.color === "w" ? options.color : chess.turn();
+      const fullmove = Number(options.fullmoveNumber ?? String(fen).split(/\s+/)[5]) || 1;
+      const findings = findBadBishops(chess, color).map(item => ({
+        id: "bad-bishop", square: item.square, type: "warning",
+        message: `Le fou en ${item.square} est limité par ses propres pions.`
+      }));
+      const files = openFiles(chess);
+      const homeRank = color === "w" ? "1" : "8";
+      for (const file of files) {
+        const square = file + homeRank;
+        const piece = chess.get(square);
+        if (piece?.type === "r" && piece.color === color) findings.push({
+          id: "rook-open-file", square, type: "positive", message: `La tour en ${square} occupe une colonne ouverte.`
+        });
+      }
+      const kingSquare = "e" + homeRank;
+      const king = chess.get(kingSquare);
+      if (fullmove >= 10 && king?.type === "k" && king.color === color) {
+        findings.push({ id: "king-in-center", square: kingSquare, type: "warning",
+          message: `Le roi en ${kingSquare} reste au centre après l’ouverture.` });
+      }
+      return { color, findings, summary: findings.length ? "Points à surveiller dans la position." : "Aucun point structurel détecté." };
+    }
+
     analyzePositionAndMove({
       fenBefore,
       userMoveSan,
@@ -224,5 +252,6 @@
 
   global.SupaChessUpgrade = global.SupaChessUpgrade || {};
   global.SupaChessUpgrade.SupaCoachBrain = SupaCoachBrain;
+  global.SupaCoachBrain = SupaCoachBrain;
   if (typeof module !== "undefined" && module.exports) module.exports = { SupaCoachBrain };
 })(typeof window !== "undefined" ? window : globalThis);

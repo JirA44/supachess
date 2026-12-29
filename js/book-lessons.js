@@ -3710,6 +3710,9 @@ const SELF_EVALUATION_PROGRAM = "Auto-évaluation · méthode Hikaru";
   } catch (_) { /* Engine-derived exercises remain optional if browser storage is unavailable. */ }
 
   const LEVEL_ORDER = { "Débutant": 0, "Intermédiaire": 1, "Avancé": 2, "Expert": 3 };
+  function lessonLevelForElo(elo) {
+    return elo < 1000 ? "Débutant" : elo < 1600 ? "Intermédiaire" : elo < 2200 ? "Avancé" : "Expert";
+  }
   LESSONS.sort((a, b) => (LEVEL_ORDER[a.level] ?? 99) - (LEVEL_ORDER[b.level] ?? 99));
 
   function methodPathLessonIndices(program) {
@@ -4398,6 +4401,67 @@ const SELF_EVALUATION_PROGRAM = "Auto-évaluation · méthode Hikaru";
   let stockfishReflection = null;
   let flipped = false;
   let bookReplyTimer = null;
+  const embeddedRoutine = document.documentElement.classList.contains("lesson-embedded") && root.parent !== root;
+  const routineCheckpointKey = "supachess.routine-lesson-checkpoint.v1";
+  function routineMessage(type, extra = {}) {
+    if (embeddedRoutine) root.parent.postMessage({ type, ...extra }, root.location.origin);
+  }
+  function clearRoutineCheckpoint() {
+    if (embeddedRoutine) try { localStorage.removeItem(routineCheckpointKey); } catch (_) {}
+  }
+  function saveRoutineCheckpoint() {
+    if (!embeddedRoutine || !principleAnswered || reviewSession || surpriseMode) return;
+    try {
+      localStorage.setItem(routineCheckpointKey, JSON.stringify({
+        id: LESSONS[lessonIndex].id, count: sequenceIndex, attempts, hintsUsed,
+        engineSequence, engineSequenceMaxPlies, principleAnswered: true
+      }));
+    } catch (_) {}
+  }
+  function restoreRoutineCheckpoint() {
+    if (!embeddedRoutine) return;
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(routineCheckpointKey) || "null"); } catch (_) { return; }
+    const lesson = LESSONS[lessonIndex];
+    if (!saved || saved.id !== lesson.id || saved.principleAnswered === false) {
+      try {
+        localStorage.setItem(routineCheckpointKey, JSON.stringify({ id: lesson.id, count: 0, principleAnswered: false }));
+      } catch (_) {}
+      return;
+    }
+    if (!saved || saved.id !== lesson.id || !Number.isInteger(saved.count)) return;
+    const savedEngine = Array.isArray(saved.engineSequence) && saved.engineSequence.length <= 64 &&
+      saved.engineSequence.every(action => action && ["user", "book"].includes(action.side) &&
+        typeof action.uci === "string" && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(action.uci))
+      ? saved.engineSequence : null;
+    const sequence = savedEngine || lesson.sequence;
+    if (saved.count < 0 || saved.count >= sequence.length) return;
+    const correct = lesson.choices.find(choice => choice.correct);
+    if (!correct) return;
+    const probe = setupGame(lesson, Chess);
+    for (const action of sequence.slice(0, saved.count)) {
+      if (!probe.move({ from: action.uci.slice(0, 2), to: action.uci.slice(2, 4), promotion: action.uci.slice(4) || "q" })) return;
+    }
+    const button = [...$("lesson-choices").querySelectorAll("button")].find(item => item.textContent === correct.text);
+    if (!button) return;
+    button.click();
+    if (savedEngine) {
+      engineSequence = savedEngine;
+      engineSequenceMaxPlies = Number.isInteger(saved.engineSequenceMaxPlies) ? saved.engineSequenceMaxPlies : null;
+    }
+    for (const action of sequence.slice(0, saved.count)) {
+      const move = game.move({ from: action.uci.slice(0, 2), to: action.uci.slice(2, 4), promotion: action.uci.slice(4) || "q" });
+      sequenceIndex++;
+      boardUI.lastMove = { from: move.from, to: move.to, san: move.san };
+      appendMove(move.san, action.side === "user" ? "Toi" : "Ligne pédagogique", action.explanation);
+    }
+    attempts = Math.max(0, Number(saved.attempts) || 0);
+    hintsUsed = Math.max(0, Number(saved.hintsUsed) || 0);
+    saveRoutineCheckpoint();
+    renderBoard();
+    updateProgressLabel();
+    if (sequenceIndex) advanceSequence();
+  }
   let progress = readProgress();
   function learningPhaseForLesson(lesson) {
     const label = String(lesson && (lesson.phaseLabel || lesson.program || lesson.category) || "");
@@ -4912,6 +4976,7 @@ const SELF_EVALUATION_PROGRAM = "Auto-évaluation · méthode Hikaru";
       return;
     }
     principleAnswered = true;
+    saveRoutineCheckpoint();
     lockLessonBoard(false);
     if (root.SupaChessAudio) root.SupaChessAudio.play("correct");
     button.classList.add("correct");
@@ -5058,6 +5123,7 @@ const SELF_EVALUATION_PROGRAM = "Auto-évaluation · méthode Hikaru";
     }
     if (root.SupaChessAudio) root.SupaChessAudio.play(game.in_check() ? "check" : (move.flags && (move.flags.includes("c") || move.flags.includes("e")) ? "capture" : "move"));
     sequenceIndex++;
+    saveRoutineCheckpoint();
     if (lesson.coachBeforeMove && sequenceIndex === 1) {
       $("lesson-engine-analyze").hidden = false;
       $("lesson-engine-analyze").textContent = "Comparer ma tentative avec Stockfish";
@@ -5114,6 +5180,7 @@ const SELF_EVALUATION_PROGRAM = "Auto-évaluation · méthode Hikaru";
         }
         if (root.SupaChessAudio) root.SupaChessAudio.play(game.in_check() ? "check" : (move.flags && (move.flags.includes("c") || move.flags.includes("e")) ? "capture" : "move"));
         sequenceIndex++;
+        saveRoutineCheckpoint();
         invalidateLessonEngineLines();
         clearEvalBar();
         boardUI.lastMove = { from: move.from, to: move.to, san: move.san };
@@ -5147,6 +5214,7 @@ const SELF_EVALUATION_PROGRAM = "Auto-évaluation · méthode Hikaru";
   function finishLesson() {
     if (lessonFinished) return;
     lessonFinished = true;
+    clearRoutineCheckpoint();
     if (root.SupaChessAudio) root.SupaChessAudio.play("complete");
     const lesson = LESSONS[lessonIndex];
     const reviewAttempt = reviewSession;
@@ -5174,6 +5242,7 @@ const SELF_EVALUATION_PROGRAM = "Auto-évaluation · méthode Hikaru";
       saveSucceeded = saveProgress();
     }
     renderCatalog();
+    if (saveSucceeded && !reviewAttempt) routineMessage("supachess:routine-lesson-complete");
 
     surpriseMode = false;
     anticipatingBook = false;
@@ -5704,6 +5773,7 @@ const SELF_EVALUATION_PROGRAM = "Auto-évaluation · méthode Hikaru";
   });
   $("lesson-hint").addEventListener("click", showHint);
   $("lesson-restart").addEventListener("click", () => {
+    clearRoutineCheckpoint();
     if (!reviewSession) {
       loadLesson(lessonIndex);
       return;
@@ -6188,6 +6258,37 @@ const SELF_EVALUATION_PROGRAM = "Auto-évaluation · méthode Hikaru";
   }
 
 
+  const eloTarget = $("lesson-elo-target");
+  const eloStatus = $("lesson-elo-status");
+  function updateEloTarget() {
+    const elo = Number(eloTarget.value);
+    if (eloTarget.value === "" || !Number.isFinite(elo) || elo < 0 || elo > 3000) {
+      eloStatus.textContent = "Choisis un Elo entre 0 et 3000.";
+      return false;
+    }
+    const level = lessonLevelForElo(elo);
+    eloStatus.textContent = "Palier indicatif : " + level + " · les paliers ne garantissent pas un classement.";
+    try { localStorage.setItem("supachess.lessonEloTarget.v1", String(elo)); } catch (_) {}
+    return level;
+  }
+  try { eloTarget.value = localStorage.getItem("supachess.lessonEloTarget.v1") || ""; } catch (_) {}
+  if (eloTarget.value) updateEloTarget();
+  eloTarget.addEventListener("change", updateEloTarget);
+  $("lesson-elo-next").addEventListener("click", () => {
+    const level = updateEloTarget();
+    if (!level) return;
+    const program = $("lesson-program-filter").value;
+    const candidates = LESSONS.map((lesson, index) => ({ lesson, index }))
+      .filter(({ lesson }) => (!program || lesson.program === program) &&
+        !(progress[lesson.id] && progress[lesson.id].completed));
+    const next = candidates.find(({ lesson }) => (LEVEL_ORDER[lesson.level] ?? 99) <= LEVEL_ORDER[level]) || candidates[0];
+    if (!next) { eloStatus.textContent += " Toutes les leçons de ce parcours sont terminées."; return; }
+    $("lesson-level-filter").value = "";
+    $("lesson-search").value = "";
+    renderCatalog();
+    loadLesson(next.index);
+    document.querySelector(".lesson-workspace")?.scrollIntoView({ block: "start" });
+  });
   renderCatalog();
   const searchParams = new URLSearchParams(location.search);
   const requestedLesson = searchParams.get("lesson");
@@ -6195,6 +6296,19 @@ const SELF_EVALUATION_PROGRAM = "Auto-évaluation · méthode Hikaru";
   const requestedNext = searchParams.get("next") === "1";
   const firstIncomplete = LESSONS.findIndex((lesson) => !(progress[lesson.id] && progress[lesson.id].completed));
   loadLesson(requestedLessonIndex >= 0 ? requestedLessonIndex : (requestedNext && firstIncomplete >= 0 ? firstIncomplete : 0));
+  if (embeddedRoutine) {
+    const back = $("embedded-lesson-return");
+    back.hidden = false;
+    back.addEventListener("click", () => routineMessage("supachess:routine-lesson-close"));
+    $("lesson-next").hidden = true;
+    $("lesson-previous").hidden = true;
+    restoreRoutineCheckpoint();
+    const main = $("book-lessons");
+    const reportSize = () => routineMessage("supachess:routine-lesson-size", { height: main.getBoundingClientRect().height });
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(reportSize).observe(main);
+    root.addEventListener("load", reportSize);
+    reportSize();
+  }
   if (requestedLessonIndex >= 0) {
     document.querySelector(".lesson-workspace")?.scrollIntoView({ behavior: "auto", block: "start" });
   }

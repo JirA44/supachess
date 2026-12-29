@@ -31,7 +31,15 @@
     good: "Bon coup", ok: "Coup OK", inaccuracy: "Imprécision",
     error: "Erreur", blunder: "Gaffe",
   });
-  const SPECIAL_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Escape", "Enter", "Home", "End", "PageUp", "PageDown"]);
+  const SPECIAL_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Escape", "Enter", "Home", "End", "PageUp", "PageDown", ...Array.from({ length: 12 }, (_, i) => "F" + (i + 1))]);
+  const OPENER_KEY = "supachess.shortcutOpener.v1";
+  function readOpener() {
+    try {
+      const pair = JSON.parse(root.localStorage.getItem(OPENER_KEY) || "null");
+      if (Array.isArray(pair) && pair.length === 2 && pair.every(token => normalizeToken(token))) return pair;
+    } catch (_) {}
+    return ["F2", "F2"];
+  }
 
   function normalizeToken(token) {
     if (typeof token !== "string") return null;
@@ -222,6 +230,7 @@
       root.localStorage.removeItem(STORAGE_KEY);
       root.localStorage.removeItem("supachess.moveGradeShortcuts.v1");
       root.localStorage.removeItem(LAYOUT_STORAGE_KEY);
+      root.localStorage.removeItem(OPENER_KEY);
     } catch (_) { return false; }
     root.dispatchEvent(new CustomEvent("supachess:shortcuts-changed", { detail: readBindings() }));
     return true;
@@ -259,6 +268,34 @@
     document.body.appendChild(overlay);
 
     const groups = box.querySelector("[data-shortcut-groups]");
+    const opener = document.createElement("section");
+    opener.innerHTML = '<h3>Ouvrir cette fenêtre au clavier</h3><p>Appuie sur les deux touches dans l’ordre, à moins de 600 ms d’intervalle.</p><div data-opener-buttons></div>';
+    groups.before(opener);
+    const openerButtons = opener.querySelector("[data-opener-buttons]");
+    readOpener().forEach((token, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "Touche " + (index + 1) + " · " + keyLabel(token);
+      button.addEventListener("click", () => {
+        button.textContent = "Appuie sur une touche…";
+        const capture = event => {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          const value = tokenFromEvent(event);
+          if (!value || event.ctrlKey || event.altKey || event.metaKey) {
+            button.textContent = "Touche " + (index + 1) + " · " + keyLabel(readOpener()[index]);
+            return;
+          }
+          const pair = readOpener();
+          pair[index] = value;
+          try { root.localStorage.setItem(OPENER_KEY, JSON.stringify(pair)); } catch (_) {}
+          button.textContent = "Touche " + (index + 1) + " · " + keyLabel(value);
+        };
+        button.addEventListener("keydown", capture, { once: true });
+        button.focus();
+      });
+      openerButtons.appendChild(button);
+    });
     const names = { w: "Joueur 1 · Blancs", b: "Joueur 2 · Noirs" };
     for (const side of ["w", "b"]) {
       addGroup(groups, names[side], Object.keys(DEFAULTS[side]).flatMap((category) => [
@@ -393,6 +430,23 @@
     (returnFocus || document.querySelector("[data-open-shortcuts]"))?.focus();
   }
 
+  let firstPress = null;
+  document.addEventListener("keydown", event => {
+    if (event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
+        document.querySelector("[data-shortcut-window]") ||
+        event.target?.closest?.("input,textarea,select,[contenteditable=true]")) return;
+    const pair = readOpener(), now = Date.now();
+    if (firstPress !== null && now - firstPress <= 600 && matchesEvent(event, pair[1])) {
+      firstPress = null;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      openSettingsWindow(document.activeElement);
+    } else if (matchesEvent(event, pair[0])) {
+      firstPress = now;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    } else firstPress = null;
+  }, true);
   document.addEventListener("keydown", (event) => {
     const overlay = document.querySelector("[data-shortcut-window]");
     if (!overlay || !matchesEvent(event, readBindings().closeProfile)) return;
@@ -404,7 +458,7 @@
   const ready = autoDetectDefaultLayout();
   root.SupaKeyboardShortcuts = {
     STORAGE_KEY, LAYOUT_STORAGE_KEY, DEFAULTS, LAYOUT_PRESETS, getBindings: readBindings, saveBinding, resetBindings,
-    normalizeToken, tokenFromEvent, matchesEvent, keyLabel, buildPreset, currentLayout, applyPreset, renderSettings, refreshWindow,
+    normalizeToken, tokenFromEvent, matchesEvent, keyLabel, buildPreset, currentLayout, applyPreset, renderSettings, refreshWindow, open: openSettingsWindow, readOpener,
     detectLayoutFromMap, detectKeyboardLayout, autoDetectDefaultLayout, ready,
   };
 })(window);

@@ -40,7 +40,7 @@ const result = { ok: false, steps: [] };
 
 try {
   await page.goto(base, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await page.waitForFunction(() => window.SupaLiveAnalysis && window.SupaSilentPostGame && window.state, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.SupaLiveAnalysis && window.SupaSilentPostGame && window.SupaChessGameState, null, { timeout: 30000 });
 
   await page.evaluate(() => {
     try { localStorage.setItem("supachess-live-move-analysis-v1", "false"); } catch (_) {}
@@ -61,15 +61,15 @@ try {
     window.SupaSilentPostGame.resetForNewGame();
     window.SupaLiveAnalysis.unlockForNewGame();
     // Simule une mini-partie notée en silence
-    window.state.phase = "userTurn";
-    window.state.moveGradeHistory = [
+    window.SupaChessGameState.phase = "userTurn";
+    window.SupaChessGameState.moveGradeHistory = [
       { ply: 1, color: "w", category: "best", lossCp: 0 },
       { ply: 3, color: "w", category: "blunder", lossCp: 280 },
       { ply: 5, color: "w", category: "error", lossCp: 90 },
       { ply: 7, color: "w", category: "inaccuracy", lossCp: 40 },
       { ply: 9, color: "w", category: "brilliant", lossCp: 0 },
     ];
-    window.state.chess = {
+    window.SupaChessGameState.chess = {
       history: (opts) => {
         const moves = [
           { san: "e4", color: "w" }, { san: "e5", color: "b" },
@@ -98,7 +98,7 @@ try {
   if (mid.liveAttr !== "off") throw new Error("dataset liveMoveAnalysis devrait être off");
 
   const revealed = await page.evaluate(() => {
-    window.state.phase = "gameover";
+    window.SupaChessGameState.phase = "gameover";
     window.SupaLiveAnalysis.syncLivePanels(true);
     const moments = window.SupaSilentPostGame.reveal({ reason: "finished", message: "Preuve browser OFF" });
     const el = document.getElementById("supa-deep-coach-output");

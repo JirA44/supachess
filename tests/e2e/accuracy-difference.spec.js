@@ -23,5 +23,5 @@ test("precision comparison shows the point gap in session and game report", asyn
   });
 
   expect(result.session).toContain("Écart de précision : 4,70 points (EGMoon)");
-  expect(result.report).toContain("Écart de précision : 4,70 points (en faveur de EGMoon)");
+    expect(result.report).toContain("Écart de précision : 4,70 % (en faveur de EGMoon)");
 });
