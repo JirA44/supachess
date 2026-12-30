@@ -100,3 +100,32 @@ body :is(input,textarea)::placeholder { opacity: 1; color: currentColor; }
   }
   .board .sq[data-bubble-side] .board-bubble-eval:empty { display: none; }
 }
+@media (max-width: 760px), (pointer: coarse) {
+  .board .sq[data-bubble-side] .cdot-stack .cdot {
+    pointer-events: auto;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+}
+#candidate-move-tooltip.touch-detail {
+  left: 12px !important;
+  right: 12px;
+  top: auto !important;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  max-width: none;
+  white-space: normal;
+  text-align: center;
+  padding: 14px;
+}
+#candidate-move-tooltip.touch-detail::before { display: none; }
+
+/* La taille des pièces suit celle de chaque case, y compris sur les petits écrans. */
+.board { container-type: inline-size; }
+.board .sq .piece {
+  left: 6%; top: 6%; width: 88%; height: 88%;
+  font-size: 11.75cqi;
+  line-height: 1;
+}
+:root:is([data-piece-theme=club],[data-piece-theme=ivory]) #board .sq .piece {
+  left: 6%; top: 6%; width: 88%; height: 88%;
+}

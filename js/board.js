@@ -384,7 +384,7 @@ class BoardUI {
 
   render(chess) {
     // pedagogy arrows may be refreshed by experimental-moves each frame
-    if (activeCandidateTooltipAnchor) hideCandidateMoveTooltip();
+    if (activeCandidateTooltipAnchor && !document.getElementById("candidate-move-tooltip")?.classList.contains("touch-detail")) hideCandidateMoveTooltip();
     this._ensureCells();
     const board = chess.board();
     // Keep the last-move highlight independent from the two grading badges.
@@ -492,10 +492,25 @@ class BoardUI {
           : dot.title || "Coup candidat");
         if (moveSan) {
           bubble.tabIndex = 0;
-          bubble.addEventListener("pointerenter", () => showCandidateMoveTooltip(bubble, moveSan));
-          bubble.addEventListener("pointerleave", hideCandidateMoveTooltip);
-          bubble.addEventListener("focus", () => showCandidateMoveTooltip(bubble, moveSan));
-          bubble.addEventListener("blur", hideCandidateMoveTooltip);
+          bubble.addEventListener("pointerenter", (event) => {
+            if (event.pointerType !== "touch") showCandidateMoveTooltip(bubble, moveSan);
+          });
+          bubble.addEventListener("pointerleave", (event) => {
+            if (event.pointerType !== "touch") hideCandidateMoveTooltip();
+          });
+          bubble.addEventListener("click", (event) => {
+            event.stopPropagation();
+            if (event.pointerType !== "touch" && !window.matchMedia("(pointer: coarse)").matches) return;
+            const tooltip = document.getElementById("candidate-move-tooltip");
+            if (tooltip?.classList.contains("touch-detail") && tooltip.dataset.moveKey === sq + ":" + moveSan && !tooltip.hidden) hideCandidateMoveTooltip();
+            else showCandidateMoveTooltip(bubble, moveSan, true);
+          });
+          bubble.addEventListener("focus", () => {
+            if (!window.matchMedia("(pointer: coarse)").matches) showCandidateMoveTooltip(bubble, moveSan);
+          });
+          bubble.addEventListener("blur", () => {
+            if (!document.getElementById("candidate-move-tooltip")?.classList.contains("touch-detail")) hideCandidateMoveTooltip();
+          });
         }
         return bubble;
       });
@@ -691,7 +706,7 @@ class BoardUI {
 }
 
 let activeCandidateTooltipAnchor = null;
-function showCandidateMoveTooltip(anchor, moveSan) {
+function showCandidateMoveTooltip(anchor, moveSan, touch = false) {
   if (!anchor || !moveSan) return;
   let tooltip = document.getElementById("candidate-move-tooltip");
   if (!tooltip) {
@@ -703,9 +718,16 @@ function showCandidateMoveTooltip(anchor, moveSan) {
   }
   if (activeCandidateTooltipAnchor && activeCandidateTooltipAnchor !== anchor) activeCandidateTooltipAnchor.removeAttribute("aria-describedby");
   activeCandidateTooltipAnchor = anchor;
-  tooltip.textContent = "À jouer : " + moveSan;
+  tooltip.classList.toggle("touch-detail", touch);
+  tooltip.textContent = touch ? "Coup " + moveSan + " · " + anchor.textContent + " · Appuyer pour fermer" : "À jouer : " + moveSan;
   tooltip.hidden = false;
   tooltip.setAttribute("aria-hidden", "false");
+  if (touch) {
+    tooltip.dataset.moveKey = anchor.closest(".sq")?.dataset.square + ":" + moveSan;
+    activeCandidateTooltipAnchor = anchor;
+    anchor.setAttribute("aria-describedby", tooltip.id);
+    return;
+  }
   anchor.setAttribute("aria-describedby", tooltip.id);
   tooltip.style.left = "0px";
   tooltip.style.top = "0px";
@@ -729,6 +751,12 @@ function hideCandidateMoveTooltip() {
   if (tooltip) { tooltip.hidden = true; tooltip.setAttribute("aria-hidden", "true"); }
   if (activeCandidateTooltipAnchor) activeCandidateTooltipAnchor.removeAttribute("aria-describedby");
   activeCandidateTooltipAnchor = null;
+}
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("click", hideCandidateMoveTooltip);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideCandidateMoveTooltip();
+  });
 }
 
 function candidateDotsFromGroups(dotsBySquare) {
