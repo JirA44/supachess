@@ -35,8 +35,8 @@ class StockfishEngine {
     });
     this.ready.catch(() => {});
     this.readyTimer = setTimeout(() => {
-      this._failWorker(worker, this._error("Stockfish n’a pas terminé son initialisation dans les 30 secondes.", "ENGINE_STARTUP_TIMEOUT"));
-    }, 30000);
+      this._failWorker(worker, this._error("Stockfish n’a pas terminé son initialisation dans les 90 secondes.", "ENGINE_STARTUP_TIMEOUT"));
+    }, 90000);
     worker.onmessage = (event) => {
       if (this.worker === worker) this._onLine(String(event.data));
     };

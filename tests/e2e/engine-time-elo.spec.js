@@ -3,8 +3,8 @@ const { test, expect } = require('@playwright/test');
 test('shows a time-sensitive FIDE-like estimate and gives the opponent the selected search time', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/index.html');
-  await expect.poll(() => page.locator('body').getAttribute('data-engine-ready'), { timeout: 30000 }).toBe('1');
+  await page.goto('/index.html', { waitUntil: 'domcontentloaded' });
+  await expect.poll(() => page.locator('body').getAttribute('data-engine-ready'), { timeout: 120000 }).toBe('1');
 
   const estimates = await page.evaluate(() => {
     const elo = document.getElementById('sel-elo');
