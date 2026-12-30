@@ -40,7 +40,7 @@ test('notes mobiles à la jointure sans masquer le centre ni bloquer le toucher'
    for(const square of ['a1','h1','a8','h8','d2','e7']){
     const cell=boardUI.cells.get(square).cell;
     const rect=cell.getBoundingClientRect();
-    const el=cell.querySelector('.board-bubble-grade').parentElement;
+    const el=boardUI.cells.get(square).played;
     el.className='played-move-bubble tone-best';
     el.firstElementChild.textContent='10!';
     el.lastElementChild.textContent='+0.15';
@@ -48,6 +48,18 @@ test('notes mobiles à la jointure sans masquer le centre ni bloquer le toucher'
     const edge=rect.right>board.right-8?rect.left:rect.right;
     if(Math.abs((box.left+box.right)/2-edge)>1 || box.left<board.left || box.right>board.right || box.top<board.top || box.bottom>board.bottom || box.width>=rect.width || getComputedStyle(el).pointerEvents!=='none')errors.push({square,flipped,box:box.toJSON(),rect:rect.toJSON()});
     el.className='';
+    const stack=boardUI.cells.get(square).stack;
+    stack.className='cdot-stack multiple';
+    stack.replaceChildren(...['10!', '3?!', '8✓'].map(label=>{
+     const badge=document.createElement('span');
+     badge.className='cdot tone-best';
+     appendBoardBubbleText(badge,label,'+0.15');
+     return badge;
+    }));
+    const pile=stack.getBoundingClientRect();
+    if(pile.top<board.top || pile.bottom>board.bottom || pile.left<board.left || pile.right>board.right)errors.push({square,flipped,pile:pile.toJSON()});
+    stack.replaceChildren();
+    stack.className='';
    }
   }
   return errors;

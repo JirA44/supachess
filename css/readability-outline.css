@@ -39,7 +39,8 @@ svg text, .overlay-label {
   filter: sepia(.52) var(--piece-edge) drop-shadow(0 2px 1px #35241577) !important;
 }
 /* Le trait passe derrière les glyphes pour préserver les chiffres et la ponctuation. */
-body :is(.board-bubble-grade, .board-bubble-eval, .move-grade-rating,
+body :is(.board-bubble-grade, .board-bubble-eval, .move-grade-rating, .move-grade-rating b, .move-grade-rating small,
+  .move-grade-symbol, .review-grade-symbol,
   .move-grade-count-symbol, .move-grade-count-value, .mv-quality, .coord,
   .move-bubble strong, .move-bubble b, .move-bubble-result, .move-bubble-heading,
   .bad-move-marker, [data-grade-count], .candidate-move-tooltip) {
@@ -49,7 +50,8 @@ body :is(.board-bubble-grade, .board-bubble-eval, .move-grade-rating,
   font-variant-emoji: text;
 }
 body .sq :is(.board-bubble-grade, .board-bubble-eval, .coord, .bad-move-marker),
-body :is(.move-bubble-result, .move-bubble-heading, .move-grade-count-symbol, [data-grade-count]) {
+body :is(.move-grade-chip .move-grade-symbol, .move-grade-rating, .move-grade-rating b,
+  .move-grade-rating small, .review-grade-symbol, .move-bubble-result, .move-bubble-heading, .move-grade-count-symbol, [data-grade-count]) {
   color: #fff !important;
   -webkit-text-fill-color: #fff !important;
   opacity: 1;
@@ -89,5 +91,12 @@ body :is(input,textarea)::placeholder { opacity: 1; color: currentColor; }
     border-radius: 5px; pointer-events: none;
   }
   .board .sq[data-bubble-side] .cdot-stack { align-items: center; }
+  /* Une pile de trois notes peut dépasser deux rangées sur téléphone. */
+  .board .sq:is([data-bubble-row="0"], [data-bubble-row="1"]) > .cdot-stack.multiple {
+    top: 0; transform: translate(-50%, 0);
+  }
+  .board .sq:is([data-bubble-row="6"], [data-bubble-row="7"]) > .cdot-stack.multiple {
+    top: 100%; transform: translate(-50%, -100%);
+  }
   .board .sq[data-bubble-side] .board-bubble-eval:empty { display: none; }
 }
