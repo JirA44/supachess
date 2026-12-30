@@ -352,6 +352,8 @@ class BoardUI {
       const rank = Number(sq[1]);
       const visualRow = this.flipped ? rank - 1 : 8 - rank;
       const visualCol = this.flipped ? 7 - file : file;
+      state.cell.dataset.bubbleSide = visualCol === 7 ? "left" : "right";
+      state.cell.dataset.bubbleRow = String(visualRow);
       if (state.cell.style) state.cell.style.order = String(visualRow * 8 + visualCol);
       if (rails) continue;
       const showRank = visualCol === 7;

@@ -13,13 +13,13 @@ svg text, .overlay-label {
   paint-order: stroke fill;
 }
 .sq .piece.w, :root[data-piece-theme] .sq .piece.w {
-  -webkit-text-stroke: 0.9px #000;
+  -webkit-text-stroke: 1.8px #000;
   paint-order: stroke fill;
 }
 .sq .piece.b, :root[data-piece-theme] .sq .piece.b {
-  -webkit-text-stroke: 1.1px #fff;
+  -webkit-text-stroke: 1.6px #000;
   paint-order: stroke fill;
-  filter: drop-shadow(0 0 0.55px #000);
+  text-shadow: 0 0 2px #fff, 0 0 3px #fff;
 }
 #pgn-file { display: block; max-width: 100%; margin: 0.4rem 0; }
 #pgn-file-status { font-size: 0.85rem; }
@@ -27,4 +27,67 @@ svg text, .overlay-label {
 /* Outline the colored arrows without changing their meaning. */
 .engine-arrow-overlay, .pedagogy-arrow-overlay {
   filter: drop-shadow(0 0 0.6px #000);
+}
+
+/* Un bord extérieur suit la silhouette des pièces SVG, y compris pendant le glisser. */
+:root { --piece-edge: drop-shadow(.75px 0 0 #000) drop-shadow(-.75px 0 0 #000)
+    drop-shadow(0 .75px 0 #000) drop-shadow(0 -.75px 0 #000); }
+:root:is([data-piece-theme=club],[data-piece-theme=ivory]) #board .sq .piece {
+  filter: var(--piece-edge) drop-shadow(0 2px 1px #1115) !important;
+}
+:root[data-piece-theme=ivory] #board .sq .piece {
+  filter: sepia(.52) var(--piece-edge) drop-shadow(0 2px 1px #35241577) !important;
+}
+/* Le trait passe derrière les glyphes pour préserver les chiffres et la ponctuation. */
+body :is(.board-bubble-grade, .board-bubble-eval, .move-grade-rating,
+  .move-grade-count-symbol, .move-grade-count-value, .mv-quality, .coord,
+  .move-bubble strong, .move-bubble b, .move-bubble-result, .move-bubble-heading,
+  .bad-move-marker, [data-grade-count], .candidate-move-tooltip) {
+  -webkit-text-stroke: 1.65px #000 !important;
+  paint-order: stroke fill !important;
+  text-shadow: 0 1px 1px #000, 0 -1px 1px #000, 1px 0 1px #000, -1px 0 1px #000 !important;
+  font-variant-emoji: text;
+}
+body .sq :is(.board-bubble-grade, .board-bubble-eval, .coord, .bad-move-marker),
+body :is(.move-bubble-result, .move-bubble-heading, .move-grade-count-symbol, [data-grade-count]) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  opacity: 1;
+}
+body .sq .board-bubble-eval { font-weight: 800; font-size: max(.88em, 9px); }
+body .sq .board-bubble-grade { line-height: 1.15; }
+body .sq :is(.cdot, .preview-move-bubble, .played-move-bubble) {
+  box-shadow: inset 0 0 0 1px #000;
+}
+body :is(.site-footer, .site-footer a, .site-footer small, .site-footer span) {
+  opacity: 1;
+  line-height: 1.45;
+}
+body .site-footer :is(a, small, span) { font-size: max(.875rem, 13px); }
+body :is(input,textarea)::placeholder { opacity: 1; color: currentColor; }
+
+/* Sur petit écran, dégager la pièce en plaçant la note sur la jointure. */
+@media (max-width: 760px), (pointer: coarse) {
+  .board .sq[data-bubble-side] { overflow: visible !important; }
+  .board .sq[data-bubble-side] > :is(.played-move-bubble, .preview-move-bubble, .cdot-stack) {
+    left: 100%; right: auto; top: 0; bottom: auto;
+    transform: translate(-50%, -50%);
+    z-index: 8; width: max-content; max-width: none; overflow: visible;
+    pointer-events: none;
+  }
+  .board .sq[data-bubble-side=left] > :is(.played-move-bubble, .preview-move-bubble, .cdot-stack) {
+    left: 0; top: 100%;
+  }
+  .board .sq[data-bubble-row="0"][data-bubble-side=right] > :is(.played-move-bubble, .preview-move-bubble, .cdot-stack) {
+    transform: translate(-50%, 0);
+  }
+  .board .sq[data-bubble-row="7"][data-bubble-side=left] > :is(.played-move-bubble, .preview-move-bubble, .cdot-stack) {
+    transform: translate(-50%, -100%);
+  }
+  .board .sq[data-bubble-side] :is(.played-move-bubble, .preview-move-bubble, .cdot-stack .cdot) {
+    min-width: 0; padding: 1px 2px; font-size: 10px; align-items: center;
+    border-radius: 5px; pointer-events: none;
+  }
+  .board .sq[data-bubble-side] .cdot-stack { align-items: center; }
+  .board .sq[data-bubble-side] .board-bubble-eval:empty { display: none; }
 }
