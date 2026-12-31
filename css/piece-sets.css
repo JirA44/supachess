@@ -1,4 +1,18 @@
 /* Jeux vectoriels communs au plateau principal et aux leçons. */
+.position-editor { width: min(460px, calc(100vw - 24px)); max-height: 92dvh; overflow-y: auto; }
+.position-editor-palette { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.position-editor-palette button, .position-editor-board button {
+  display: grid; place-items: center; padding: 0; min-width: 0; cursor: pointer;
+}
+.position-editor-palette button { background: #39445b; border: 1px solid #8797b2; border-radius: 5px; }
+.position-editor-palette button[aria-pressed=true] { outline: 2px solid #75e8d1; }
+.position-editor-palette img, .position-editor-board img { width: 90%; height: auto; aspect-ratio: 1; pointer-events: none; }
+.position-editor-board { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); aspect-ratio: 1; }
+.position-editor-board button { border: 0; border-radius: 0; aspect-ratio: 1; }
+.position-editor-board .light { background: #d3e2ed; }
+.position-editor-board .dark { background: #6388a8; }
+.position-editor-board button:focus-visible { outline: 3px solid #ffdc65; outline-offset: -3px; }
+.position-editor fieldset { display: flex; flex-wrap: wrap; gap: 8px; }
 .board { container-type: inline-size; }
 .board .sq .piece { left: 6%; top: 6%; width: 88%; height: 88%; font-size: 11.75cqi; line-height: 1; }
 :root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory],[data-piece-theme=tournament]) .board .sq .piece {
