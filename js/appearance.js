@@ -21,6 +21,7 @@
     { id: "midnight", label: "Minuit cyan", swatch: ["#020106", "#0d1d59", "#38bdf8"] },
   ];
   const pieceThemes = [
+    { id:"tournament", label:"Tournoi", sample:"♞" },
     { id:"club", label:"Club", sample:"♞" },
     { id:"ivory", label:"Ivoire", sample:"♞" },
     { id:"classic", label:"Classique", sample:"♞" },
@@ -220,8 +221,11 @@
       button.setAttribute("aria-label", theme.label);
       button.setAttribute("aria-pressed", String(current.pieces === theme.id));
       button.innerHTML = '<span class="piece-theme-sample" aria-hidden="true">♞♙</span><span class="appearance-choice-label">'+theme.label+'</span>';
-      if (["club","ivory"].includes(theme.id)) {
-        button.querySelector(".piece-theme-sample").innerHTML = '<img width="34" height="34" alt="" src="assets/pieces/bN.svg"><img width="34" height="34" alt="" src="assets/pieces/wP.svg">';
+      if (["tournament","club","ivory","classic"].includes(theme.id)) {
+        const folder = theme.id === "tournament" ? "assets/pieces/tournament/" : "assets/pieces/";
+        button.querySelector(".piece-theme-sample").innerHTML = '<img width="34" height="34" alt="" src="' + folder + 'bN.svg"><img width="34" height="34" alt="" src="' + folder + 'wP.svg">';
+      } else {
+        button.querySelector(".piece-theme-sample").textContent = "♞♙";
       }
       pieceRoot.appendChild(button);
     });
