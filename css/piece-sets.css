@@ -1,0 +1,39 @@
+/* Jeux vectoriels communs au plateau principal et aux leçons. */
+.board { container-type: inline-size; }
+.board .sq .piece { left: 6%; top: 6%; width: 88%; height: 88%; font-size: 11.75cqi; line-height: 1; }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory],[data-piece-theme=tournament]) .board .sq .piece {
+  left: 6%; top: 6%; width: 88%; height: 88%;
+  background: var(--figure) center / contain no-repeat;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+  filter: var(--piece-edge, drop-shadow(0 1px 1px #0008));
+}
+:root[data-piece-theme=ivory] .board .sq .piece {
+  filter: sepia(.52) var(--piece-edge, drop-shadow(0 1px 1px #0008));
+}
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wp] { --figure: url(../assets/pieces/wP.svg); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wn] { --figure: url(../assets/pieces/wN.svg); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wb] { --figure: url(../assets/pieces/wB.svg); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wr] { --figure: url(../assets/pieces/wR.svg); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wq] { --figure: url(../assets/pieces/wQ.svg); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wk] { --figure: url(../assets/pieces/wK.svg); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=bp] { --figure: url(../assets/pieces/bP.svg); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=bn] { --figure: url(../assets/pieces/bN.svg); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=bb] { --figure: url(../assets/pieces/bB.svg); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=br] { --figure: url(../assets/pieces/bR.svg); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=bq] { --figure: url(../assets/pieces/bQ.svg); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=bk] { --figure: url(../assets/pieces/bK.svg); }
+:root[data-piece-theme=tournament] .board [data-figure=wp] { --figure: url(../assets/pieces/tournament/wP.svg); }
+:root[data-piece-theme=tournament] .board [data-figure=wn] { --figure: url(../assets/pieces/tournament/wN.svg); }
+:root[data-piece-theme=tournament] .board [data-figure=wb] { --figure: url(../assets/pieces/tournament/wB.svg); }
+:root[data-piece-theme=tournament] .board [data-figure=wr] { --figure: url(../assets/pieces/tournament/wR.svg); }
+:root[data-piece-theme=tournament] .board [data-figure=wq] { --figure: url(../assets/pieces/tournament/wQ.svg); }
+:root[data-piece-theme=tournament] .board [data-figure=wk] { --figure: url(../assets/pieces/tournament/wK.svg); }
+:root[data-piece-theme=tournament] .board [data-figure=bp] { --figure: url(../assets/pieces/tournament/bP.svg); }
+:root[data-piece-theme=tournament] .board [data-figure=bn] { --figure: url(../assets/pieces/tournament/bN.svg); }
+:root[data-piece-theme=tournament] .board [data-figure=bb] { --figure: url(../assets/pieces/tournament/bB.svg); }
+:root[data-piece-theme=tournament] .board [data-figure=br] { --figure: url(../assets/pieces/tournament/bR.svg); }
+:root[data-piece-theme=tournament] .board [data-figure=bq] { --figure: url(../assets/pieces/tournament/bQ.svg); }
+:root[data-piece-theme=tournament] .board [data-figure=bk] { --figure: url(../assets/pieces/tournament/bK.svg); }

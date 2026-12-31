@@ -35,6 +35,21 @@
     .lesson-embedded .embedded-lesson-return { justify-self: start; }
   </style>
 <link rel="stylesheet" href="css/readability-outline.css?v=7">
+  <link rel="stylesheet" href="css/piece-sets.css?v=1">
+  <script>
+    function syncLessonPieceTheme() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("supachess-board-appearance-v1") || "{}");
+      document.documentElement.dataset.pieceTheme =
+        ["tournament", "club", "ivory", "classic", "bold", "outline", "flat", "carved"].includes(saved.pieces)
+          ? saved.pieces : "classic";
+    } catch (_) { document.documentElement.dataset.pieceTheme = "classic"; }
+    }
+    syncLessonPieceTheme();
+    window.addEventListener("storage", (event) => {
+      if (event.key === "supachess-board-appearance-v1") syncLessonPieceTheme();
+    });
+  </script>
 </head>
 <body class="lesson-mode" data-analysis-surface="analysis">
   <header class="topbar lesson-topbar">
