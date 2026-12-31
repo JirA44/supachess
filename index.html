@@ -154,7 +154,7 @@
 <link rel="stylesheet" href="css/supachess-no-grey.css?v=no-grey-contrast-20261224&qa=20261228-v1">
 <link rel="stylesheet" href="css/site-themes.css?v=site-themes-contrast-20261227">
 <link rel="stylesheet" href="css/atelier.css">
-<link rel="stylesheet" href="css/readability-outline.css?v=7">
+<link rel="stylesheet" href="css/readability-outline.css?v=8">
 <link rel="stylesheet" href="css/workspace-layout.css?v=1&revision=20261228-v3">
 </head>
 <body class="supachess-pro-layout" data-analysis-surface="game">
@@ -220,6 +220,7 @@
         <p id="clock-control-status" class="clock-control-status sc-clock-control-status" aria-live="polite">Temps de réflexion illimité pour chaque joueur.</p>
       </section>
       <div class="sc-utility-bar board-controls">
+        <button id="btn-position-export" class="btn" type="button">Partager la position</button>
         <button id="btn-undo" class="btn" type="button" title="1 missclick autorisé par partie — annuler ton dernier demi-coup">↩ Annuler</button>
         <div id="nav-ply-bar" class="nav-ply-bar" role="toolbar" aria-label="Navigation par demi-coup">
           <button id="btn-nav-start" class="btn" type="button" aria-label="Début de la partie" title="Début de partie (Flèche Haut / Début)">⏮</button>
@@ -938,6 +939,7 @@
 </script>
 <script src="js/no-grey-audit.js?v=no-grey-audit-20261223-v2"></script>
 <script src="js/workspace-layout.js?v=1&revision=20261228-v3"></script>
+<script src="js/position-export.js?v=1"></script>
 <script>
 (() => {
   const fileInput = document.getElementById("pgn-file");
