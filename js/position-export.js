@@ -68,4 +68,54 @@
     }
   });
   dialog.addEventListener("close", () => trigger.focus());
+
+  const importTrigger = document.getElementById("btn-fen");
+  if (!importTrigger) return;
+  const importer = document.createElement("dialog");
+  importer.className = "position-export-dialog";
+  importer.setAttribute("aria-label", "Importer une position FEN");
+  importer.innerHTML = `
+    <form>
+      <h2>Importer une position FEN</h2>
+      <p>Colle une position complète. Le chargement remplacera le plateau actuel.</p>
+      <label for="position-import-text">Position FEN</label>
+      <textarea id="position-import-text" rows="3" spellcheck="false" required></textarea>
+      <div class="position-export-formats">
+        <button type="button" class="btn" data-current-fen>Utiliser la position actuelle</button>
+        <button type="submit" class="btn">Charger le plateau</button>
+        <button type="button" class="btn" data-close-import>Annuler</button>
+      </div>
+      <p role="status" aria-live="polite"></p>
+    </form>`;
+  document.body.appendChild(importer);
+  const input = importer.querySelector("textarea");
+  const importStatus = importer.querySelector("[role=status]");
+  importTrigger.addEventListener("click", () => {
+    input.value = "";
+    importStatus.textContent = "";
+    input.removeAttribute("aria-invalid");
+    importer.showModal();
+  });
+  importer.querySelector("[data-current-fen]").addEventListener("click", () => {
+    input.value = state.chess.fen();
+    input.removeAttribute("aria-invalid");
+    importStatus.textContent = "";
+    input.focus();
+  });
+  importer.querySelector("[data-close-import]").addEventListener("click", () => importer.close());
+  importer.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const fen = input.value.trim().replace(/\s+/g, " ");
+    const probe = new Chess();
+    const validation = probe.validate_fen(fen);
+    if (!validation.valid) {
+      input.setAttribute("aria-invalid", "true");
+      importStatus.textContent = "FEN invalide. Vérifie les six champs, les huit rangées et la couleur au trait.";
+      input.focus();
+      return;
+    }
+    if (window.SupaChessLoadFen?.(fen)) importer.close();
+    else importStatus.textContent = "Impossible de charger cette position.";
+  });
+  importer.addEventListener("close", () => importTrigger.focus());
 })();

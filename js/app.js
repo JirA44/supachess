@@ -3085,11 +3085,10 @@ $("btn-pgn").addEventListener("click", () => {
   a.click();
   URL.revokeObjectURL(a.href);
 });
-$("btn-fen").addEventListener("click", () => {
-  const fen = prompt("Collez une position FEN :");
-  if (!fen) return;
+window.SupaChessLoadFen = function(fen) {
+  if (typeof fen !== "string" || !fen.trim()) return false;
   const test = new Chess();
-  if (!test.load(fen.trim())) { alert("FEN invalide."); return; }
+  if (!test.load(fen.trim())) return false;
   state.gen++;
   moveFeedback.clear();
   state.chess = new Chess(fen.trim());
@@ -3106,7 +3105,8 @@ $("btn-fen").addEventListener("click", () => {
   hideCoach();
   renderAll();
   startTurn();
-});
+  return true;
+};
 
 function notifySupaCoachBrain(payload) {
   try {

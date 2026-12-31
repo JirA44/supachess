@@ -10,7 +10,7 @@ test("exporte la position et la partie du plateau", async ({ page }) => {
   await page.goto("/index.html", { waitUntil: "domcontentloaded" });
   const expected = await page.evaluate(() => ({ fen: state.chess.fen(), pgn: state.chess.pgn() || "*" }));
   await page.locator("#btn-position-export").click();
-  const dialog = page.locator(".position-export-dialog");
+  const dialog = page.locator(".position-export-dialog[open]");
   await expect(dialog).toBeVisible();
   await expect(dialog.locator("textarea")).toHaveValue(expected.fen);
   await dialog.getByRole("button", { name: "Partie PGN" }).click();
