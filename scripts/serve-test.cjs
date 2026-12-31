@@ -17,4 +17,4 @@ http.createServer((req, res) => {
     res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream" });
     fs.createReadStream(file).on("error", () => res.destroy()).pipe(res);
   });
-}).listen(4173, "127.0.0.1");
+}).listen(Number(process.env.SUPACHESS_TEST_PORT) || 4173, "127.0.0.1");

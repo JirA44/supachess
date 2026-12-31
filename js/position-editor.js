@@ -25,6 +25,8 @@
         <label><input type="checkbox" value="q"> Noirs grand</label>
       </fieldset>
       <div class="position-export-formats">
+        <button type="button" class="btn" data-undo title="Ctrl+Z">Annuler</button>
+        <button type="button" class="btn" data-redo title="Ctrl+Y ou Ctrl+Maj+Z">Rétablir</button>
         <button type="button" class="btn" data-clear>Vider</button>
         <button type="submit" class="btn">Charger cette position</button>
         <button type="button" class="btn" data-back>Retour</button>
@@ -40,6 +42,54 @@
   const pieces = ["wP", "wN", "wB", "wR", "wQ", "wK", "bP", "bN", "bB", "bR", "bQ", "bK"];
   const names = { P: "pion", N: "cavalier", B: "fou", R: "tour", Q: "dame", K: "roi" };
   let selected = "wP", squares = {}, counters = ["0", "1"], enPassant = "-", previous = "";
+  const undoButton = editor.querySelector("[data-undo]");
+  const redoButton = editor.querySelector("[data-redo]");
+  let history = [], historyIndex = -1;
+  function snapshot() {
+    return { squares: { ...squares }, turn: turn.value, rights: rights.map(b => b.checked),
+      counters: [...counters], enPassant };
+  }
+  function updateHistoryButtons() {
+    undoButton.disabled = historyIndex <= 0;
+    redoButton.disabled = historyIndex >= history.length - 1;
+  }
+  function record() {
+    const current = snapshot();
+    if (JSON.stringify(current) !== JSON.stringify(history[historyIndex])) {
+      history.splice(historyIndex + 1);
+      history.push(current);
+      if (history.length > 100) history.shift();
+      historyIndex = history.length - 1;
+    }
+    updateHistoryButtons();
+  }
+  function restore(index) {
+    if (index < 0 || index >= history.length) return;
+    const active = document.activeElement;
+    const squareIndex = [...grid.children].indexOf(active);
+    historyIndex = index;
+    const saved = history[index];
+    squares = { ...saved.squares };
+    turn.value = saved.turn;
+    rights.forEach((b, i) => { b.checked = saved.rights[i]; });
+    counters = [...saved.counters];
+    enPassant = saved.enPassant;
+    drawGrid();
+    status.textContent = "";
+    updateHistoryButtons();
+    if (squareIndex >= 0) grid.children[squareIndex].focus({ preventScroll: true });
+    else if (active === undoButton && undoButton.disabled) redoButton.focus();
+    else if (active === redoButton && redoButton.disabled) undoButton.focus();
+  }
+  undoButton.onclick = () => restore(historyIndex - 1);
+  redoButton.onclick = () => restore(historyIndex + 1);
+  editor.addEventListener("keydown", event => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (key !== "z" && key !== "y") return;
+    event.preventDefault();
+    restore(historyIndex + (key === "y" || event.shiftKey ? 1 : -1));
+  });
   const name = (p) => p ? names[p[1]] + (p[0] === "w" ? " blanc" : " noir") : "Vide";
   function image(p) {
     const img = document.createElement("img");
@@ -73,6 +123,7 @@
         if (selected === "erase") delete squares[square];
         else squares[square] = selected;
         enPassant = "-";
+        record();
         const index = (8 - rank) * 8 + file;
         drawGrid();
         grid.children[index].focus();
@@ -113,6 +164,9 @@
     rights.forEach(b => { b.checked = fields[2].includes(b.value); });
     enPassant = fields[3];
     counters = fields.slice(4, 6);
+    history = [];
+    historyIndex = -1;
+    record();
     status.textContent = "";
     drawPalette();
     drawGrid();
@@ -124,6 +178,7 @@
     rights.forEach(b => { b.checked = false; });
     enPassant = "-";
     counters = ["0", "1"];
+    record();
     drawGrid();
   };
   function back() {
@@ -132,7 +187,8 @@
     input.value = previous;
   }
   editor.querySelector("[data-back]").onclick = back;
-  turn.addEventListener("change", () => { enPassant = "-"; });
+  turn.addEventListener("change", () => { enPassant = "-"; record(); });
+  rights.forEach(b => b.addEventListener("change", record));
   editor.addEventListener("cancel", (event) => { event.preventDefault(); back(); });
   editor.querySelector("form").onsubmit = (event) => {
     event.preventDefault();

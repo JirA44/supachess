@@ -12,12 +12,12 @@
     return alpha > 0.04 && Math.max(r, g, b) - Math.min(r, g, b) <= 50
       && (r + g + b) / 3 > 18 && (r + g + b) / 3 < 238;
   };
-  function skipProfileOverview(el) {
-    return !!(el && (el.id === "profile-domain-overview" || (el.closest && el.closest("#profile-domain-overview"))));
+  function skipColorAudit(el) {
+    return !!(el && el.closest && el.closest("#profile-domain-overview, .position-editor-board, .position-editor-palette"));
   }
   function auditElement(el) {
     if (!el || el.nodeType !== 1 || !el.style) return;
-    if (skipProfileOverview(el)) return;
+    if (skipColorAudit(el)) return;
     let cs;
     try { cs = getComputedStyle(el); } catch (_) { return; }
     if (isNeutral(cs.backgroundColor)) {

@@ -1,5 +1,58 @@
 const { test, expect } = require("@playwright/test");
 
+test("l’éditeur reste utilisable sur un petit écran", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/index.html", { waitUntil: "domcontentloaded" });
+  await page.locator("#btn-fen").evaluate(b => b.click());
+  await page.getByRole("button", { name: "Éditer sur un échiquier" }).click();
+  const editor = page.getByRole("dialog", { name: "Éditeur de position" });
+  const board = editor.locator(".position-editor-board");
+  const box = await board.boundingBox();
+  await page.evaluate(() => window.SupaChessPurgeGreys?.(document));
+  expect(box.width).toBeLessThanOrEqual(390);
+  expect(Math.abs(box.width - box.height)).toBeLessThan(2);
+  await expect(board.locator("button.light").first()).toHaveCSS("background-color", "rgb(211, 226, 237)");
+  await expect(board.locator("button.dark").first()).toHaveCSS("background-color", "rgb(99, 136, 168)");
+  const dialogBox = await editor.boundingBox();
+  expect(Math.abs(dialogBox.x + dialogBox.width / 2 - 195)).toBeLessThan(3);
+  await page.screenshot({ path: testInfo.outputPath("position-editor-mobile.png") });
+  await editor.getByRole("button", { name: "Vider" }).click();
+  await editor.getByRole("button", { name: "roi blanc" }).click();
+  await editor.getByRole("button", { name: "e1 · Vide", exact: true }).click();
+  await editor.getByRole("button", { name: "Annuler" }).click();
+  await expect(editor.getByRole("button", { name: "e1 · Vide", exact: true })).toBeVisible();
+});
+
+test("l’historique restaure les cases, le trait et les droits de roque", async ({ page }) => {
+  await page.goto("/index.html", { waitUntil: "domcontentloaded" });
+  await page.locator("#btn-fen").evaluate(b => b.click());
+  await page.getByRole("button", { name: "Éditer sur un échiquier" }).click();
+  const editor = page.getByRole("dialog", { name: "Éditeur de position" });
+  const undo = editor.getByRole("button", { name: "Annuler" });
+  const redo = editor.getByRole("button", { name: "Rétablir" });
+  await expect(undo).toBeDisabled();
+  await expect(redo).toBeDisabled();
+  await editor.getByRole("button", { name: "Vider" }).click();
+  await editor.getByRole("button", { name: "roi blanc" }).click();
+  await editor.getByRole("button", { name: "e1 · Vide", exact: true }).click();
+  await page.keyboard.press("Control+z");
+  await expect(editor.getByRole("button", { name: "e1 · Vide", exact: true })).toBeVisible();
+  await page.keyboard.press("Control+y");
+  await expect(editor.getByRole("button", { name: "e1 · roi blanc", exact: true })).toBeFocused();
+  await undo.click();
+  await redo.click();
+  await expect(editor.getByRole("button", { name: "e1 · roi blanc", exact: true })).toBeVisible();
+  await editor.locator("[data-turn]").selectOption("b");
+  await undo.click();
+  await expect(editor.locator("[data-turn]")).toHaveValue("w");
+  await editor.getByLabel("Blancs petit").check();
+  await expect(redo).toBeDisabled();
+  await undo.click();
+  await expect(editor.getByLabel("Blancs petit")).not.toBeChecked();
+  await page.keyboard.press("Control+Shift+z");
+  await expect(editor.getByLabel("Blancs petit")).toBeChecked();
+});
+
 test("l’éditeur place des pièces et valide la position avant chargement", async ({ page }) => {
   await page.goto("/index.html", { waitUntil: "domcontentloaded" });
   const initial = await page.evaluate(() => state.chess.fen());

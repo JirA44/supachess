@@ -10,6 +10,7 @@
     const nodes = scope.querySelectorAll ? scope.querySelectorAll("*") : [];
     nodes.forEach((el) => {
       if (!el || el.nodeType !== 1) return;
+      if (el.closest(".position-editor-board, .position-editor-palette")) return;
       let bg = "";
       try { bg = getComputedStyle(el).backgroundColor; } catch (_) { return; }
       const match = String(bg || "").match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
