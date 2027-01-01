@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const path = require("node:path");
-const { buildPositions, checkAttempt, practiceKey, restorePositions, createPracticeStore } = require("../js/review-pv.js");
+const { buildPositions, checkAttempt, practiceKey, restorePositions, createPracticeStore, selectLibraryEntries } = require("../js/review-pv.js");
 const source = fs.readFileSync(path.join(__dirname, "../vendor/chess.js"), "utf8");
 const Chess = vm.runInNewContext(source + "\nChess");
 
@@ -95,4 +95,31 @@ test("restores only complete legal saved lines", () => {
   assert.equal(restorePositions("not json", Chess).length, 0);
   assert.equal(restorePositions(JSON.stringify([positions[0].fen, "e2e5"]), Chess).length, 0);
   assert.equal(restorePositions(JSON.stringify([positions[0].fen, ...Array(13).fill("e2e4")]), Chess).length, 0);
+});
+
+test("removes and restores a saved entry without overwriting existing entries", () => {
+  let raw = null;
+  const store = createPracticeStore(() => ({ getItem: () => raw, setItem: (_, value) => { raw = value; } }), () => 123);
+  store.save("first", 2, { completed: 1, best: { correct: 2, total: 2 } });
+  store.save("second", 2, { progress: { index: 1, correct: 1 } });
+  const removed = store.remove("first");
+  assert.equal(store.read("first", 2).completed, 0);
+  assert.equal(store.restore(removed), true);
+  assert.equal(store.read("first", 2).best.correct, 2);
+  assert.equal(store.updatedAt("first"), 123);
+  assert.equal(store.restore(removed), false);
+  assert.equal(store.read("second", 2).progress.index, 1);
+});
+
+test("filters and sorts all saved lines by progress and last score", () => {
+  const entries = [
+    { key: "a", updatedAt: 3, saved: { completed: 1, last: { correct: 2, total: 2 } } },
+    { key: "b", updatedAt: 2, saved: { completed: 1, last: { correct: 0, total: 2 } } },
+    { key: "c", updatedAt: 4, saved: { completed: 0, progress: { index: 1 }, last: null } }
+  ];
+  assert.deepEqual(selectLibraryEntries(entries, "all", "recent").map(e => e.key), ["c", "a", "b"]);
+  assert.deepEqual(selectLibraryEntries(entries, "all", "score").map(e => e.key), ["b", "a", "c"]);
+  assert.deepEqual(selectLibraryEntries(entries, "review").map(e => e.key), ["b"]);
+  assert.deepEqual(selectLibraryEntries(entries, "progress").map(e => e.key), ["c"]);
+  assert.deepEqual(selectLibraryEntries(entries, "completed").map(e => e.key), ["a", "b"]);
 });

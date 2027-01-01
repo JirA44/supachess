@@ -99,3 +99,46 @@ test('resume an interrupted variation and keep the result after reload', async (
   await expect(page.locator('#review-pv-saved-result')).toContainText('Meilleur 2/2');
   await expect(page.locator('#review-pv-resume')).toBeHidden();
 });
+
+test('library filters more than ten lines, previews and undoes removal', async ({ page }) => {
+  test.setTimeout(180000);
+  await page.goto('/index.html');
+  await expect(page.locator('body')).toHaveAttribute('data-engine-ready', '1', { timeout: 30000 });
+  await page.evaluate(() => {
+    localStorage.setItem('supachess-level-diagnostic', JSON.stringify({ active: false, completed: true }));
+    newGame({ unassisted: false });
+    const chess = new Chess();
+    const fen = chess.fen();
+    const entries = chess.moves({ verbose: true }).slice(0, 12).map((move, i) => {
+      const progress = i % 3 === 0;
+      const score = i % 2;
+      return {
+        key: JSON.stringify([fen, move.from + move.to]), updatedAt: 1700000000000 + i,
+        completed: progress ? 0 : 1,
+        progress: progress ? { index: 0, correct: 0 } : null,
+        best: progress ? null : { correct: score, total: 1 },
+        last: progress ? null : { correct: score, total: 1, hints: 0, differences: 0, at: 1700000000000 + i }
+      };
+    });
+    localStorage.setItem('supachess-review-practice-v1', JSON.stringify(entries));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'supachess-review-practice-v1' }));
+  });
+  await page.click('#sc-tab-analysis-btn');
+  await page.locator('#review-pv-library summary').click();
+  const rows = page.locator('.review-pv-library-row');
+  await expect(rows).toHaveCount(12);
+  await page.selectOption('#review-pv-library-filter', 'progress');
+  await expect(rows).toHaveCount(4);
+  await page.selectOption('#review-pv-library-filter', 'review');
+  await expect(rows).toHaveCount(4);
+  await page.selectOption('#review-pv-library-sort', 'score');
+  await rows.first().getByRole('button', { name: 'Explorer' }).click();
+  await expect(page.locator('#review-pv-meta')).toContainText('Variante enregistrée');
+  await expect(page.locator('#review-pv-position')).toContainText('Position initiale');
+  await rows.first().getByRole('button', { name: 'Retirer' }).click();
+  await rows.first().getByRole('button', { name: 'Confirmer le retrait' }).click();
+  await expect(rows).toHaveCount(3);
+  await page.click('#review-pv-library-undo');
+  await expect(rows).toHaveCount(4);
+  await expect(page.locator('#review-pv-library-status')).toContainText('restaurée');
+});

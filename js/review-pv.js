@@ -85,20 +85,66 @@
       } catch (_) { persistent = false; }
       return memory;
     }
+    function writeEntries(entries) {
+      memory = entries.slice(0, 30);
+      try { getStorage().setItem(storageKey, JSON.stringify(memory)); persistent = true; }
+      catch (_) { persistent = false; }
+    }
     return {
       keys() { return readEntries().map(item => item.key).filter(key => key.length <= 4096); },
+      updatedAt(key) { return countTimestamp(readEntries().find(item => item.key === key)?.updatedAt); },
+      list() {
+        return readEntries().flatMap(item => {
+          if (item.key.length > 4096) return [];
+          try {
+            const parts = JSON.parse(item.key);
+            if (!Array.isArray(parts) || parts.length < 2 || parts.length > 13) return [];
+            return [{ key: item.key, updatedAt: countTimestamp(item.updatedAt), saved: normalize(item, parts.length - 1) }];
+          } catch (_) { return []; }
+        });
+      },
       read(key, total) {
         return normalize(readEntries().find(item => item.key === key), total);
       },
       save(key, total, entry) {
         const entries = readEntries().filter(item => item.key !== key);
         entries.unshift({ key, ...normalize(entry, total), updatedAt: now() });
-        memory = entries.slice(0, 30);
-        try { getStorage().setItem(storageKey, JSON.stringify(memory)); persistent = true; }
-        catch (_) { persistent = false; }
+        writeEntries(entries);
+      },
+      remove(key) {
+        const entries = readEntries();
+        const removed = entries.find(item => item.key === key);
+        if (removed) writeEntries(entries.filter(item => item.key !== key));
+        return removed || null;
+      },
+      restore(entry) {
+        if (!entry || typeof entry.key !== "string") return false;
+        const entries = readEntries();
+        if (entries.length >= 30 || entries.some(item => item.key === entry.key)) return false;
+        writeEntries([entry, ...entries].sort((a, b) => countTimestamp(b.updatedAt) - countTimestamp(a.updatedAt)));
+        return true;
       },
       isPersistent() { return persistent; }
     };
+  }
+
+  function selectLibraryEntries(entries, filter = "all", sort = "recent") {
+    const filtered = entries.filter(({ saved }) => {
+      if (filter === "progress") return Boolean(saved.progress);
+      if (filter === "completed") return saved.completed > 0;
+      if (filter === "review") return Boolean(saved.last && saved.last.correct < saved.last.total);
+      return true;
+    });
+    const score = entry => entry.saved.last ? entry.saved.last.correct / entry.saved.last.total : null;
+    return filtered.sort((a, b) => {
+      if (sort === "score") {
+        const x = score(a), y = score(b);
+        if (x !== null && y !== null && x !== y) return x - y;
+        if (x === null && y !== null) return 1;
+        if (x !== null && y === null) return -1;
+      }
+      return b.updatedAt - a.updatedAt;
+    });
   }
 
   function createViewer(win, ChessCtor) {
@@ -123,9 +169,13 @@
     const library = doc.getElementById("review-pv-library");
     const libraryList = doc.getElementById("review-pv-library-list");
     const libraryStatus = doc.getElementById("review-pv-library-status");
+    const libraryFilter = doc.getElementById("review-pv-library-filter");
+    const librarySort = doc.getElementById("review-pv-library-sort");
+    const libraryCount = doc.getElementById("review-pv-library-count");
+    const undoRemoval = doc.getElementById("review-pv-library-undo");
     const store = createPracticeStore(() => win.localStorage);
     const restoredCache = new Map();
-    let positions = [], index = 0, practice = null, lineKey = null;
+    let positions = [], index = 0, practice = null, lineKey = null, pendingRemoval = null, removedEntry = null;
     const pieceNames = { p: "pion", n: "cavalier", b: "fou", r: "tour", q: "dame", k: "roi" };
 
     function say(message) {
@@ -157,25 +207,39 @@
 
     function updateLibrary() {
       if (!library || !libraryList) return;
-      const entries = store.keys().map(key => ({ key, positions: restoredLine(key) }))
-        .filter(entry => entry.positions.length > 1).slice(0, 10);
+      const entries = store.list().map(entry => ({ ...entry, positions: restoredLine(entry.key) }))
+        .filter(entry => entry.positions.length > 1);
+      const visible = selectLibraryEntries(entries, libraryFilter.value, librarySort.value);
       libraryList.replaceChildren();
-      library.hidden = entries.length === 0;
-      entries.forEach(entry => {
+      library.hidden = entries.length === 0 && !removedEntry;
+      libraryCount.textContent = visible.length + "/" + entries.length + " variante(s)";
+      undoRemoval.hidden = !removedEntry;
+      visible.forEach(entry => {
         const total = entry.positions.length - 1;
-        const saved = store.read(entry.key, total);
+        const saved = entry.saved;
         const row = doc.createElement("div");
         row.className = "review-pv-library-row";
+        row.setAttribute("role", "group");
         const label = doc.createElement("span");
         const fenParts = entry.positions[0].fen.split(" ");
+        const date = entry.updatedAt ? new Date(entry.updatedAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "";
         label.textContent = "Position " + fenParts[5] + (fenParts[1] === "w" ? "." : "...") +
           " · " + total + " demi-coups" + (saved.progress ? " · reprise " + (saved.progress.index + 1) : "") +
-          (saved.best ? " · meilleur " + saved.best.correct + "/" + saved.best.total : "");
-        const button = doc.createElement("button");
-        button.type = "button";
-        button.className = "btn";
-        button.textContent = saved.progress ? "Reprendre" : "Refaire";
-        button.addEventListener("click", () => {
+          (saved.last ? " · dernier " + saved.last.correct + "/" + saved.last.total : "") + (date ? " · " + date : "");
+        row.setAttribute("aria-label", label.textContent);
+        const actions = doc.createElement("div");
+        actions.className = "review-pv-library-actions";
+        function action(text, handler, disabled = false) {
+          const button = doc.createElement("button");
+          button.type = "button";
+          button.className = "btn";
+          button.textContent = text;
+          button.disabled = disabled;
+          button.addEventListener("click", handler);
+          actions.appendChild(button);
+          return button;
+        }
+        function open(preview) {
           const ended = typeof state !== "undefined" && (state.phase === "gameover" || state.abandoned || state.stopped);
           if (!ended && typeof win.isUnassistedAidLockActive === "function" && win.isUnassistedAidLockActive()) {
             libraryStatus.textContent = "Termine la partie sans aide avant d’ouvrir un entraînement.";
@@ -185,9 +249,34 @@
           stopPractice();
           if (explanation) explanation.hidden = true;
           viewer.show(entry.positions[0].fen, { pv: entry.positions.slice(1).map(p => p.uci), saved: true });
-          startPractice(Boolean(saved.progress));
-        });
-        row.append(label, button);
+          if (preview) toggle.focus();
+          else startPractice(Boolean(saved.progress));
+        }
+        action("Explorer", () => open(true));
+        action(saved.progress ? "Reprendre" : "Refaire", () => open(false));
+        if (pendingRemoval === entry.key) {
+          const confirm = action("Confirmer le retrait", () => {
+            if (practice && lineKey === entry.key) return;
+            const removed = store.remove(entry.key);
+            if (removed) {
+              removedEntry = removed;
+              if (lineKey === entry.key) viewer.clear();
+            }
+            pendingRemoval = null;
+            libraryStatus.textContent = removed ? "Variante retirée. Tu peux annuler le retrait." : "Variante déjà retirée.";
+            updateLibrary();
+            if (removedEntry) undoRemoval.focus();
+          });
+          confirm.dataset.libraryConfirm = "true";
+          action("Annuler", () => { pendingRemoval = null; updateLibrary(); });
+        } else {
+          action("Retirer", () => {
+            pendingRemoval = entry.key;
+            updateLibrary();
+            libraryList.querySelector("[data-library-confirm]")?.focus();
+          }, Boolean(practice && lineKey === entry.key));
+        }
+        row.append(label, actions);
         libraryList.appendChild(row);
       });
     }
@@ -458,6 +547,22 @@
         updateLibrary();
       }
     });
+    [libraryFilter, librarySort].forEach(control => control?.addEventListener("change", () => {
+      pendingRemoval = null;
+      libraryStatus.textContent = "";
+      updateLibrary();
+    }));
+    undoRemoval?.addEventListener("click", () => {
+      if (!removedEntry) return;
+      if (store.restore(removedEntry)) {
+        removedEntry = null;
+        libraryStatus.textContent = "Variante restaurée.";
+      } else {
+        libraryStatus.textContent = "Restauration impossible, la variante existe déjà ou la bibliothèque est pleine.";
+      }
+      updateLibrary();
+      if (!removedEntry) library.querySelector("summary")?.focus();
+    });
 
     const viewer = {
       show(fen, line, sideIsWhite) {
@@ -466,7 +571,7 @@
         if (positions.length < 2) { this.clear(); return; }
         lineKey = practiceKey(positions);
         updateSummary();
-        index = 1;
+        index = line.saved ? 0 : 1;
         const details = [];
         if (Number.isFinite(line.depth) && line.depth > 0) details.push("Profondeur " + line.depth);
         if (typeof win.formatScore === "function" && (Number.isFinite(line.scoreCp) || Number.isFinite(line.mate))) {
@@ -501,5 +606,5 @@
     updateLibrary();
     return viewer;
   }
-  return { buildPositions, checkAttempt, practiceKey, restorePositions, createPracticeStore, createViewer };
+  return { buildPositions, checkAttempt, practiceKey, restorePositions, createPracticeStore, selectLibraryEntries, createViewer };
 });

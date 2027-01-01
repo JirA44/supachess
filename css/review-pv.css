@@ -1,7 +1,15 @@
 .review-pv[hidden] { display: none !important; }
 #review-pv-library[hidden] { display: none !important; }
+#review-pv-library [hidden] { display: none !important; }
 #review-pv-library summary { cursor: pointer; font-weight: 700; }
 .review-pv-library-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .4rem 0; }
+.review-pv-library-filters, .review-pv-library-actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.review-pv-library-filters label { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+#review-pv-library-list { max-height: 26rem; overflow: auto; overscroll-behavior: contain; }
+#review-pv-library-list .btn { min-height: 2.25rem; }
+@media (max-width: 600px) {
+  #review-pv-library-list .btn, .review-pv-library-filters select { min-height: 2.75rem; }
+}
 .review-pv [hidden] { display: none !important; }
 .review-pv {
   margin-top: .75rem;

@@ -157,7 +157,7 @@
 <link rel="stylesheet" href="css/readability-outline.css?v=10">
 <link rel="stylesheet" href="css/workspace-layout.css?v=1&revision=20261228-v3">
 <link rel="stylesheet" href="css/piece-sets.css?v=8">
-<link rel="stylesheet" href="css/review-pv.css?v=3">
+<link rel="stylesheet" href="css/review-pv.css?v=4">
 </head>
 <body class="supachess-pro-layout" data-analysis-surface="game">
 <header class="sc-topbar topbar">
@@ -584,9 +584,27 @@
       <div id="sc-panel-analysis" class="sc-tab-panel" data-sc-tab-panel="analysis" role="tabpanel" aria-labelledby="sc-tab-analysis-btn" hidden>
         <details id="review-pv-library" class="panel" hidden>
           <summary>Entraînements de variantes enregistrés</summary>
-          <p>Variantes conservées sur ce navigateur.</p>
+          <p>Jusqu’à 30 variantes conservées sur ce navigateur. Le dernier retrait peut être annulé pendant cette session.</p>
+          <div class="review-pv-library-filters">
+            <label>Afficher
+              <select id="review-pv-library-filter" class="btn select">
+                <option value="all">Toutes</option>
+                <option value="progress">À reprendre</option>
+                <option value="completed">Terminées</option>
+                <option value="review">À consolider</option>
+              </select>
+            </label>
+            <label>Trier
+              <select id="review-pv-library-sort" class="btn select">
+                <option value="recent">Plus récentes</option>
+                <option value="score">Score le plus faible</option>
+              </select>
+            </label>
+          </div>
+          <p id="review-pv-library-count"></p>
           <div id="review-pv-library-list"></div>
           <p id="review-pv-library-status" role="status"></p>
+          <button type="button" class="btn" id="review-pv-library-undo" hidden>Annuler le retrait</button>
         </details>
         <div id="move-grade-panel" class="panel">
           <h2>Coups joués · qualité à cette position</h2>
@@ -874,7 +892,7 @@
 <script src="js/profile.js?v=history-elo-20261218&game-leaderboard-public-20261217-v1&puzzle-elo-publish-20261217-v1&progression-resume-20261217-v3&ranking-account-name-20261211-v1&classic10m-20261210-v1&puzzle-challenge-rankings-20261210-v1&domain-elo-20261223c&revision=20261228-v3"></script>
 <script src="js/sounds.js?v=profile-sounds-20261104"></script>
 <script src="vendor/chess.js"></script>
-<script src="js/review-pv.js?v=4"></script>
+<script src="js/review-pv.js?v=5"></script>
 <script src="js/engine.js?v=berserk14-integration-20261116-v1&startup=90"></script>
 <script src="js/supaCoachBrain.js?v=coach-brain-20261217-v1&qa=20261228-v1"></script>
 <script src="js/supaCoachLearning.js?v=learning-v1-20261216"></script>
