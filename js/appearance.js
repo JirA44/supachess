@@ -223,7 +223,7 @@
       button.innerHTML = '<span class="piece-theme-sample" aria-hidden="true">♞♙</span><span class="appearance-choice-label">'+theme.label+'</span>';
       if (["tournament","club","ivory","classic"].includes(theme.id)) {
         const folder = theme.id === "tournament" ? "assets/pieces/tournament/" : "assets/pieces/";
-        button.querySelector(".piece-theme-sample").innerHTML = '<img width="34" height="34" alt="" src="' + folder + 'bN.svg"><img width="34" height="34" alt="" src="' + folder + 'wP.svg">';
+        button.querySelector(".piece-theme-sample").innerHTML = '<img width="34" height="34" alt="" src="' + folder + 'bN.svg?v=2"><img width="34" height="34" alt="" src="' + folder + 'wP.svg?v=2">';
       } else {
         button.querySelector(".piece-theme-sample").textContent = "♞♙";
       }

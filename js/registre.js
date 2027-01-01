@@ -160,7 +160,7 @@
           const sq="abcdefgh"[i%8]+(8-Math.floor(i/8));
           const cell=el("i",null,(i+Math.floor(i/8))%2?"dark":"light");
           if(mv&&(sq===mv.from||sq===mv.to))cell.classList.add("mark");
-          if(piece)cell.style.backgroundImage="url(assets/pieces/"+piece.color+piece.type.toUpperCase()+".svg)";
+          if(piece)cell.style.backgroundImage="url(assets/pieces/"+piece.color+piece.type.toUpperCase()+".svg?v=2)";
           board.append(cell);
         });
         host.append(box);

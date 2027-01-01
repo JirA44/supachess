@@ -93,7 +93,8 @@
   const name = (p) => p ? names[p[1]] + (p[0] === "w" ? " blanc" : " noir") : "Vide";
   function image(p) {
     const img = document.createElement("img");
-    img.src = "assets/pieces/" + p + ".svg";
+    const folder = document.documentElement.dataset.pieceTheme === "tournament" ? "tournament/" : "";
+    img.src = "assets/pieces/" + folder + p + ".svg?v=2";
     img.alt = "";
     return img;
   }

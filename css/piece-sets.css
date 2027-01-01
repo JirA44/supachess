@@ -10,6 +10,7 @@
 .position-editor-palette button { background: #39445b; border: 1px solid #8797b2; border-radius: 5px; aspect-ratio: 1; }
 .position-editor-palette button[aria-pressed=true] { outline: 2px solid #75e8d1; }
 .position-editor-palette img, .position-editor-board img { width: 90%; height: 90%; object-fit: contain; pointer-events: none; }
+:root[data-piece-theme=ivory] .position-editor img { filter: sepia(.52); }
 .position-editor-board {
   display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); aspect-ratio: 1;
   width: min(100%, max(220px, calc(92dvh - 350px))); margin-inline: auto;
@@ -39,27 +40,27 @@
 :root[data-piece-theme=ivory] .board .sq .piece {
   filter: sepia(.52) var(--piece-edge, drop-shadow(0 1px 1px #0008));
 }
-:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wp] { --figure: url(../assets/pieces/wP.svg); }
-:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wn] { --figure: url(../assets/pieces/wN.svg); }
-:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wb] { --figure: url(../assets/pieces/wB.svg); }
-:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wr] { --figure: url(../assets/pieces/wR.svg); }
-:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wq] { --figure: url(../assets/pieces/wQ.svg); }
-:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wk] { --figure: url(../assets/pieces/wK.svg); }
-:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=bp] { --figure: url(../assets/pieces/bP.svg); }
-:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=bn] { --figure: url(../assets/pieces/bN.svg); }
-:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=bb] { --figure: url(../assets/pieces/bB.svg); }
-:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=br] { --figure: url(../assets/pieces/bR.svg); }
-:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=bq] { --figure: url(../assets/pieces/bQ.svg); }
-:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=bk] { --figure: url(../assets/pieces/bK.svg); }
-:root[data-piece-theme=tournament] .board [data-figure=wp] { --figure: url(../assets/pieces/tournament/wP.svg); }
-:root[data-piece-theme=tournament] .board [data-figure=wn] { --figure: url(../assets/pieces/tournament/wN.svg); }
-:root[data-piece-theme=tournament] .board [data-figure=wb] { --figure: url(../assets/pieces/tournament/wB.svg); }
-:root[data-piece-theme=tournament] .board [data-figure=wr] { --figure: url(../assets/pieces/tournament/wR.svg); }
-:root[data-piece-theme=tournament] .board [data-figure=wq] { --figure: url(../assets/pieces/tournament/wQ.svg); }
-:root[data-piece-theme=tournament] .board [data-figure=wk] { --figure: url(../assets/pieces/tournament/wK.svg); }
-:root[data-piece-theme=tournament] .board [data-figure=bp] { --figure: url(../assets/pieces/tournament/bP.svg); }
-:root[data-piece-theme=tournament] .board [data-figure=bn] { --figure: url(../assets/pieces/tournament/bN.svg); }
-:root[data-piece-theme=tournament] .board [data-figure=bb] { --figure: url(../assets/pieces/tournament/bB.svg); }
-:root[data-piece-theme=tournament] .board [data-figure=br] { --figure: url(../assets/pieces/tournament/bR.svg); }
-:root[data-piece-theme=tournament] .board [data-figure=bq] { --figure: url(../assets/pieces/tournament/bQ.svg); }
-:root[data-piece-theme=tournament] .board [data-figure=bk] { --figure: url(../assets/pieces/tournament/bK.svg); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wp] { --figure: url(../assets/pieces/wP.svg?v=2); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wn] { --figure: url(../assets/pieces/wN.svg?v=2); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wb] { --figure: url(../assets/pieces/wB.svg?v=2); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wr] { --figure: url(../assets/pieces/wR.svg?v=2); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wq] { --figure: url(../assets/pieces/wQ.svg?v=2); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=wk] { --figure: url(../assets/pieces/wK.svg?v=2); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=bp] { --figure: url(../assets/pieces/bP.svg?v=2); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=bn] { --figure: url(../assets/pieces/bN.svg?v=2); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=bb] { --figure: url(../assets/pieces/bB.svg?v=2); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=br] { --figure: url(../assets/pieces/bR.svg?v=2); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=bq] { --figure: url(../assets/pieces/bQ.svg?v=2); }
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory]) .board [data-figure=bk] { --figure: url(../assets/pieces/bK.svg?v=2); }
+:root[data-piece-theme=tournament] .board [data-figure=wp] { --figure: url(../assets/pieces/tournament/wP.svg?v=2); }
+:root[data-piece-theme=tournament] .board [data-figure=wn] { --figure: url(../assets/pieces/tournament/wN.svg?v=2); }
+:root[data-piece-theme=tournament] .board [data-figure=wb] { --figure: url(../assets/pieces/tournament/wB.svg?v=2); }
+:root[data-piece-theme=tournament] .board [data-figure=wr] { --figure: url(../assets/pieces/tournament/wR.svg?v=2); }
+:root[data-piece-theme=tournament] .board [data-figure=wq] { --figure: url(../assets/pieces/tournament/wQ.svg?v=2); }
+:root[data-piece-theme=tournament] .board [data-figure=wk] { --figure: url(../assets/pieces/tournament/wK.svg?v=2); }
+:root[data-piece-theme=tournament] .board [data-figure=bp] { --figure: url(../assets/pieces/tournament/bP.svg?v=2); }
+:root[data-piece-theme=tournament] .board [data-figure=bn] { --figure: url(../assets/pieces/tournament/bN.svg?v=2); }
+:root[data-piece-theme=tournament] .board [data-figure=bb] { --figure: url(../assets/pieces/tournament/bB.svg?v=2); }
+:root[data-piece-theme=tournament] .board [data-figure=br] { --figure: url(../assets/pieces/tournament/bR.svg?v=2); }
+:root[data-piece-theme=tournament] .board [data-figure=bq] { --figure: url(../assets/pieces/tournament/bQ.svg?v=2); }
+:root[data-piece-theme=tournament] .board [data-figure=bk] { --figure: url(../assets/pieces/tournament/bK.svg?v=2); }
