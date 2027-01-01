@@ -57,3 +57,45 @@ test('promotion choices and keyboard navigation work in practice', async ({ page
   await page.locator('#review-pv-promotion').getByRole('button', { name: 'Cavalier' }).click();
   await expect(page.locator('#review-pv-feedback')).toContainText('1/1 au premier essai');
 });
+
+test('resume an interrupted variation and keep the result after reload', async ({ page }) => {
+  test.setTimeout(180000);
+  await page.addInitScript(() => localStorage.setItem('supachess-level-diagnostic', JSON.stringify({ active: false, completed: true })));
+  const openLine = async () => {
+    await page.goto('/index.html');
+    await expect(page.locator('body')).toHaveAttribute('data-engine-ready', '1', { timeout: 30000 });
+    await page.click('#sc-tab-analysis-btn');
+    await page.evaluate(() => window.SupaReviewPv.show(new Chess().fen(), {
+      pv: ['e2e4', 'e7e5'], scoreCp: 10, mate: null, depth: 8
+    }, true));
+  };
+  const square = name => page.locator('[data-pv-square="' + name + '"]');
+  await openLine();
+  await page.click('#review-pv-practice-toggle');
+  await square('e2').click();
+  await square('e4').click();
+  await page.reload();
+  await expect(page.locator('body')).toHaveAttribute('data-engine-ready', '1', { timeout: 30000 });
+  await page.evaluate(() => {
+    localStorage.setItem('supachess-level-diagnostic', JSON.stringify({ active: false, completed: true }));
+    sessionStorage.removeItem('supachess-unassisted-game-active-v1');
+    newGame({ unassisted: true });
+  });
+  await page.click('#sc-tab-analysis-btn');
+  await page.locator('#review-pv-library summary').click();
+  await page.locator('#review-pv-library-list').getByRole('button', { name: 'Reprendre' }).click();
+  await expect(page.locator('#review-pv-library-status')).toContainText('Termine la partie sans aide');
+  await page.click('#sc-tab-play-btn');
+  await page.click('#btn-new');
+  await expect.poll(() => page.evaluate(() => isUnassistedAidLockActive())).toBe(false);
+  await page.click('#sc-tab-analysis-btn');
+  await page.locator('#review-pv-library-list').getByRole('button', { name: 'Reprendre' }).click();
+  await expect(page.locator('#review-pv-meta')).toContainText('Variante enregistrée');
+  await expect(page.locator('#review-pv-position')).toContainText('Aux Noirs');
+  await square('e7').click();
+  await square('e5').click();
+  await expect(page.locator('#review-pv-feedback')).toContainText('2/2 au premier essai');
+  await page.click('#review-pv-practice-toggle');
+  await expect(page.locator('#review-pv-saved-result')).toContainText('Meilleur 2/2');
+  await expect(page.locator('#review-pv-resume')).toBeHidden();
+});

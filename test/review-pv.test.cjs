@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const path = require("node:path");
-const { buildPositions, checkAttempt } = require("../js/review-pv.js");
+const { buildPositions, checkAttempt, practiceKey, restorePositions, createPracticeStore } = require("../js/review-pv.js");
 const source = fs.readFileSync(path.join(__dirname, "../vendor/chess.js"), "utf8");
 const Chess = vm.runInNewContext(source + "\nChess");
 
@@ -46,4 +46,53 @@ test("requires an explicit promotion and distinguishes underpromotion", () => {
   assert.equal(checkAttempt(fen, "a7a8", "a7a8q", Chess), "illegal");
   assert.equal(checkAttempt(fen, "a7a8n", "a7a8q", Chess), "different");
   assert.equal(checkAttempt(fen, "a7a8n", "a7a8n", Chess), "match");
+});
+
+test("stores independent progress and results for each exact variation", () => {
+  const data = new Map();
+  const storage = { getItem: key => data.get(key) || null, setItem: (key, value) => data.set(key, value) };
+  const store = createPracticeStore(() => storage, () => 100);
+  const fen = new Chess().fen();
+  const key = practiceKey(buildPositions(fen, ["e2e4", "e7e5"], Chess));
+  const other = practiceKey(buildPositions(fen, ["d2d4"], Chess));
+  const progress = { index: 1, correct: 1, differences: 2, hints: 1, assisted: true, hinted: true };
+  store.save(key, 2, { completed: 1, best: { correct: 1, total: 2 },
+    last: { correct: 1, total: 2, differences: 1, hints: 0, at: 123 }, progress });
+  const reloaded = createPracticeStore(() => storage);
+  assert.deepEqual(reloaded.read(key, 2).progress, progress);
+  assert.equal(reloaded.read(key, 2).last.at, 123);
+  assert.equal(reloaded.read(other, 1).completed, 0);
+  assert.equal(reloaded.isPersistent(), true);
+});
+
+test("keeps a session usable when storage is blocked or full", () => {
+  const store = createPracticeStore(() => ({ getItem: () => null, setItem: () => { throw Error("quota"); } }));
+  store.save("line", 3, { completed: 0, progress: { index: 1, correct: 1, hints: 0 } });
+  assert.equal(store.read("line", 3).progress.index, 1);
+  assert.equal(store.isPersistent(), false);
+  const blocked = createPracticeStore(() => { throw Error("blocked"); });
+  assert.equal(blocked.read("line", 3).progress, null);
+  blocked.save("line", 3, { completed: 2 });
+  assert.equal(blocked.read("line", 3).completed, 2);
+});
+
+test("rejects malformed saved progress and limits retained variations", () => {
+  let raw = "{broken";
+  const store = createPracticeStore(() => ({ getItem: () => raw, setItem: (_, value) => { raw = value; } }));
+  assert.equal(store.read("bad", 2).progress, null);
+  store.save("bad", 2, { progress: { index: 9, correct: -1 }, best: { correct: 9, total: 2 } });
+  assert.equal(store.read("bad", 2).progress, null);
+  assert.equal(store.read("bad", 2).best, null);
+  for (let i = 0; i < 35; i++) store.save("line" + i, 2, { completed: 1 });
+  assert.equal(JSON.parse(raw).length, 30);
+  assert.equal(store.read("line0", 2).completed, 0);
+});
+
+test("restores only complete legal saved lines", () => {
+  const positions = buildPositions(new Chess().fen(), ["e2e4", "e7e5"], Chess);
+  const key = practiceKey(positions);
+  assert.equal(restorePositions(key, Chess)[2].fen, positions[2].fen);
+  assert.equal(restorePositions("not json", Chess).length, 0);
+  assert.equal(restorePositions(JSON.stringify([positions[0].fen, "e2e5"]), Chess).length, 0);
+  assert.equal(restorePositions(JSON.stringify([positions[0].fen, ...Array(13).fill("e2e4")]), Chess).length, 0);
 });

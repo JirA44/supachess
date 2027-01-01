@@ -34,6 +34,73 @@
     } catch (_) { return "illegal"; }
   }
 
+  function practiceKey(positions) {
+    return JSON.stringify([positions[0].fen, ...positions.slice(1).map(position => position.uci)]);
+  }
+
+  function restorePositions(key, ChessCtor) {
+    if (typeof key !== "string" || key.length > 4096) return [];
+    try {
+      const data = JSON.parse(key);
+      if (!Array.isArray(data) || data.length < 2 || data.length > 13) return [];
+      const positions = buildPositions(data[0], data.slice(1), ChessCtor);
+      return positions.length === data.length && practiceKey(positions) === key ? positions : [];
+    } catch (_) { return []; }
+  }
+
+  function createPracticeStore(getStorage, now = Date.now) {
+    const storageKey = "supachess-review-practice-v1";
+    let memory = [], persistent = true;
+    const count = value => Number.isSafeInteger(value) && value >= 0 ? Math.min(value, 1000000) : 0;
+    function normalize(entry, total) {
+      const progress = entry && entry.progress;
+      const last = entry && entry.last;
+      const validScore = score => score && Number.isSafeInteger(score.correct) &&
+        Number.isSafeInteger(score.total) && score.total > 0 && score.total <= 12 &&
+        score.correct >= 0 && score.correct <= score.total;
+      return {
+        completed: count(entry && entry.completed),
+        best: validScore(entry && entry.best) ? { correct: entry.best.correct, total: entry.best.total } : null,
+        last: validScore(last) ? {
+          correct: last.correct, total: last.total, differences: count(last.differences),
+          hints: count(last.hints), at: countTimestamp(last.at)
+        } : null,
+        progress: progress && Number.isSafeInteger(progress.index) && progress.index >= 0 && progress.index < total
+          ? {
+            index: progress.index, correct: Math.min(count(progress.correct), progress.index),
+            differences: count(progress.differences), hints: count(progress.hints),
+            assisted: progress.assisted === true, hinted: progress.hinted === true
+          } : null
+      };
+    }
+    function countTimestamp(value) { return Number.isSafeInteger(value) && value > 0 ? value : 0; }
+    function readEntries() {
+      if (!persistent) return memory;
+      try {
+        const raw = getStorage().getItem(storageKey);
+        let parsed;
+        try { parsed = JSON.parse(raw || "[]"); } catch (_) { parsed = []; }
+        memory = Array.isArray(parsed) ? parsed.filter(item => item && typeof item.key === "string").slice(0, 30) : [];
+        persistent = true;
+      } catch (_) { persistent = false; }
+      return memory;
+    }
+    return {
+      keys() { return readEntries().map(item => item.key).filter(key => key.length <= 4096); },
+      read(key, total) {
+        return normalize(readEntries().find(item => item.key === key), total);
+      },
+      save(key, total, entry) {
+        const entries = readEntries().filter(item => item.key !== key);
+        entries.unshift({ key, ...normalize(entry, total), updatedAt: now() });
+        memory = entries.slice(0, 30);
+        try { getStorage().setItem(storageKey, JSON.stringify(memory)); persistent = true; }
+        catch (_) { persistent = false; }
+      },
+      isPersistent() { return persistent; }
+    };
+  }
+
   function createViewer(win, ChessCtor) {
     const doc = win.document;
     const panel = doc.getElementById("review-pv");
@@ -51,12 +118,104 @@
     const feedback = doc.getElementById("review-pv-feedback");
     const promotion = doc.getElementById("review-pv-promotion");
     const explanation = doc.getElementById("review-best-move-explanation");
-    let positions = [], index = 0, practice = null;
+    const resume = doc.getElementById("review-pv-resume");
+    const summary = doc.getElementById("review-pv-saved-result");
+    const library = doc.getElementById("review-pv-library");
+    const libraryList = doc.getElementById("review-pv-library-list");
+    const libraryStatus = doc.getElementById("review-pv-library-status");
+    const store = createPracticeStore(() => win.localStorage);
+    const restoredCache = new Map();
+    let positions = [], index = 0, practice = null, lineKey = null;
     const pieceNames = { p: "pion", n: "cavalier", b: "fou", r: "tour", q: "dame", k: "roi" };
 
     function say(message) {
       feedback.textContent = message;
       feedback.hidden = !message;
+    }
+
+    function updateSummary() {
+      if (!lineKey) { summary.hidden = resume.hidden = true; return; }
+      const saved = store.read(lineKey, positions.length - 1);
+      const parts = [];
+      if (saved.last) parts.push("Dernier bilan " + saved.last.correct + "/" + saved.last.total);
+      if (saved.best) parts.push("Meilleur " + saved.best.correct + "/" + saved.best.total);
+      if (saved.completed) parts.push(saved.completed + " séance(s) terminée(s)");
+      if (saved.progress) parts.push("Reprise au demi-coup " + (saved.progress.index + 1));
+      if (!store.isPersistent()) parts.push("Stockage local indisponible");
+      summary.textContent = parts.join(" · ");
+      summary.hidden = !parts.length;
+      resume.hidden = Boolean(practice) || !saved.progress;
+    }
+
+    function restoredLine(key) {
+      if (!restoredCache.has(key)) {
+        if (restoredCache.size >= 30) restoredCache.delete(restoredCache.keys().next().value);
+        restoredCache.set(key, restorePositions(key, ChessCtor));
+      }
+      return restoredCache.get(key);
+    }
+
+    function updateLibrary() {
+      if (!library || !libraryList) return;
+      const entries = store.keys().map(key => ({ key, positions: restoredLine(key) }))
+        .filter(entry => entry.positions.length > 1).slice(0, 10);
+      libraryList.replaceChildren();
+      library.hidden = entries.length === 0;
+      entries.forEach(entry => {
+        const total = entry.positions.length - 1;
+        const saved = store.read(entry.key, total);
+        const row = doc.createElement("div");
+        row.className = "review-pv-library-row";
+        const label = doc.createElement("span");
+        const fenParts = entry.positions[0].fen.split(" ");
+        label.textContent = "Position " + fenParts[5] + (fenParts[1] === "w" ? "." : "...") +
+          " · " + total + " demi-coups" + (saved.progress ? " · reprise " + (saved.progress.index + 1) : "") +
+          (saved.best ? " · meilleur " + saved.best.correct + "/" + saved.best.total : "");
+        const button = doc.createElement("button");
+        button.type = "button";
+        button.className = "btn";
+        button.textContent = saved.progress ? "Reprendre" : "Refaire";
+        button.addEventListener("click", () => {
+          const ended = typeof state !== "undefined" && (state.phase === "gameover" || state.abandoned || state.stopped);
+          if (!ended && typeof win.isUnassistedAidLockActive === "function" && win.isUnassistedAidLockActive()) {
+            libraryStatus.textContent = "Termine la partie sans aide avant d’ouvrir un entraînement.";
+            return;
+          }
+          libraryStatus.textContent = "";
+          stopPractice();
+          if (explanation) explanation.hidden = true;
+          viewer.show(entry.positions[0].fen, { pv: entry.positions.slice(1).map(p => p.uci), saved: true });
+          startPractice(Boolean(saved.progress));
+        });
+        row.append(label, button);
+        libraryList.appendChild(row);
+      });
+    }
+
+    function saveProgress() {
+      if (!practice || !lineKey || index >= positions.length - 1) return;
+      const total = positions.length - 1;
+      const saved = store.read(lineKey, total);
+      saved.progress = {
+        index, correct: practice.correct, differences: practice.differences, hints: practice.hints,
+        assisted: practice.assisted, hinted: practice.hinted
+      };
+      store.save(lineKey, total, saved);
+      updateSummary();
+      updateLibrary();
+    }
+
+    function saveResult() {
+      if (!lineKey || !practice) return;
+      const total = positions.length - 1;
+      const saved = store.read(lineKey, total);
+      saved.completed++;
+      saved.last = { correct: practice.correct, total, differences: practice.differences, hints: practice.hints, at: Date.now() };
+      if (!saved.best || saved.last.correct > saved.best.correct) saved.best = { correct: practice.correct, total };
+      saved.progress = null;
+      store.save(lineKey, total, saved);
+      updateSummary();
+      updateLibrary();
     }
 
     function resetPromotion() {
@@ -83,19 +242,23 @@
       resetPromotion();
       say("");
       setPracticeUI();
+      updateSummary();
     }
 
-    function startPractice() {
+    function startPractice(resumeSaved = false) {
       if (!positions.length) return;
       if (practice) stopPractice();
+      const saved = resumeSaved && lineKey ? store.read(lineKey, positions.length - 1).progress : null;
       practice = {
         selected: null, focus: "a8", assisted: false, hinted: false, correct: 0, differences: 0, hints: 0,
-        explanationHidden: explanation ? explanation.hidden : true
+        explanationHidden: explanation ? explanation.hidden : true,
+        ...(saved || {})
       };
-      index = 0;
+      index = saved ? saved.index : 0;
       resetPromotion();
       setPracticeUI();
-      say("Retrouve chaque demi-coup de la variante en sélectionnant une pièce puis sa destination.");
+      say(saved ? "Entraînement repris." : "Retrouve chaque demi-coup de la variante en sélectionnant une pièce puis sa destination.");
+      saveProgress();
       render();
       focusSquare(practice.focus);
     }
@@ -112,9 +275,13 @@
       resetPromotion();
       if (index === positions.length - 1) {
         const total = positions.length - 1;
+        saveResult();
         say((revealed ? message + " · " : "") + "Terminé · " + practice.correct + "/" + total + " au premier essai · " +
           practice.differences + " écart(s) · " + practice.hints + " indice(s) ou coup(s) montré(s).");
-      } else say(message);
+      } else {
+        say(message);
+        saveProgress();
+      }
       setPracticeUI();
       render();
       if (index < positions.length - 1) focusSquare(practice.focus);
@@ -132,6 +299,7 @@
           practice.differences++;
           practice.assisted = true;
         }
+        saveProgress();
         practice.selected = null;
         say(result === "different" ? "Coup légal, différent de la variante. Réessaie." : "Ce déplacement est illégal. Réessaie.");
         render();
@@ -243,11 +411,13 @@
       if (practice) { stopPractice(); render(); }
       else startPractice();
     });
-    restart.addEventListener("click", startPractice);
+    restart.addEventListener("click", () => startPractice());
+    resume.addEventListener("click", () => startPractice(true));
     hint.addEventListener("click", () => {
       if (!practice || index >= positions.length - 1) return;
       if (!practice.hinted) practice.hints++;
       practice.hinted = practice.assisted = true;
+      saveProgress();
       say("Indice · la pièce à jouer se trouve en " + positions[index + 1].uci.slice(0, 2) + ".");
       render();
     });
@@ -282,19 +452,27 @@
     });
     const observer = new win.MutationObserver(() => { if (!panel.hidden) render(); });
     observer.observe(doc.documentElement, { attributes: true, attributeFilter: ["data-piece-theme"] });
+    win.addEventListener("storage", event => {
+      if (event.key === "supachess-review-practice-v1" || event.key === null) {
+        if (!practice && lineKey) updateSummary();
+        updateLibrary();
+      }
+    });
 
-    return {
+    const viewer = {
       show(fen, line, sideIsWhite) {
         stopPractice();
         positions = buildPositions(fen, line && line.pv, ChessCtor);
         if (positions.length < 2) { this.clear(); return; }
+        lineKey = practiceKey(positions);
+        updateSummary();
         index = 1;
         const details = [];
         if (Number.isFinite(line.depth) && line.depth > 0) details.push("Profondeur " + line.depth);
         if (typeof win.formatScore === "function" && (Number.isFinite(line.scoreCp) || Number.isFinite(line.mate))) {
           details.push("Évaluation pour les Blancs " + win.formatScore(line, sideIsWhite));
         }
-        meta.textContent = details.join(" · ") || "Variante calculée par Stockfish";
+        meta.textContent = line.saved ? "Variante enregistrée · échiquier indépendant" : details.join(" · ") || "Variante calculée par Stockfish";
         moves.replaceChildren();
         positions.slice(1).forEach((position, i) => {
           const button = doc.createElement("button");
@@ -311,6 +489,8 @@
         stopPractice();
         panel.hidden = true;
         positions = [];
+        lineKey = null;
+        updateSummary();
         index = 0;
         board.replaceChildren();
         moves.replaceChildren();
@@ -318,6 +498,8 @@
         meta.textContent = "";
       }
     };
+    updateLibrary();
+    return viewer;
   }
-  return { buildPositions, checkAttempt, createViewer };
+  return { buildPositions, checkAttempt, practiceKey, restorePositions, createPracticeStore, createViewer };
 });
