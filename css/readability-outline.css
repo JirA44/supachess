@@ -32,11 +32,8 @@ svg text, .overlay-label {
 /* Un bord extérieur suit la silhouette des pièces SVG, y compris pendant le glisser. */
 :root { --piece-edge: drop-shadow(.75px 0 0 #000) drop-shadow(-.75px 0 0 #000)
     drop-shadow(0 .75px 0 #000) drop-shadow(0 -.75px 0 #000); }
-:root:is([data-piece-theme=club],[data-piece-theme=ivory]) #board .sq .piece {
+:root:is([data-piece-theme=classic],[data-piece-theme=club],[data-piece-theme=ivory],[data-piece-theme=tournament],[data-piece-theme=bold],[data-piece-theme=outline],[data-piece-theme=flat],[data-piece-theme=carved]) #board .sq .piece {
   filter: var(--piece-edge) drop-shadow(0 2px 1px #1115) !important;
-}
-:root[data-piece-theme=ivory] #board .sq .piece {
-  filter: sepia(.52) var(--piece-edge) drop-shadow(0 2px 1px #35241577) !important;
 }
 /* Le trait passe derrière les glyphes pour préserver les chiffres et la ponctuation. */
 body :is(.board-bubble-grade, .board-bubble-eval, .move-grade-rating, .move-grade-rating b, .move-grade-rating small,
@@ -150,34 +147,4 @@ body :is(input,textarea)::placeholder { opacity: 1; color: currentColor; }
 }
 .position-export-formats { display: flex; flex-wrap: wrap; gap: 8px; }
 .position-export-formats [aria-pressed=true] { outline: 2px solid #72dfcb; }
-:root:is([data-piece-theme=club],[data-piece-theme=ivory]) #board .sq .piece {
-  left: 6%; top: 6%; width: 88%; height: 88%;
-}
-
-/* Pièces vectorielles du jeu classique et du jeu tournoi. */
-:root:is([data-piece-theme=classic],[data-piece-theme=tournament]) #board .sq .piece { background:var(--figure) center/contain no-repeat; color:transparent!important; -webkit-text-fill-color:transparent!important; -webkit-text-stroke:0!important; text-shadow:none!important; filter:var(--piece-edge, drop-shadow(0 1px 1px #0008)); }
-:root[data-piece-theme=classic] #board [data-figure="wp"] { --figure:url(../assets/pieces/wP.svg); }
-:root[data-piece-theme=tournament] #board [data-figure="wp"] { --figure:url(../assets/pieces/tournament/wP.svg); }
-:root[data-piece-theme=classic] #board [data-figure="wn"] { --figure:url(../assets/pieces/wN.svg); }
-:root[data-piece-theme=tournament] #board [data-figure="wn"] { --figure:url(../assets/pieces/tournament/wN.svg); }
-:root[data-piece-theme=classic] #board [data-figure="wb"] { --figure:url(../assets/pieces/wB.svg); }
-:root[data-piece-theme=tournament] #board [data-figure="wb"] { --figure:url(../assets/pieces/tournament/wB.svg); }
-:root[data-piece-theme=classic] #board [data-figure="wr"] { --figure:url(../assets/pieces/wR.svg); }
-:root[data-piece-theme=tournament] #board [data-figure="wr"] { --figure:url(../assets/pieces/tournament/wR.svg); }
-:root[data-piece-theme=classic] #board [data-figure="wq"] { --figure:url(../assets/pieces/wQ.svg); }
-:root[data-piece-theme=tournament] #board [data-figure="wq"] { --figure:url(../assets/pieces/tournament/wQ.svg); }
-:root[data-piece-theme=classic] #board [data-figure="wk"] { --figure:url(../assets/pieces/wK.svg); }
-:root[data-piece-theme=tournament] #board [data-figure="wk"] { --figure:url(../assets/pieces/tournament/wK.svg); }
-:root[data-piece-theme=classic] #board [data-figure="bp"] { --figure:url(../assets/pieces/bP.svg); }
-:root[data-piece-theme=tournament] #board [data-figure="bp"] { --figure:url(../assets/pieces/tournament/bP.svg); }
-:root[data-piece-theme=classic] #board [data-figure="bn"] { --figure:url(../assets/pieces/bN.svg); }
-:root[data-piece-theme=tournament] #board [data-figure="bn"] { --figure:url(../assets/pieces/tournament/bN.svg); }
-:root[data-piece-theme=classic] #board [data-figure="bb"] { --figure:url(../assets/pieces/bB.svg); }
-:root[data-piece-theme=tournament] #board [data-figure="bb"] { --figure:url(../assets/pieces/tournament/bB.svg); }
-:root[data-piece-theme=classic] #board [data-figure="br"] { --figure:url(../assets/pieces/bR.svg); }
-:root[data-piece-theme=tournament] #board [data-figure="br"] { --figure:url(../assets/pieces/tournament/bR.svg); }
-:root[data-piece-theme=classic] #board [data-figure="bq"] { --figure:url(../assets/pieces/bQ.svg); }
-:root[data-piece-theme=tournament] #board [data-figure="bq"] { --figure:url(../assets/pieces/tournament/bQ.svg); }
-:root[data-piece-theme=classic] #board [data-figure="bk"] { --figure:url(../assets/pieces/bK.svg); }
-:root[data-piece-theme=tournament] #board [data-figure="bk"] { --figure:url(../assets/pieces/tournament/bK.svg); }
 :root[data-piece-theme=tournament] .piece-theme-sample img, .piece-theme-tournament .piece-theme-sample img { filter:contrast(1.15); }

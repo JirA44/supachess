@@ -153,10 +153,10 @@
 <link rel="stylesheet" href="css/chesscom-pro-theme.css?v=pro-layout-20261227-text">
 <link rel="stylesheet" href="css/supachess-no-grey.css?v=no-grey-contrast-20261224&qa=20261228-v1">
 <link rel="stylesheet" href="css/site-themes.css?v=site-themes-contrast-20261227">
-<link rel="stylesheet" href="css/atelier.css">
-<link rel="stylesheet" href="css/readability-outline.css?v=9">
+<link rel="stylesheet" href="css/atelier.css?v=pieces-v4">
+<link rel="stylesheet" href="css/readability-outline.css?v=10">
 <link rel="stylesheet" href="css/workspace-layout.css?v=1&revision=20261228-v3">
-<link rel="stylesheet" href="css/piece-sets.css?v=7">
+<link rel="stylesheet" href="css/piece-sets.css?v=8">
 </head>
 <body class="supachess-pro-layout" data-analysis-surface="game">
 <header class="sc-topbar topbar">
@@ -706,7 +706,9 @@
               <button class="btn mini" type="button" id="test-capture">Aperçu de la prise</button>
               <small>Les animations respectent la réduction des mouvements de l’appareil.</small>
             </section>
-            <section><h3>Pièces</h3><div id="piece-theme-options" class="appearance-choice-grid" role="group" aria-label="Style des pièces"></div></section>
+            <section><h3>Pièces</h3><div id="piece-theme-options" class="appearance-choice-grid" role="group" aria-label="Style des pièces"></div>
+              <a class="btn" href="assets/pieces/preview.svg?v=3" target="_blank" rel="noopener">Comparer les huit jeux de pièces</a>
+            </section>
             <section class="psychedelic-mode-section">
               <h3>Effets psychédéliques</h3>
               <button id="psychedelic-mode-toggle" class="appearance-choice psychedelic-mode-toggle" type="button" aria-pressed="false" title="Dégradés multicolores liquides et animés. Les pièces restent nettes et les mouvements inchangés."><span class="psychedelic-orb" aria-hidden="true">✺</span><span class="appearance-choice-label">Mode désactivé</span></button>
@@ -847,7 +849,7 @@
 <script src="js/board-themes.js?v=themes-no-grey-20261217-v1"></script>
 <script src="js/site-themes.js?v=site-themes-20261217-v1"></script>
 <script defer src="js/atelier.js"></script>
-<script src="js/appearance.js?v=pieces-20261231-v2"></script>
+<script src="js/appearance.js?v=pieces-20261231-v3"></script>
 <script src="js/purge-inline-greys.js?v=no-grey-20261217-v2"></script>
 <script src="js/coachBrainConnector.js?v=coach-connector-20261217-v1"></script>
 <script src="js/adaptiveEloManager.js?v=adaptive-elo-20261217-v1&qa=20261228-v1"></script>
@@ -943,7 +945,7 @@
 <script src="js/no-grey-audit.js?v=no-grey-audit-20261223-v3"></script>
 <script src="js/workspace-layout.js?v=1&revision=20261228-v3"></script>
 <script src="js/position-export.js?v=2"></script>
-<script src="js/position-editor.js?v=5"></script>
+<script src="js/position-editor.js?v=6"></script>
 <script>
 (() => {
   const fileInput = document.getElementById("pgn-file");

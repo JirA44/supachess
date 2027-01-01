@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Black Rook">
-  <g fill="#171b24" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M23 15h13v11h8V15h12v11h8V15h13v21l-8 8v22l8 11H23l8-11V44l-8-8z"/>
-    <path d="M25 76h50l5 7v5H20v-5z"/>
-    <g fill="none" stroke-width="2.8"><path d="M31 38h38M38 47v17m24-17v17M29 72h42"/></g>
+  <g fill="#171b24" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M23 15h13v11h8V15h12v11h8V15h13v21l-9 8v20l8 10H24l8-10V44l-9-8z"/>
+    <path d="M26 74h48l4 5H22zM22 79h56l3 5v4H19v-4z"/>
+    <g fill="none" stroke-width="2.5"><path d="M31 38h38M39 47v14m22-14v14"/></g>
   </g>
 </svg>

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="White Bishop">
-  <g fill="#ffffff" stroke="#111827" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M50 10c-5 8-17 16-17 27 0 7 4 12 11 16l-4 12-10 12h40L60 65l-4-12c7-4 11-9 11-16 0-11-12-19-17-27z"/>
-    <path d="M25 76h50l5 7v5H20v-5z"/>
-    <g fill="none" stroke-width="2.8"><path d="m45 29 13 14m-17 18h18"/></g>
+  <g fill="#ffffff" stroke="#111827" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M50 10c-6 9-17 16-17 27 0 7 4 12 11 16l-4 10-10 11h40L60 63l-4-10c7-4 11-9 11-16 0-11-11-18-17-27z"/>
+    <path d="M26 74h48l4 5H22zM22 79h56l3 5v4H19v-4z"/>
+    <g fill="none" stroke-width="2.5"><path d="M44 29l13 15m-17 18h20"/></g>
   </g>
 </svg>

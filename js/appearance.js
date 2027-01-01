@@ -221,9 +221,9 @@
       button.setAttribute("aria-label", theme.label);
       button.setAttribute("aria-pressed", String(current.pieces === theme.id));
       button.innerHTML = '<span class="piece-theme-sample" aria-hidden="true">♞♙</span><span class="appearance-choice-label">'+theme.label+'</span>';
-      if (["tournament","club","ivory","classic"].includes(theme.id)) {
-        const folder = theme.id === "tournament" ? "assets/pieces/tournament/" : "assets/pieces/";
-        button.querySelector(".piece-theme-sample").innerHTML = '<img width="34" height="34" alt="" src="' + folder + 'bN.svg?v=2"><img width="34" height="34" alt="" src="' + folder + 'wP.svg?v=2">';
+      if (["tournament","club","ivory","classic","bold","outline","flat","carved"].includes(theme.id)) {
+        const folder = theme.id === "classic" ? "assets/pieces/" : "assets/pieces/" + theme.id + "/";
+        button.querySelector(".piece-theme-sample").innerHTML = '<img width="34" height="34" alt="" src="' + folder + 'bN.svg?v=3"><img width="34" height="34" alt="" src="' + folder + 'wP.svg?v=3">';
       } else {
         button.querySelector(".piece-theme-sample").textContent = "♞♙";
       }

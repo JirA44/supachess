@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Black Pawn">
-  <g fill="#171b24" stroke="#ffffff" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="50" cy="29" r="10"/>
-    <path d="M41 42h18l-3 8c0 9 5 17 12 23l3 4H29l3-4c7-6 12-14 12-23z"/>
-    <path d="M25 76h50l5 7v5H20v-5z"/>
-    <g fill="none" stroke-width="3.4"><path d="M39 49h22"/></g>
+  <g fill="#080b12" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="50" cy="28" r="11"/><path d="M39 42h22l-4 10 5 12 8 10H30l8-10 5-12z"/>
+    <path d="M25 73h50l5 7v8H20v-8z"/>
+    <g fill="none" stroke-width="3.5"><path d="M37 48h26"/></g>
   </g>
 </svg>

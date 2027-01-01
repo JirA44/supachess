@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="White Rook">
+  <g fill="#fff1d2" stroke="#49321e" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M23 15h13v11h8V15h12v11h8V15h13v21l-10 8c-2 8-2 15 4 25l5 5H24l5-5c6-10 6-17 4-25l-10-8z"/>
+    <path d="M27 73c10 3 36 3 46 0l4 6H23zM23 79c15 2 39 2 54 0l4 5v4H19v-4z"/>
+    <g fill="none" stroke-width="2.3"><path d="M30 38q20 3 40 0M39 46q-2 8 0 16m22-16q2 8 0 16"/></g>
+  </g>
+</svg>

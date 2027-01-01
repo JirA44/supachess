@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Black Knight">
+  <g fill="#30231b" stroke="#f0d7a4" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 74c3-11 10-21 19-28-7-1-12 2-16 7-3 3-8 3-11 0-4-3-4-8 1-13l13-12 8-6-1-10c0-3 2-4 4-1l7 10 5-9c2-3 4-2 4 1l1 10c14 8 21 21 20 34-1 7-3 13-7 18z"/>
+    <path d="M27 73c10 3 36 3 46 0l4 6H23zM23 79c15 2 39 2 54 0l4 5v4H19v-4z"/>
+    <g fill="none" stroke-width="2.3"><path d="M29 49q6 0 12-7m17-17c11 9 17 23 15 37m-12-31c6 8 10 18 10 27m-12-14q7 8 8 18"/></g>
+    <path data-part="eye" d="M36 32Q39 27.8 42 32Q39 35.15 36 32Z" fill="#f0d7a4" stroke="none"/><circle data-part="nostril" cx="24" cy="46" r="1.8" fill="#f0d7a4" stroke="none"/>
+  </g>
+</svg>

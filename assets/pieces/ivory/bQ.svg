@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Black Queen">
+  <g fill="#30231b" stroke="#f0d7a4" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 25l16 18 12-25 12 25 16-18-8 29-8 13 10 7H28l10-7-8-13z"/><circle cx="22" cy="22" r="4"/><circle cx="50" cy="14" r="4"/><circle cx="78" cy="22" r="4"/>
+    <path d="M27 73c10 3 36 3 46 0l4 6H23zM23 79c15 2 39 2 54 0l4 5v4H19v-4z"/>
+    <g fill="none" stroke-width="2.3"><path d="M31 52q19 5 38 0m-31 13q12 3 24 0"/></g>
+  </g>
+</svg>

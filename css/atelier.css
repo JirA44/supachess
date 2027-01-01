@@ -11,24 +11,7 @@
 :root:is([data-material=vein],[data-material=stone]) #board .sq.dark{background-image:url(../assets/veins.svg),var(--sq-dark-gradient,linear-gradient(var(--sq-dark),var(--sq-dark)))}
 :root[data-material=vein] #board .sq{background-blend-mode:soft-light,normal}
 #board .sq{background-position:var(--mx,0%) var(--my,0%),center}
-:root:is([data-piece-theme=club],[data-piece-theme=ivory]) #board .sq .piece{
-  width:87%;height:87%;background:var(--figure) center/contain no-repeat;
-  color:transparent!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke:0!important;
-  text-shadow:none!important;filter:drop-shadow(0 2px 1px #1115)
-}
-:root[data-piece-theme=ivory] #board .sq .piece,.piece-theme-ivory img{filter:sepia(.52) drop-shadow(0 3px 1px #35241577)}
-#board [data-figure="wp"]{--figure:url(../assets/pieces/wP.svg)}
-#board [data-figure="wn"]{--figure:url(../assets/pieces/wN.svg)}
-#board [data-figure="wb"]{--figure:url(../assets/pieces/wB.svg)}
-#board [data-figure="wr"]{--figure:url(../assets/pieces/wR.svg)}
-#board [data-figure="wq"]{--figure:url(../assets/pieces/wQ.svg)}
-#board [data-figure="wk"]{--figure:url(../assets/pieces/wK.svg)}
-#board [data-figure="bp"]{--figure:url(../assets/pieces/bP.svg)}
-#board [data-figure="bn"]{--figure:url(../assets/pieces/bN.svg)}
-#board [data-figure="bb"]{--figure:url(../assets/pieces/bB.svg)}
-#board [data-figure="br"]{--figure:url(../assets/pieces/bR.svg)}
-#board [data-figure="bq"]{--figure:url(../assets/pieces/bQ.svg)}
-#board [data-figure="bk"]{--figure:url(../assets/pieces/bK.svg)}
+/* Les silhouettes et leurs couleurs sont définies dans piece-sets.css. */
 #board [data-square^=a]{--mx:0%}
 #board [data-square$="8"]{--my:0%}
 #board [data-square^=b]{--mx:35.714%}

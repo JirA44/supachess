@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Black King">
+  <g fill="#101521" stroke="#ffffff" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M45 8h10v9h9v9h-9v10H45V26h-9v-9h9zM43 34h14v9H43zM34 41l-8 11 3 12-6 10h54l-6-10 3-12-8-11-10 5H44z"/>
+    <path d="M25 73h50l4 6v9H21v-9z"/>
+    <g fill="none" stroke-width="3.6"><path d="M30 61h40"/></g>
+  </g>
+</svg>
