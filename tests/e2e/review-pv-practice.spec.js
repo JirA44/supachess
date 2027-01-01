@@ -1,8 +1,10 @@
 const { test, expect } = require('@playwright/test');
 
-test('practice a line, retry a legal alternative, use hints and review the result on mobile', async ({ page }) => {
+test('practice a line, retry a legal alternative, use hints and review the result on mobile', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/index.html');
+  await expect(page.locator('body')).toHaveAttribute('data-engine-ready', '1', { timeout: 30000 });
+  await page.click('#sc-tab-analysis-btn');
   await page.evaluate(() => {
     window.SupaReviewPv.show(new Chess().fen(), {
       pv: ['e2e4', 'e7e5', 'g1f3'], scoreCp: 20, mate: null, depth: 12
@@ -17,6 +19,7 @@ test('practice a line, retry a legal alternative, use hints and review the resul
   await expect(panel.locator('#review-pv-position')).toContainText('Aux Blancs');
   await square('e2').click();
   await expect(square('e4')).toHaveClass(/target/);
+  await panel.screenshot({ path: testInfo.outputPath('practice-mobile.png') });
   await square('e4').click();
   await expect(panel.locator('#review-pv-position')).toContainText('Aux Noirs');
   await square('c7').click();
@@ -141,4 +144,57 @@ test('library filters more than ten lines, previews and undoes removal', async (
   await page.click('#review-pv-library-undo');
   await expect(rows).toHaveCount(4);
   await expect(page.locator('#review-pv-library-status')).toContainText('restaurée');
+});
+
+test('targeted review resumes remaining moves without changing the full score', async ({ page }) => {
+  test.setTimeout(180000);
+  const enableAnalysis = async () => {
+    await expect(page.locator('body')).toHaveAttribute('data-engine-ready', '1', { timeout: 30000 });
+    await page.evaluate(() => {
+      localStorage.setItem('supachess-level-diagnostic', JSON.stringify({ active: false, completed: true }));
+      newGame({ unassisted: false });
+    });
+    await page.click('#sc-tab-analysis-btn');
+  };
+  await page.goto('/index.html');
+  await enableAnalysis();
+  await page.evaluate(() => window.SupaReviewPv.show(new Chess().fen(), {
+    pv: ['e2e4', 'e7e5', 'g1f3'], scoreCp: 10, mate: null, depth: 8
+  }, true));
+  const square = name => page.locator('[data-pv-square="' + name + '"]');
+  await page.click('#review-pv-practice-toggle');
+  await square('e2').click();
+  await square('e4').click();
+  await square('c7').click();
+  await square('c5').click();
+  await square('e7').click();
+  await square('e5').click();
+  await page.click('#review-pv-hint');
+  await square('g1').click();
+  await square('f3').click();
+  await expect(page.locator('#review-pv-feedback')).toContainText('1/3 au premier essai');
+  await page.click('#review-pv-targeted');
+  await expect(page.locator('#review-pv-position')).toContainText('révision 1/2');
+  await square('e7').click();
+  await square('e5').click();
+  await page.reload();
+  await enableAnalysis();
+  await page.locator('#review-pv-library summary').click();
+  await page.selectOption('#review-pv-library-filter', 'review');
+  await page.getByRole('button', { name: 'Consolider' }).click();
+  await expect(page.locator('#review-pv-position')).toContainText('révision 1/1');
+  await page.click('#review-pv-hint');
+  await square('g1').click();
+  await square('f3').click();
+  await expect(page.locator('#review-pv-feedback')).toContainText('Révision terminée · 0/1');
+  await page.click('#review-pv-targeted');
+  await square('g1').click();
+  await square('f3').click();
+  await expect(page.locator('#review-pv-feedback')).toContainText('Révision terminée · 1/1');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('supachess-review-practice-v1'))[0]);
+  expect(saved.last.correct).toBe(1);
+  expect(saved.last.total).toBe(3);
+  expect(saved.reviewPending).toEqual([]);
+  expect(saved.reviewLast.correct).toBe(1);
+  await expect(page.locator('.review-pv-library-row')).toHaveCount(0);
 });

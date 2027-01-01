@@ -88,6 +88,8 @@ test('analyzed PGN populates move counters and the best-move button plays a repl
 test('variant viewer fits a phone and supports direct move selection', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/index.html');
+  await expect(page.locator('body')).toHaveAttribute('data-engine-ready', '1', { timeout: 30000 });
+  await page.click('#sc-tab-analysis-btn');
   await page.evaluate(() => {
     window.SupaReviewPv.show(new Chess().fen(), {
       pv: ['e2e4', 'e7e5', 'g1f3'], scoreCp: 25, mate: null, depth: 12

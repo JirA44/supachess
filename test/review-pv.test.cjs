@@ -55,7 +55,7 @@ test("stores independent progress and results for each exact variation", () => {
   const fen = new Chess().fen();
   const key = practiceKey(buildPositions(fen, ["e2e4", "e7e5"], Chess));
   const other = practiceKey(buildPositions(fen, ["d2d4"], Chess));
-  const progress = { index: 1, correct: 1, differences: 2, hints: 1, assisted: true, hinted: true };
+  const progress = { index: 1, correct: 1, differences: 2, hints: 1, assisted: true, hinted: true, missed: [1] };
   store.save(key, 2, { completed: 1, best: { correct: 1, total: 2 },
     last: { correct: 1, total: 2, differences: 1, hints: 0, at: 123 }, progress });
   const reloaded = createPracticeStore(() => storage);
@@ -122,4 +122,22 @@ test("filters and sorts all saved lines by progress and last score", () => {
   assert.deepEqual(selectLibraryEntries(entries, "review").map(e => e.key), ["b"]);
   assert.deepEqual(selectLibraryEntries(entries, "progress").map(e => e.key), ["c"]);
   assert.deepEqual(selectLibraryEntries(entries, "completed").map(e => e.key), ["a", "b"]);
+});
+
+test("keeps targeted results separate and validates difficult move indices", () => {
+  let raw = null;
+  const store = createPracticeStore(() => ({ getItem: () => raw, setItem: (_, value) => { raw = value; } }));
+  store.save("line", 4, {
+    completed: 2, last: { correct: 2, total: 4, differences: 1, hints: 1 },
+    reviewPending: [3, 1, 1, -1, 4, "2"], reviewLast: { correct: 1, total: 2, at: 123 },
+    progress: { index: 2, correct: 1, missed: [0, 2, 99] }
+  });
+  const saved = store.read("line", 4);
+  assert.deepEqual(saved.reviewPending, [1, 3]);
+  assert.deepEqual(saved.progress.missed, [0, 2]);
+  assert.equal(saved.last.correct, 2);
+  assert.equal(saved.reviewLast.correct, 1);
+  assert.equal(selectLibraryEntries([{ saved }], "review").length, 1);
+  saved.reviewPending = [];
+  assert.equal(selectLibraryEntries([{ saved }], "review").length, 0);
 });

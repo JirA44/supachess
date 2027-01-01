@@ -58,6 +58,9 @@
       const validScore = score => score && Number.isSafeInteger(score.correct) &&
         Number.isSafeInteger(score.total) && score.total > 0 && score.total <= 12 &&
         score.correct >= 0 && score.correct <= score.total;
+      const indices = value => Array.isArray(value)
+        ? Array.from(new Set(value.filter(n => Number.isSafeInteger(n) && n >= 0 && n < total))).sort((a, b) => a - b)
+        : null;
       return {
         completed: count(entry && entry.completed),
         best: validScore(entry && entry.best) ? { correct: entry.best.correct, total: entry.best.total } : null,
@@ -65,11 +68,16 @@
           correct: last.correct, total: last.total, differences: count(last.differences),
           hints: count(last.hints), at: countTimestamp(last.at)
         } : null,
+        reviewPending: indices(entry && entry.reviewPending),
+        reviewLast: validScore(entry && entry.reviewLast) ? {
+          correct: entry.reviewLast.correct, total: entry.reviewLast.total, at: countTimestamp(entry.reviewLast.at)
+        } : null,
         progress: progress && Number.isSafeInteger(progress.index) && progress.index >= 0 && progress.index < total
           ? {
             index: progress.index, correct: Math.min(count(progress.correct), progress.index),
             differences: count(progress.differences), hints: count(progress.hints),
-            assisted: progress.assisted === true, hinted: progress.hinted === true
+            assisted: progress.assisted === true, hinted: progress.hinted === true,
+            missed: indices(progress.missed) || []
           } : null
       };
     }
@@ -132,7 +140,8 @@
     const filtered = entries.filter(({ saved }) => {
       if (filter === "progress") return Boolean(saved.progress);
       if (filter === "completed") return saved.completed > 0;
-      if (filter === "review") return Boolean(saved.last && saved.last.correct < saved.last.total);
+      if (filter === "review") return Array.isArray(saved.reviewPending)
+        ? saved.reviewPending.length > 0 : Boolean(saved.last && saved.last.correct < saved.last.total);
       return true;
     });
     const score = entry => entry.saved.last ? entry.saved.last.correct / entry.saved.last.total : null;
@@ -165,6 +174,7 @@
     const promotion = doc.getElementById("review-pv-promotion");
     const explanation = doc.getElementById("review-best-move-explanation");
     const resume = doc.getElementById("review-pv-resume");
+    const targeted = doc.getElementById("review-pv-targeted");
     const summary = doc.getElementById("review-pv-saved-result");
     const library = doc.getElementById("review-pv-library");
     const libraryList = doc.getElementById("review-pv-library-list");
@@ -184,17 +194,29 @@
     }
 
     function updateSummary() {
-      if (!lineKey) { summary.hidden = resume.hidden = true; return; }
+      if (!lineKey) { summary.hidden = resume.hidden = targeted.hidden = true; return; }
       const saved = store.read(lineKey, positions.length - 1);
       const parts = [];
       if (saved.last) parts.push("Dernier bilan " + saved.last.correct + "/" + saved.last.total);
       if (saved.best) parts.push("Meilleur " + saved.best.correct + "/" + saved.best.total);
       if (saved.completed) parts.push(saved.completed + " séance(s) terminée(s)");
-      if (saved.progress) parts.push("Reprise au demi-coup " + (saved.progress.index + 1));
+      if (saved.progress && !practice) parts.push("Reprise au demi-coup " + (saved.progress.index + 1));
+      if (saved.reviewPending?.length) parts.push(saved.reviewPending.length + " demi-coup(s) à consolider");
+      if (saved.reviewLast) parts.push("Dernière révision " + saved.reviewLast.correct + "/" + saved.reviewLast.total);
       if (!store.isPersistent()) parts.push("Stockage local indisponible");
       summary.textContent = parts.join(" · ");
       summary.hidden = !parts.length;
       resume.hidden = Boolean(practice) || !saved.progress;
+      targeted.hidden = (Boolean(practice) && !practiceFinished()) || !saved.reviewPending?.length;
+    }
+
+    function practiceFinished() {
+      return !practice || (practice.mode === "targeted"
+        ? practice.cursor >= practice.queue.length : index >= positions.length - 1);
+    }
+
+    function markDifficult() {
+      if (practice && practice.mode !== "targeted" && !practice.missed.includes(index)) practice.missed.push(index);
     }
 
     function restoredLine(key) {
@@ -239,7 +261,7 @@
           actions.appendChild(button);
           return button;
         }
-        function open(preview) {
+        function open(mode) {
           const ended = typeof state !== "undefined" && (state.phase === "gameover" || state.abandoned || state.stopped);
           if (!ended && typeof win.isUnassistedAidLockActive === "function" && win.isUnassistedAidLockActive()) {
             libraryStatus.textContent = "Termine la partie sans aide avant d’ouvrir un entraînement.";
@@ -249,11 +271,13 @@
           stopPractice();
           if (explanation) explanation.hidden = true;
           viewer.show(entry.positions[0].fen, { pv: entry.positions.slice(1).map(p => p.uci), saved: true });
-          if (preview) toggle.focus();
+          if (mode === "preview") toggle.focus();
+          else if (mode === "targeted") startTargeted();
           else startPractice(Boolean(saved.progress));
         }
-        action("Explorer", () => open(true));
-        action(saved.progress ? "Reprendre" : "Refaire", () => open(false));
+        action("Explorer", () => open("preview"));
+        action(saved.progress ? "Reprendre" : "Refaire", () => open("full"));
+        if (saved.reviewPending?.length) action("Consolider", () => open("targeted"));
         if (pendingRemoval === entry.key) {
           const confirm = action("Confirmer le retrait", () => {
             if (practice && lineKey === entry.key) return;
@@ -282,13 +306,26 @@
     }
 
     function saveProgress() {
-      if (!practice || !lineKey || index >= positions.length - 1) return;
+      if (!practice || practice.mode === "targeted" || !lineKey || index >= positions.length - 1) return;
       const total = positions.length - 1;
       const saved = store.read(lineKey, total);
       saved.progress = {
         index, correct: practice.correct, differences: practice.differences, hints: practice.hints,
-        assisted: practice.assisted, hinted: practice.hinted
+        assisted: practice.assisted, hinted: practice.hinted, missed: practice.missed
       };
+      store.save(lineKey, total, saved);
+      updateSummary();
+      updateLibrary();
+    }
+
+    function saveTargetStep(step, assisted, finished) {
+      const total = positions.length - 1;
+      const saved = store.read(lineKey, total);
+      const pending = new Set(saved.reviewPending || practice.queue);
+      if (assisted) pending.add(step);
+      else pending.delete(step);
+      saved.reviewPending = Array.from(pending).sort((a, b) => a - b);
+      if (finished) saved.reviewLast = { correct: practice.correct, total: practice.queue.length, at: Date.now() };
       store.save(lineKey, total, saved);
       updateSummary();
       updateLibrary();
@@ -302,6 +339,8 @@
       saved.last = { correct: practice.correct, total, differences: practice.differences, hints: practice.hints, at: Date.now() };
       if (!saved.best || saved.last.correct > saved.best.correct) saved.best = { correct: practice.correct, total };
       saved.progress = null;
+      saved.reviewPending = practice.missed.slice();
+      saved.reviewLast = null;
       store.save(lineKey, total, saved);
       updateSummary();
       updateLibrary();
@@ -314,13 +353,14 @@
 
     function setPracticeUI() {
       const active = Boolean(practice);
+      if (active && !practiceFinished()) targeted.hidden = true;
       toggle.textContent = active ? "Quitter l’entraînement" : "S’entraîner sur la variante";
       toggle.setAttribute("aria-pressed", String(active));
       tools.hidden = !active;
       moves.hidden = active;
       controls.forEach(button => { button.parentElement.hidden = active; });
-      board.setAttribute("role", active && index < positions.length - 1 ? "group" : "img");
-      hint.disabled = reveal.disabled = !active || index >= positions.length - 1;
+      board.setAttribute("role", active && !practiceFinished() ? "group" : "img");
+      hint.disabled = reveal.disabled = practiceFinished();
       if (explanation && practice) explanation.hidden = true;
     }
 
@@ -339,7 +379,7 @@
       if (practice) stopPractice();
       const saved = resumeSaved && lineKey ? store.read(lineKey, positions.length - 1).progress : null;
       practice = {
-        selected: null, focus: "a8", assisted: false, hinted: false, correct: 0, differences: 0, hints: 0,
+        mode: "full", missed: [], selected: null, focus: "a8", assisted: false, hinted: false, correct: 0, differences: 0, hints: 0,
         explanationHidden: explanation ? explanation.hidden : true,
         ...(saved || {})
       };
@@ -352,11 +392,49 @@
       focusSquare(practice.focus);
     }
 
+    function startTargeted(previousQueue = null) {
+      if (!lineKey) return;
+      if (practice) stopPractice();
+      const saved = store.read(lineKey, positions.length - 1);
+      const queue = (previousQueue || saved.reviewPending || []).slice();
+      if (!queue.length) return;
+      practice = {
+        mode: "targeted", queue, cursor: 0, selected: null, focus: "a8",
+        assisted: false, hinted: false, correct: 0, differences: 0, hints: 0,
+        explanationHidden: explanation ? explanation.hidden : true
+      };
+      index = queue[0];
+      resetPromotion();
+      setPracticeUI();
+      say("Révision ciblée · retrouve les demi-coups qui ont demandé de l’aide.");
+      render();
+      focusSquare(practice.focus);
+    }
+
     function focusSquare(square) {
       board.querySelector('[data-pv-square="' + square + '"]')?.focus();
     }
 
     function advance(message, revealed = false) {
+      if (practice.mode === "targeted") {
+        const step = index;
+        const assisted = practice.assisted;
+        practice.cursor++;
+        const finished = practiceFinished();
+        saveTargetStep(step, assisted, finished);
+        index = finished ? step + 1 : practice.queue[practice.cursor];
+        practice.selected = null;
+        practice.assisted = practice.hinted = false;
+        resetPromotion();
+        say(finished
+          ? (revealed ? message + " · " : "") + "Révision terminée · " + practice.correct + "/" + practice.queue.length + " au premier essai."
+          : message);
+        setPracticeUI();
+        render();
+        if (finished) toggle.focus();
+        else focusSquare(practice.focus);
+        return;
+      }
       index++;
       practice.selected = null;
       practice.assisted = false;
@@ -387,6 +465,7 @@
         if (result === "different") {
           practice.differences++;
           practice.assisted = true;
+          markDifficult();
         }
         saveProgress();
         practice.selected = null;
@@ -397,7 +476,7 @@
     }
 
     function selectSquare(square) {
-      if (!practice || index >= positions.length - 1) return;
+      if (practiceFinished()) return;
       practice.focus = square;
       const chess = new ChessCtor(positions[index].fen);
       const piece = chess.get(square);
@@ -440,7 +519,7 @@
       const folder = allowed.includes(theme) && theme !== "classic" ? theme + "/" : "";
       const cells = doc.createDocumentFragment();
       const occupied = [];
-      const playing = Boolean(practice && index < positions.length - 1);
+      const playing = Boolean(practice && !practiceFinished());
       const targets = playing && practice.selected
         ? new Set(chess.moves({ square: practice.selected, verbose: true }).map(move => move.to)) : new Set();
       chess.board().forEach((row, r) => row.forEach((piece, c) => {
@@ -471,7 +550,9 @@
       board.replaceChildren(cells);
       board.setAttribute("aria-label", playing ? "Échiquier d’entraînement" : "Position " + (index ? current.label : "initiale") + ". " + occupied.join(", "));
       status.textContent = practice
-        ? (playing ? (chess.turn() === "w" ? "Aux Blancs" : "Aux Noirs") + " · demi-coup " + (index + 1) + "/" + (positions.length - 1) : "Variante terminée")
+        ? (playing ? (chess.turn() === "w" ? "Aux Blancs" : "Aux Noirs") + " · demi-coup " + (index + 1) + "/" + (positions.length - 1) +
+          (practice.mode === "targeted" ? " · révision " + (practice.cursor + 1) + "/" + practice.queue.length : "")
+          : practice.mode === "targeted" ? "Révision ciblée terminée" : "Variante terminée")
         : (index ? current.label : "Position initiale") + " · " + index + "/" + (positions.length - 1) + " demi-coups";
       controls.forEach(button => {
         const step = button.dataset.pvStep;
@@ -500,20 +581,26 @@
       if (practice) { stopPractice(); render(); }
       else startPractice();
     });
-    restart.addEventListener("click", () => startPractice());
+    restart.addEventListener("click", () => {
+      if (practice?.mode === "targeted") startTargeted(practice.queue);
+      else startPractice();
+    });
     resume.addEventListener("click", () => startPractice(true));
+    targeted.addEventListener("click", () => startTargeted());
     hint.addEventListener("click", () => {
-      if (!practice || index >= positions.length - 1) return;
+      if (practiceFinished()) return;
       if (!practice.hinted) practice.hints++;
       practice.hinted = practice.assisted = true;
+      markDifficult();
       saveProgress();
       say("Indice · la pièce à jouer se trouve en " + positions[index + 1].uci.slice(0, 2) + ".");
       render();
     });
     reveal.addEventListener("click", () => {
-      if (!practice || index >= positions.length - 1) return;
+      if (practiceFinished()) return;
       if (!practice.hinted) practice.hints++;
       practice.assisted = true;
+      markDifficult();
       advance("Coup montré · " + positions[index + 1].label, true);
     });
     board.addEventListener("click", event => {
