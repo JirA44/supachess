@@ -157,7 +157,7 @@
 <link rel="stylesheet" href="css/readability-outline.css?v=10">
 <link rel="stylesheet" href="css/workspace-layout.css?v=1&revision=20261228-v3">
 <link rel="stylesheet" href="css/piece-sets.css?v=8">
-<link rel="stylesheet" href="css/review-pv.css?v=1">
+<link rel="stylesheet" href="css/review-pv.css?v=2">
 </head>
 <body class="supachess-pro-layout" data-analysis-surface="game">
 <header class="sc-topbar topbar">
@@ -186,6 +186,16 @@
         <section id="review-pv" class="review-pv" aria-label="Explorer la variante Stockfish" hidden>
           <strong>Explorer la variante Stockfish</strong>
           <p id="review-pv-meta"></p>
+          <div class="review-pv-practice-actions">
+            <button type="button" class="btn" id="review-pv-practice-toggle" aria-pressed="false">S’entraîner sur la variante</button>
+            <div id="review-pv-practice-tools" hidden>
+              <button type="button" class="btn" id="review-pv-hint">Indice</button>
+              <button type="button" class="btn" id="review-pv-reveal">Montrer et passer</button>
+              <button type="button" class="btn" id="review-pv-restart">Recommencer</button>
+            </div>
+          </div>
+          <p id="review-pv-feedback" role="status" hidden></p>
+          <div id="review-pv-promotion" class="review-pv-promotion" hidden aria-label="Choisir la pièce de promotion"></div>
           <div class="review-pv-layout">
             <div id="review-pv-board" class="review-pv-board" role="img"></div>
             <div class="review-pv-detail">
@@ -856,7 +866,7 @@
 <script src="js/profile.js?v=history-elo-20261218&game-leaderboard-public-20261217-v1&puzzle-elo-publish-20261217-v1&progression-resume-20261217-v3&ranking-account-name-20261211-v1&classic10m-20261210-v1&puzzle-challenge-rankings-20261210-v1&domain-elo-20261223c&revision=20261228-v3"></script>
 <script src="js/sounds.js?v=profile-sounds-20261104"></script>
 <script src="vendor/chess.js"></script>
-<script src="js/review-pv.js?v=1"></script>
+<script src="js/review-pv.js?v=2"></script>
 <script src="js/engine.js?v=berserk14-integration-20261116-v1&startup=90"></script>
 <script src="js/supaCoachBrain.js?v=coach-brain-20261217-v1&qa=20261228-v1"></script>
 <script src="js/supaCoachLearning.js?v=learning-v1-20261216"></script>
