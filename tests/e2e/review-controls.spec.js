@@ -15,7 +15,14 @@ test('analyzed PGN populates move counters and the best-move button plays a repl
       if (!move) return { lines: [] };
       const uci = move.from + move.to + (move.promotion || '');
       window.__engineMoves.push({ fen, uci });
-      return { lines: [{ pv: [uci], scoreCp: 0, mate: null, depth: 8 }], bestmove: uci };
+      const pv = [];
+      for (let i = 0; i < 3; i++) {
+        const next = position.moves({ verbose: true })[0];
+        if (!next) break;
+        pv.push(next.from + next.to + (next.promotion || ''));
+        position.move(next);
+      }
+      return { lines: [{ pv, scoreCp: 0, mate: null, depth: 8 }], bestmove: uci };
     };
     reviewAskSupa = async () => {};
   });
@@ -65,4 +72,34 @@ test('analyzed PGN populates move counters and the best-move button plays a repl
   });
   expect(played).toBe(true);
   expect(await page.evaluate(() => reviewState.variation.moves[0].uci)).toBeTruthy();
+  await expect(page.locator('#review-pv')).toBeVisible();
+  await expect(page.locator('#review-pv-meta')).toContainText('Profondeur 8');
+  const mainFen = await page.evaluate(() => state.chess.fen());
+  await page.locator('[data-pv-step="next"]').click();
+  await expect(page.locator('#review-pv-position')).toContainText('2/3');
+  await page.locator('[data-pv-step="start"]').click();
+  await expect(page.locator('#review-pv-position')).toContainText('Position initiale');
+  await expect(page.locator('[data-pv-step="prev"]')).toBeDisabled();
+  expect(await page.evaluate(() => state.chess.fen())).toBe(mainFen);
+  await page.click('#btn-replay-start');
+  await expect(page.locator('#review-pv')).toBeHidden();
+});
+
+test('variant viewer fits a phone and supports direct move selection', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/index.html');
+  await page.evaluate(() => {
+    window.SupaReviewPv.show(new Chess().fen(), {
+      pv: ['e2e4', 'e7e5', 'g1f3'], scoreCp: 25, mate: null, depth: 12
+    }, true);
+  });
+  const panel = page.locator('#review-pv');
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('.review-pv-square')).toHaveCount(64);
+  await panel.locator('[data-pv-index="3"]').click();
+  await expect(page.locator('#review-pv-position')).toContainText('2. Nf3');
+  await expect(panel.locator('[data-pv-step="next"]')).toBeDisabled();
+  const box = await panel.boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(375);
+  await panel.screenshot({ path: testInfo.outputPath('variant-mobile.png') });
 });

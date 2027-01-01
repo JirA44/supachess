@@ -13,7 +13,7 @@
       && (r + g + b) / 3 > 18 && (r + g + b) / 3 < 238;
   };
   function skipColorAudit(el) {
-    return !!(el && el.closest && el.closest("#profile-domain-overview, .position-editor-board, .position-editor-palette"));
+    return !!(el && el.closest && el.closest("#profile-domain-overview, .position-editor-board, .position-editor-palette, .review-pv-board"));
   }
   function auditElement(el) {
     if (!el || el.nodeType !== 1 || !el.style) return;

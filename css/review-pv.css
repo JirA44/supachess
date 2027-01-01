@@ -1,0 +1,37 @@
+.review-pv[hidden] { display: none !important; }
+.review-pv {
+  margin-top: .75rem;
+  padding: .8rem;
+  border: 1px solid #397399;
+  border-radius: .75rem;
+  background: #102b40;
+  color: #e8f5ff;
+}
+.review-pv p { margin: .35rem 0 .6rem; }
+.review-pv-layout { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: .75rem; align-items: start; }
+.review-pv-board {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  aspect-ratio: 1;
+  width: 100%;
+  overflow: hidden;
+  border: 2px solid #182a30;
+  border-radius: .25rem;
+  box-sizing: border-box;
+}
+.review-pv-square { position: relative; display: block; min-width: 0; min-height: 0; }
+.review-pv-square.light { background: #e8d6a8; }
+.review-pv-square.dark { background: #729365; }
+.review-pv-square img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.review-pv-square.last::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 2px #e6a51b; pointer-events: none; }
+.review-pv-detail { min-width: 0; }
+.review-pv-controls, .review-pv-moves { display: flex; flex-wrap: wrap; gap: .3rem; }
+.review-pv-moves { margin-top: .55rem; }
+.review-pv .btn { min-height: 2.25rem; padding: .3rem .55rem; }
+.review-pv .btn[aria-current="step"] { outline: 2px solid #f5bb48; outline-offset: 1px; }
+.review-pv .btn:focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
+@media (max-width: 600px) {
+  .review-pv-layout { grid-template-columns: minmax(0, 1fr); }
+  .review-pv-board { max-width: 300px; justify-self: center; }
+  .review-pv .btn { min-height: 2.75rem; min-width: 2.75rem; }
+}

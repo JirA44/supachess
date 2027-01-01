@@ -1462,9 +1462,11 @@ function reviewExplainBestMove(fen, move, line) {
     (facts.length ? " Ce coup " + facts.join(" et ") + "." : " Le motif stratégique précis reste à confirmer.") +
     (continuation.length ? " Variante calculée : " + continuation.join(" ") + "." : "");
   output.hidden = false;
+  window.SupaReviewPv?.show(fen, line, move.color === "w");
 }
 
 function reviewHideBestMoveExplanation() {
+  window.SupaReviewPv?.clear();
   const output = document.getElementById("review-best-move-explanation");
   if (output) { output.hidden = true; output.textContent = ""; }
 }
