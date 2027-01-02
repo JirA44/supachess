@@ -9,22 +9,32 @@
   const themes = [
     ["classic", "Classique"], ["tournament", "Tournoi"], ["club", "Club"], ["ivory", "Ivoire"],
     ["bold", "Renforcé"], ["outline", "Contour"], ["flat", "Épuré"], ["carved", "Sculpté"],
-    ["site-white", "Site · Blanc"], ["site-sky", "Site · Bleu ciel"], ["site-night", "Site · Bleu nuit"]
+    ["site-white", "Site · Blanc"], ["site-sky", "Site · Bleu ciel"], ["site-night", "Site · Bleu nuit"],
+    ["site-gothic", "Gothique"], ["site-deco", "Art déco"]
   ];
   const pieces = [["p", "Pion"], ["n", "Cavalier"], ["b", "Fou"], ["r", "Tour"], ["q", "Dame"], ["k", "Roi"]];
   function normalize(value) {
     const result = {};
-    for (const [piece] of pieces) if (themes.some(([id]) => id === value?.[piece])) result[piece] = value[piece];
+    const known = id => themes.some(([theme]) => theme === id);
+    for (const [piece] of pieces) for (const side of ["w", "b"]) {
+      const id = value?.[side + piece] ?? value?.[piece];
+      if (known(id)) result[side + piece] = id;
+    }
     return result;
   }
   function mount(win) {
     const doc = win.document, root = doc.documentElement;
     let choices = {};
+    let refreshCatalog = () => {};
     try { choices = normalize(JSON.parse(win.localStorage.getItem(KEY) || "{}")); } catch (_) {}
     function apply() {
       for (const [piece] of pieces) {
-        if (choices[piece]) root.setAttribute("data-custom-" + piece, choices[piece]);
-        else root.removeAttribute("data-custom-" + piece);
+        root.removeAttribute("data-custom-" + piece);
+        for (const side of ["w", "b"]) {
+          const key = side + piece;
+          if (choices[key]) root.setAttribute("data-custom-" + key, choices[key]);
+          else root.removeAttribute("data-custom-" + key);
+        }
       }
     }
     function save() {
@@ -32,9 +42,15 @@
       try { win.localStorage.setItem(KEY, JSON.stringify(choices)); } catch (_) {}
       doc.dispatchEvent(new CustomEvent("supachess:piece-customization", { detail: { ...choices } }));
     }
-    function themeFor(piece, base) { return choices[piece] || base; }
+    function themeFor(piece, base, side) { return choices[side + piece] || base; }
     api.themeFor = themeFor;
     apply();
+    win.addEventListener("storage", event => {
+      if (event.key !== KEY && event.key !== null) return;
+      try { choices = normalize(JSON.parse(event.newValue || "{}")); } catch (_) { choices = {}; }
+      apply();
+      refreshCatalog();
+    });
     const container = doc.getElementById("piece-theme-options");
     if (!container) return;
     const details = doc.createElement("details");
@@ -43,8 +59,36 @@
     summary.textContent = "Personnaliser chaque pièce";
     details.append(summary);
     const description = doc.createElement("p");
-    description.textContent = "Choisis un dessin pour chaque type de pièce. Les deux couleurs utilisent le même dessin.";
+    description.textContent = "Choisis une catégorie, puis un dessin pour les blancs, les noirs ou les deux couleurs.";
     details.append(description);
+    const modes = doc.createElement("div");
+    modes.className = "piece-catalog-categories";
+    modes.setAttribute("role", "group");
+    modes.setAttribute("aria-label", "Couleur des pièces à modifier");
+    const preview = doc.createElement("div");
+    preview.className = "piece-catalog-preview";
+    preview.setAttribute("aria-label", "Aperçu des pièces choisies");
+    const modeButtons = [];
+    let mode = "both";
+    function renderPreview() {
+      preview.replaceChildren();
+      const base = root.dataset.pieceTheme || "classic";
+      for (const [side, label] of [["w", "Blancs"], ["b", "Noirs"]]) {
+        const row = doc.createElement("div");
+        const title = doc.createElement("span");
+        title.textContent = label;
+        const samples = doc.createElement("div");
+        for (const [piece, name] of pieces) {
+          const theme = themeFor(piece, base, side);
+          const image = doc.createElement("img");
+          image.src = "assets/pieces/" + (theme === "classic" ? "" : theme + "/") + side + piece.toUpperCase() + ".svg?v=3";
+          image.alt = name + " " + (side === "w" ? (piece === "q" ? "blanche" : "blanc") : (piece === "q" ? "noire" : "noir"));
+          samples.append(image);
+        }
+        row.append(title, samples);
+        preview.append(row);
+      }
+    }
     const categories = doc.createElement("div");
     categories.className = "piece-catalog-categories";
     categories.setAttribute("role", "group");
@@ -59,16 +103,19 @@
     function renderCatalog() {
       grid.replaceChildren();
       const base = root.dataset.pieceTheme || "classic";
+      renderPreview();
+      for (const button of modeButtons) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
       for (const button of categoryButtons) button.setAttribute("aria-pressed", String(button.dataset.piece === active));
       for (const [id, name] of [["", "Jeu actif"], ...themes]) {
         const theme = id || base;
         const button = doc.createElement("button");
         button.type = "button";
         button.className = "piece-catalog-item";
-        button.setAttribute("aria-pressed", String((choices[active] || "") === id));
+        const sides = mode === "both" ? ["w", "b"] : [mode];
+        button.setAttribute("aria-pressed", String(sides.every(side => (choices[side + active] || "") === id)));
         const sample = doc.createElement("span");
         sample.className = "piece-customizer-sample";
-        for (const side of ["w", "b"]) {
+        for (const side of sides) {
           const image = doc.createElement("img");
           image.src = "assets/pieces/" + (theme === "classic" ? "" : theme + "/") + side + active.toUpperCase() + ".svg?v=3";
           image.alt = "";
@@ -78,17 +125,28 @@
         title.textContent = name;
         button.append(sample, title);
         button.addEventListener("click", () => {
-          if (id) choices[active] = id;
-          else delete choices[active];
+          for (const side of sides) {
+            if (id) choices[side + active] = id;
+            else delete choices[side + active];
+          }
           save();
           renderCatalog();
-          status.textContent = name + " sélectionné pour " + pieces.find(([key]) => key === active)[1].toLowerCase() + ".";
+          status.textContent = "Dessin « " + name + " » choisi pour la catégorie « " + plurals[active] + " ».";
           grid.children[themes.findIndex(([key]) => key === id) + 1]?.focus();
         });
         grid.append(button);
       }
     }
     const plurals = { p: "Pions", n: "Cavaliers", b: "Fous", r: "Tours", q: "Dames", k: "Rois" };
+    for (const [id, label] of [["both", "Les deux"], ["w", "Blancs"], ["b", "Noirs"]]) {
+      const button = doc.createElement("button");
+      button.type = "button";
+      button.dataset.mode = id;
+      button.textContent = label;
+      button.addEventListener("click", () => { mode = id; status.textContent = ""; renderCatalog(); });
+      modes.append(button);
+      modeButtons.push(button);
+    }
     for (const [piece] of pieces) {
       const button = doc.createElement("button");
       button.type = "button";
@@ -98,6 +156,7 @@
       categories.append(button);
       categoryButtons.push(button);
     }
+    refreshCatalog = renderCatalog;
     renderCatalog();
     const reset = doc.createElement("button");
     reset.type = "button";
@@ -109,8 +168,8 @@
       renderCatalog();
       status.textContent = "Les pièces utilisent le jeu actif.";
     });
-    details.append(categories, grid, status, reset);
-    container.insertAdjacentElement("afterend", details);
+    details.append(modes, preview, categories, grid, status, reset);
+    container.insertAdjacentElement("beforebegin", details);
     new win.MutationObserver(renderCatalog)
       .observe(root, { attributes: true, attributeFilter: ["data-piece-theme"] });
   }

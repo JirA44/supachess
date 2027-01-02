@@ -94,8 +94,8 @@
   function image(p) {
     const img = document.createElement("img");
     const base = document.documentElement.dataset.pieceTheme;
-    const theme = window.SupaPieceCustomization?.themeFor(p[1].toLowerCase(), base) || base;
-    const folder = ["tournament", "club", "ivory", "bold", "outline", "flat", "carved", "site-white", "site-sky", "site-night"].includes(theme) ? theme + "/" : "";
+    const theme = window.SupaPieceCustomization?.themeFor(p[1].toLowerCase(), base, p[0]) || base;
+    const folder = ["tournament", "club", "ivory", "bold", "outline", "flat", "carved", "site-white", "site-sky", "site-night", "site-gothic", "site-deco"].includes(theme) ? theme + "/" : "";
     img.src = "assets/pieces/" + folder + p + ".svg?v=3";
     img.alt = "";
     return img;

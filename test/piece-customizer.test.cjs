@@ -7,7 +7,10 @@ const { normalize, pieces, themes } = require("../js/piece-customizer.js");
 const root = path.join(__dirname, "..");
 
 test("customization accepts only known piece types and sets", () => {
-  assert.deepEqual(normalize({ p: "site-sky", n: "carved", k: "unknown", x: "classic" }), { p: "site-sky", n: "carved" });
+  assert.deepEqual(normalize({ p: "site-sky", n: "carved", wn: "site-deco", k: "unknown", x: "classic" }),
+    { wp: "site-sky", bp: "site-sky", wn: "site-deco", bn: "carved" });
+  assert.deepEqual(normalize({ wq: "site-gothic", bq: "site-deco", bp: "unknown" }),
+    { wq: "site-gothic", bq: "site-deco" });
   assert.deepEqual(normalize(null), {});
 });
 
@@ -19,8 +22,8 @@ test("each selectable piece has both colors and original site sets have distinct
     if (piece === "n" && theme.startsWith("site-")) assert.match(svg, /fill="[^"]+" stroke="none"/);
   }
   for (const [piece] of pieces) {
-    const silhouettes = ["site-white", "site-sky", "site-night"].map(theme =>
+    const silhouettes = ["site-white", "site-sky", "site-night", "site-gothic", "site-deco"].map(theme =>
       fs.readFileSync(path.join(root, "assets/pieces", theme, "w" + piece.toUpperCase() + ".svg"), "utf8").match(/<path d="([^"]+)"/)[1]);
-    assert.equal(new Set(silhouettes).size, 3, piece);
+    assert.equal(new Set(silhouettes).size, 5, piece);
   }
 });

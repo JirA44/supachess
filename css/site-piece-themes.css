@@ -1,4 +1,30 @@
 /* Généré par scripts/generate-site-piece-sets.cjs */
+:root[data-piece-theme="site-gothic"] .board .sq .piece { left: 6%; top: 6%; width: 88%; height: 88%; background: var(--figure) center / contain no-repeat; color: transparent !important; -webkit-text-fill-color: transparent !important; -webkit-text-stroke: 0 !important; text-shadow: none !important; filter: var(--piece-edge, drop-shadow(0 1px 1px #0008)); }
+:root[data-piece-theme="site-gothic"] .board [data-figure=wp] { --figure: url(../assets/pieces/site-gothic/wP.svg?v=1); }
+:root[data-piece-theme="site-gothic"] .board [data-figure=wn] { --figure: url(../assets/pieces/site-gothic/wN.svg?v=1); }
+:root[data-piece-theme="site-gothic"] .board [data-figure=wb] { --figure: url(../assets/pieces/site-gothic/wB.svg?v=1); }
+:root[data-piece-theme="site-gothic"] .board [data-figure=wr] { --figure: url(../assets/pieces/site-gothic/wR.svg?v=1); }
+:root[data-piece-theme="site-gothic"] .board [data-figure=wq] { --figure: url(../assets/pieces/site-gothic/wQ.svg?v=1); }
+:root[data-piece-theme="site-gothic"] .board [data-figure=wk] { --figure: url(../assets/pieces/site-gothic/wK.svg?v=1); }
+:root[data-piece-theme="site-gothic"] .board [data-figure=bp] { --figure: url(../assets/pieces/site-gothic/bP.svg?v=1); }
+:root[data-piece-theme="site-gothic"] .board [data-figure=bn] { --figure: url(../assets/pieces/site-gothic/bN.svg?v=1); }
+:root[data-piece-theme="site-gothic"] .board [data-figure=bb] { --figure: url(../assets/pieces/site-gothic/bB.svg?v=1); }
+:root[data-piece-theme="site-gothic"] .board [data-figure=br] { --figure: url(../assets/pieces/site-gothic/bR.svg?v=1); }
+:root[data-piece-theme="site-gothic"] .board [data-figure=bq] { --figure: url(../assets/pieces/site-gothic/bQ.svg?v=1); }
+:root[data-piece-theme="site-gothic"] .board [data-figure=bk] { --figure: url(../assets/pieces/site-gothic/bK.svg?v=1); }
+:root[data-piece-theme="site-deco"] .board .sq .piece { left: 6%; top: 6%; width: 88%; height: 88%; background: var(--figure) center / contain no-repeat; color: transparent !important; -webkit-text-fill-color: transparent !important; -webkit-text-stroke: 0 !important; text-shadow: none !important; filter: var(--piece-edge, drop-shadow(0 1px 1px #0008)); }
+:root[data-piece-theme="site-deco"] .board [data-figure=wp] { --figure: url(../assets/pieces/site-deco/wP.svg?v=1); }
+:root[data-piece-theme="site-deco"] .board [data-figure=wn] { --figure: url(../assets/pieces/site-deco/wN.svg?v=1); }
+:root[data-piece-theme="site-deco"] .board [data-figure=wb] { --figure: url(../assets/pieces/site-deco/wB.svg?v=1); }
+:root[data-piece-theme="site-deco"] .board [data-figure=wr] { --figure: url(../assets/pieces/site-deco/wR.svg?v=1); }
+:root[data-piece-theme="site-deco"] .board [data-figure=wq] { --figure: url(../assets/pieces/site-deco/wQ.svg?v=1); }
+:root[data-piece-theme="site-deco"] .board [data-figure=wk] { --figure: url(../assets/pieces/site-deco/wK.svg?v=1); }
+:root[data-piece-theme="site-deco"] .board [data-figure=bp] { --figure: url(../assets/pieces/site-deco/bP.svg?v=1); }
+:root[data-piece-theme="site-deco"] .board [data-figure=bn] { --figure: url(../assets/pieces/site-deco/bN.svg?v=1); }
+:root[data-piece-theme="site-deco"] .board [data-figure=bb] { --figure: url(../assets/pieces/site-deco/bB.svg?v=1); }
+:root[data-piece-theme="site-deco"] .board [data-figure=br] { --figure: url(../assets/pieces/site-deco/bR.svg?v=1); }
+:root[data-piece-theme="site-deco"] .board [data-figure=bq] { --figure: url(../assets/pieces/site-deco/bQ.svg?v=1); }
+:root[data-piece-theme="site-deco"] .board [data-figure=bk] { --figure: url(../assets/pieces/site-deco/bK.svg?v=1); }
 :root[data-piece-theme="site-white"] .board .sq .piece { left: 6%; top: 6%; width: 88%; height: 88%; background: var(--figure) center / contain no-repeat; color: transparent !important; -webkit-text-fill-color: transparent !important; -webkit-text-stroke: 0 !important; text-shadow: none !important; filter: var(--piece-edge, drop-shadow(0 1px 1px #0008)); }
 :root[data-piece-theme="site-white"] .board [data-figure=wp] { --figure: url(../assets/pieces/site-white/wP.svg?v=1); }
 :root[data-piece-theme="site-white"] .board [data-figure=wn] { --figure: url(../assets/pieces/site-white/wN.svg?v=1); }

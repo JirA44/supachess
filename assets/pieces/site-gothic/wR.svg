@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Tour blanc">
+  <defs><linearGradient id="body" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff8e6"/><stop offset="1" stop-color="#d8c49b"/></linearGradient></defs>
+  <g stroke="#493629" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="url(#body)">
+    <path d="M28 73 L35 45 L26 38 V18 L34 13 L40 19 V29 H46 V17 L50 11 L54 17 V29 H60 V19 L66 13 L74 18 V38 L65 45 L72 73 Z"/><path d="M28 72 Q50 67 72 72 L76 77 L81 81 L77 89 H23 L19 81 L24 77 Z"/>
+    <path d="M27 82 H73" fill="none" stroke="#927046" stroke-width="2"/>
+    <path d="M33 37 Q50 43 67 37 M42 47 L39 68 M58 47 L61 68" fill="none" stroke="#927046" stroke-width="2.4"/>
+  </g>
+</svg>

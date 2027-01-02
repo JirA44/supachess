@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Roi blanc">
+  <defs><linearGradient id="body" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff8e6"/><stop offset="1" stop-color="#d8c49b"/></linearGradient></defs>
+  <g stroke="#493629" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="url(#body)">
+    <path d="M30 73 Q40 59 39 51 Q28 46 29 37 Q30 30 43 28 V23 H37 V17 H45 V9 H55 V17 H63 V23 H57 V28 Q70 30 71 37 Q72 46 61 51 Q60 59 70 73 Z"/><path d="M28 72 Q50 67 72 72 L76 77 L81 81 L77 89 H23 L19 81 L24 77 Z"/>
+    <path d="M27 82 H73" fill="none" stroke="#927046" stroke-width="2"/>
+    <path d="M35 44 Q50 50 65 44 M44 55 Q50 60 56 55" fill="none" stroke="#927046" stroke-width="2.4"/>
+  </g>
+</svg>

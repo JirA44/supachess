@@ -35,13 +35,13 @@
     .lesson-embedded .embedded-lesson-return { justify-self: start; }
   </style>
 <link rel="stylesheet" href="css/readability-outline.css?v=10">
-  <link rel="stylesheet" href="css/piece-sets.css?v=9">
+  <link rel="stylesheet" href="css/piece-sets.css?v=10">
   <script>
     function syncLessonPieceTheme() {
     try {
       const saved = JSON.parse(localStorage.getItem("supachess-board-appearance-v1") || "{}");
       document.documentElement.dataset.pieceTheme =
-        ["tournament", "club", "ivory", "classic", "bold", "outline", "flat", "carved"].includes(saved.pieces)
+        ["tournament", "club", "ivory", "classic", "bold", "outline", "flat", "carved", "site-white", "site-sky", "site-night", "site-gothic", "site-deco"].includes(saved.pieces)
           ? saved.pieces : "classic";
     } catch (_) { document.documentElement.dataset.pieceTheme = "classic"; }
     }
@@ -518,8 +518,8 @@
   <script src="js/engine.js?startup=90"></script>
   <script src="js/board.js?v=piece-pointer-drag-20261105-v2&revision=20261228-v3&edge=6"></script>
   <script src="js/curriculum.js?v=trap-defense-20261103"></script>
-  <script src="js/appearance.js?v=pieces-20261231-v4"></script>
-  <script src="js/piece-customizer.js?v=1"></script>
+  <script src="js/appearance.js?v=pieces-20261231-v5"></script>
+  <script src="js/piece-customizer.js?v=3"></script>
   <script src="js/analysis-settings.js?v=profile-settings-20261103"></script>
   <script src="js/sounds.js?v=profile-sounds-20261104"></script>
   <script src="js/selfplay-method-lessons.js?v=selfplay-method-20261116-v3"></script>
@@ -536,7 +536,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
   <script src="js/profile-domain-stats.js?v=domain-elo-20261223e"></script>
-  <script src="js/profile.js?v=leaderboard-stat-types-20261120-v1&classic10m-20261210-v1&domain-elo-20261223&revision=20261228-v3"></script>
+  <script src="js/profile.js?pieces=3&v=leaderboard-stat-types-20261120-v1&classic10m-20261210-v1&domain-elo-20261223&revision=20261228-v3"></script>
   <script src="js/profile-page.js?v=lessons-in-page-profile-20261029&leaderboards=20261120-v1"></script>
 </body>
 </html>

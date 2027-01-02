@@ -21,6 +21,8 @@
     { id: "midnight", label: "Minuit cyan", swatch: ["#020106", "#0d1d59", "#38bdf8"] },
   ];
   const pieceThemes = [
+    { id:"site-gothic", label:"Gothique", sample:"♞" },
+    { id:"site-deco", label:"Art déco", sample:"♞" },
     { id:"site-white", label:"Site · Blanc", sample:"♞" },
     { id:"site-sky", label:"Site · Bleu ciel", sample:"♞" },
     { id:"site-night", label:"Site · Bleu nuit", sample:"♞" },
@@ -224,7 +226,7 @@
       button.setAttribute("aria-label", theme.label);
       button.setAttribute("aria-pressed", String(current.pieces === theme.id));
       button.innerHTML = '<span class="piece-theme-sample" aria-hidden="true">♞♙</span><span class="appearance-choice-label">'+theme.label+'</span>';
-      if (["tournament","club","ivory","classic","bold","outline","flat","carved","site-white","site-sky","site-night"].includes(theme.id)) {
+      if (["tournament","club","ivory","classic","bold","outline","flat","carved","site-white","site-sky","site-night","site-gothic","site-deco"].includes(theme.id)) {
         const folder = theme.id === "classic" ? "assets/pieces/" : "assets/pieces/" + theme.id + "/";
         button.querySelector(".piece-theme-sample").innerHTML = '<img width="34" height="34" alt="" src="' + folder + 'bN.svg?v=3"><img width="34" height="34" alt="" src="' + folder + 'wP.svg?v=3">';
       } else {

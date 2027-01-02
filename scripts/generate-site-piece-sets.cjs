@@ -6,6 +6,54 @@ const root = path.resolve(__dirname, "..");
 const kinds = ["P", "N", "B", "R", "Q", "K"];
 const names = { P: "Pion", N: "Cavalier", B: "Fou", R: "Tour", Q: "Dame", K: "Roi" };
 const sets = {
+  "site-gothic": {
+    colors: [
+      { top: "#fff8e6", bottom: "#d8c49b", edge: "#493629", detail: "#927046" },
+      { top: "#65526a", bottom: "#302238", edge: "#211629", detail: "#e1bc88" }
+    ],
+    base: "M28 72 Q50 67 72 72 L76 77 L81 81 L77 89 H23 L19 81 L24 77 Z",
+    shapes: {
+      P: "M34 73 Q42 62 43 51 Q33 46 34 36 Q36 26 50 21 Q64 26 66 36 Q67 46 57 51 Q58 62 66 73 Z",
+      N: "M27 73 Q29 58 43 47 L34 49 Q25 55 20 47 L21 39 L37 27 L39 13 L47 20 L55 9 L61 19 Q79 29 77 48 Q74 62 67 73 Z",
+      B: "M30 73 Q40 61 43 53 Q29 45 34 32 Q38 22 50 10 Q63 23 67 34 Q71 46 57 53 Q60 63 70 73 Z",
+      R: "M28 73 L35 45 L26 38 V18 L34 13 L40 19 V29 H46 V17 L50 11 L54 17 V29 H60 V19 L66 13 L74 18 V38 L65 45 L72 73 Z",
+      Q: "M28 73 Q37 61 37 50 L23 27 L34 32 L38 16 L46 33 L50 12 L54 33 L62 16 L66 32 L77 27 L63 50 Q63 61 72 73 Z",
+      K: "M30 73 Q40 59 39 51 Q28 46 29 37 Q30 30 43 28 V23 H37 V17 H45 V9 H55 V17 H63 V23 H57 V28 Q70 30 71 37 Q72 46 61 51 Q60 59 70 73 Z"
+    },
+    details: {
+      P: "M39 43 Q50 49 61 43 M44 56 Q50 59 56 56",
+      N: "M53 23 Q68 31 68 45 M49 30 Q61 38 59 51 M38 45 L44 42",
+      B: "M49 21 L58 37 M38 47 Q50 53 62 47",
+      R: "M33 37 Q50 43 67 37 M42 47 L39 68 M58 47 L61 68",
+      Q: "M37 48 Q50 54 63 48 M43 56 L40 68 M57 56 L60 68",
+      K: "M35 44 Q50 50 65 44 M44 55 Q50 60 56 55"
+    },
+    eye: "M31 36 Q36 31 42 34 Q37 39 31 36 Z"
+  },
+  "site-deco": {
+    colors: [
+      { top: "#fffdf2", bottom: "#e2d5b5", edge: "#343d45", detail: "#967244" },
+      { top: "#397476", bottom: "#183f48", edge: "#102e35", detail: "#f0d398" }
+    ],
+    base: "M28 71 H72 V76 H77 V80 H82 V88 H18 V80 H23 V76 H28 Z",
+    shapes: {
+      P: "M34 72 L41 56 L41 51 L35 46 V35 L41 29 H59 L65 35 V46 L59 51 V56 L66 72 Z",
+      N: "M26 72 L32 57 L43 47 L32 50 L21 46 L22 38 L38 27 L42 15 L49 22 L57 12 L67 20 L76 35 L77 48 L68 72 Z",
+      B: "M30 72 L41 55 L41 51 L33 43 L35 33 L50 12 L65 33 L67 43 L59 51 L59 55 L70 72 Z",
+      R: "M28 72 L34 44 L27 39 V20 H37 V29 H44 V17 H56 V29 H63 V20 H73 V39 L66 44 L72 72 Z",
+      Q: "M28 72 L36 51 L25 31 L37 36 L42 19 L50 33 L58 19 L63 36 L75 31 L64 51 L72 72 Z",
+      K: "M30 72 L39 52 L31 45 V36 L41 30 H45 V24 H39 V17 H46 V10 H54 V17 H61 V24 H55 V30 H59 L69 36 V45 L61 52 L70 72 Z"
+    },
+    details: {
+      P: "M38 43 H62 M43 56 H57 M46 61 L43 68 M54 61 L57 68",
+      N: "M52 24 L66 37 L65 49 M49 32 L59 41 L56 55 M36 44 L42 42",
+      B: "M49 21 L57 37 M37 43 L50 48 L63 43",
+      R: "M33 37 H67 M40 47 L36 68 M60 47 L64 68",
+      Q: "M35 46 H65 M42 54 L38 68 M50 54 V68 M58 54 L62 68",
+      K: "M34 42 H66 M40 49 H60 M45 56 L42 68 M55 56 L58 68"
+    },
+    eye: "M32 36 L39 32 L43 34 L38 38 Z"
+  },
   "site-white": {
     colors: [
       { top: "#ffffff", bottom: "#d5dfe6", edge: "#243444", detail: "#526677" },
@@ -100,6 +148,7 @@ for (const theme of allThemes) {
   const folder = theme === "classic" ? "" : theme + "/";
   for (const kind of kinds) for (const side of ["w", "b"]) {
     custom += `:root[data-piece-theme][data-custom-${kind.toLowerCase()}="${theme}"] .board [data-figure=${side}${kind.toLowerCase()}] { --figure: url(../assets/pieces/${folder}${side}${kind}.svg?v=3); }\n`;
+      custom += `:root[data-piece-theme][data-custom-${side}${kind.toLowerCase()}="${theme}"] .board [data-figure=${side}${kind.toLowerCase()}] { --figure: url(../assets/pieces/${folder}${side}${kind}.svg?v=3); }\n`;
   }
 }
 fs.writeFileSync(path.join(root, "css", "piece-customizations.css"), custom);

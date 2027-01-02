@@ -47,6 +47,22 @@
   outline: 2px solid #63caff;
   outline-offset: 2px;
 }
+.piece-catalog-preview {
+  display: grid;
+  gap: .4rem;
+  margin: .8rem 0;
+  padding: .5rem;
+  border: 1px solid #6797bb;
+  border-radius: .55rem;
+}
+.piece-catalog-preview > div > span { display: block; font-size: .8rem; margin-bottom: .2rem; }
+.piece-catalog-preview > div > div {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  background: repeating-conic-gradient(#d5e6f4 0% 25%, #83abc9 0% 50%) 0 0 / 32px 32px;
+  border-radius: .3rem;
+}
+.piece-catalog-preview img { width: 100%; max-width: 48px; aspect-ratio: 1; object-fit: contain; }
 @media (max-width: 480px) {
   .piece-catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

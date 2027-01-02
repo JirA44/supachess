@@ -2,9 +2,11 @@ const { test, expect } = require("@playwright/test");
 const fs = require("node:fs");
 const path = require("node:path");
 const sets = { classic: "Classique", club: "Club", ivory: "Ivoire", tournament: "Tournoi",
-  bold: "Renforcé", outline: "Contour", flat: "Épuré", carved: "Sculpté" };
+  bold: "Renforcé", outline: "Contour", flat: "Épuré", carved: "Sculpté",
+  "site-white": "Site · Blanc", "site-sky": "Site · Bleu ciel", "site-night": "Site · Bleu nuit",
+  "site-gothic": "Gothique", "site-deco": "Art déco" };
 
-test("les huit jeux restent lisibles à plusieurs tailles", async ({ page }, testInfo) => {
+test("les treize jeux restent lisibles à plusieurs tailles", async ({ page }, testInfo) => {
   const cards = [];
   for (const [set, label] of Object.entries(sets)) {
     const rows = [];
@@ -26,7 +28,7 @@ test("les huit jeux restent lisibles à plusieurs tailles", async ({ page }, tes
     .row div{display:flex} span,img{display:block}
   </style><main>${cards.join("")}</main></html>`, { waitUntil: "domcontentloaded" });
   const images = page.locator("img");
-  await expect(images).toHaveCount(288);
+  await expect(images).toHaveCount(468);
   await expect.poll(() => images.evaluateAll(nodes => nodes.every(img => img.complete && img.naturalWidth > 0))).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("pieces-gallery.png"), fullPage: true });
 });
@@ -43,5 +45,5 @@ test("le plateau utilise le dessin du jeu sélectionné", async ({ page }) => {
   }
   await page.locator("#btn-fen").evaluate(button => button.click());
   await page.getByRole("button", { name: "Éditer sur un échiquier" }).click();
-  await expect(page.locator(".position-editor-palette img").first()).toHaveAttribute("src", /pieces\/carved\/wP\.svg/);
+  await expect(page.locator(".position-editor-palette img").first()).toHaveAttribute("src", /pieces\/site-deco\/wP\.svg/);
 });
