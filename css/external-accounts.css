@@ -1,0 +1,25 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101923; color: #edf5fa; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(900px, 100%); margin: 0 auto; padding: clamp(16px, 4vw, 40px); }
+a { color: #92d7ff; }
+h1 { margin: 1.2rem 0 .4rem; }
+p { line-height: 1.55; }
+.notice, .card, #account-games { border: 1px solid #394d5d; border-radius: 12px; padding: 16px; background: #192735; }
+.notice { border-left: 4px solid #65bfae; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 12px; margin-top: 20px; }
+.card h2, #account-games h2 { margin: 0 0 .6rem; }
+label { display: block; margin: .8rem 0 .35rem; }
+input, button { font: inherit; border: 1px solid #547083; border-radius: 8px; padding: .65rem .8rem; }
+input { width: 100%; background: #101923; color: inherit; }
+button { background: #26465a; color: #fff; cursor: pointer; min-height: 44px; }
+button:hover { background: #315a71; }
+button:disabled { opacity: .6; cursor: wait; }
+:focus-visible { outline: 3px solid #9de3d5; outline-offset: 3px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.linked { color: #a4ead3; overflow-wrap: anywhere; }
+#account-status { min-height: 1.5em; }
+#account-games-list { display: grid; gap: 8px; }
+.game { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid #394d5d; padding: 10px 0; }
+.game span { overflow-wrap: anywhere; }
+[hidden] { display: none !important; }

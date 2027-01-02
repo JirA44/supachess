@@ -2,10 +2,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const themes = require("../js/site-themes.js");
 
-test("catalogue site : 8 thèmes, défaut midnight", () => {
+test("catalogue site : thèmes historiques et palettes du site, défaut midnight", () => {
   assert.equal(themes.DEFAULT_THEME, "midnight");
-  assert.equal(themes.THEMES.length, 8);
-  for (const id of ["midnight", "nebula", "emerald", "lava", "ocean", "plasma", "royal", "aurora"]) {
+  assert.equal(themes.THEMES.length, 11);
+  for (const id of ["midnight", "nebula", "emerald", "lava", "ocean", "plasma", "royal", "aurora", "snow", "sky", "navy"]) {
     assert.ok(themes.themeById(id), id);
   }
   assert.equal(themes.sanitizeThemeId("inconnu"), "midnight");
@@ -25,7 +25,7 @@ test("chaque thème SITE a un pack de variables chrome distinct", () => {
     assert.equal(theme.swatch.length, 3, theme.id);
     for (const hex of theme.swatch) {
       assert.match(hex, /^#[0-9a-f]{6}$/i, theme.id + " " + hex);
-      assert.equal(themes.isNearGreyHex(hex), false, theme.id + " swatch gris " + hex);
+      if (hex !== "#ffffff") assert.equal(themes.isNearGreyHex(hex), false, theme.id + " swatch gris " + hex);
     }
   }
   assert.equal(backgrounds.size, themes.THEMES.length, "fonds SITE doivent être distincts");

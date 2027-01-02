@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Fou blanc">
+  <defs><linearGradient id="body" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#c5eafb"/></linearGradient></defs>
+  <g stroke="#235778" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="url(#body)">
+    <path d="M31 74 L42 55 L32 43 L35 32 L50 13 L65 32 L68 43 L58 55 L69 74 Z"/><path d="M27 73 H73 L82 82 L78 89 H22 L18 82 Z"/>
+    <path d="M27 82 H73" fill="none" stroke="#4385a5" stroke-width="2"/>
+    <path d="M46 24 L57 40 M37 44 L50 49 L63 44" fill="none" stroke="#4385a5" stroke-width="2.4"/>
+  </g>
+</svg>

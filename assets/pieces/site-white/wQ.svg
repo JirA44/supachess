@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Dame blanc">
+  <defs><linearGradient id="body" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#d5dfe6"/></linearGradient></defs>
+  <g stroke="#243444" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="url(#body)">
+    <path d="M29 75 Q38 62 36 49 L24 29 L39 37 L40 19 L50 35 L60 19 L61 37 L76 29 L64 49 Q62 62 71 75 Z"/><path d="M25 75 Q50 69 75 75 L80 82 V88 H20 V82 Z"/>
+    <path d="M27 82 H73" fill="none" stroke="#526677" stroke-width="2"/>
+    <path d="M35 48 Q50 53 65 48" fill="none" stroke="#526677" stroke-width="2.4"/>
+  </g>
+</svg>

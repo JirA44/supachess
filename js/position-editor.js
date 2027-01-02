@@ -93,8 +93,9 @@
   const name = (p) => p ? names[p[1]] + (p[0] === "w" ? " blanc" : " noir") : "Vide";
   function image(p) {
     const img = document.createElement("img");
-    const theme = document.documentElement.dataset.pieceTheme;
-    const folder = ["tournament", "club", "ivory", "bold", "outline", "flat", "carved"].includes(theme) ? theme + "/" : "";
+    const base = document.documentElement.dataset.pieceTheme;
+    const theme = window.SupaPieceCustomization?.themeFor(p[1].toLowerCase(), base) || base;
+    const folder = ["tournament", "club", "ivory", "bold", "outline", "flat", "carved", "site-white", "site-sky", "site-night"].includes(theme) ? theme + "/" : "";
     img.src = "assets/pieces/" + folder + p + ".svg?v=3";
     img.alt = "";
     return img;

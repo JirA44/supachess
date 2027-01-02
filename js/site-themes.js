@@ -309,6 +309,32 @@ const SupaChessSiteThemes = (() => {
     },
   ];
 
+  function addBlueTheme(id, label, colors) {
+    const [bg, soft, panel, text, muted, accent, edge, button, hover] = colors;
+    const vars = {
+      ...THEMES[0].vars,
+      "--grad-fond-global": `radial-gradient(circle at 20% 0%, ${soft} 0%, ${bg} 72%)`,
+      "--grad-carte": `linear-gradient(145deg, ${panel} 0%, ${soft} 100%)`,
+      "--grad-btn": `linear-gradient(145deg, ${panel} 0%, ${button} 100%)`,
+      "--grad-btn-hover": `linear-gradient(135deg, ${button} 0%, ${hover} 100%)`,
+      "--grad-btn-active": `linear-gradient(135deg, ${hover} 0%, ${button} 100%)`,
+      "--bordure-vif": edge, "--texte-pur": text, "--texte-secondaire": muted,
+      "--accent-site": accent, "--bg": bg, "--bg-soft": soft, "--panel": panel,
+      "--panel-edge": edge, "--text": text, "--text-dim": muted, "--accent": accent,
+      "--bg-app": bg, "--bg-panel": panel, "--bg-card": soft, "--border-subtle": edge,
+      "--text-main": text, "--text-muted": muted, "--accent-green": accent,
+      "--thead-grad": `linear-gradient(90deg, ${soft}, ${button})`,
+      "--row-even-grad": `linear-gradient(90deg, ${panel}, ${soft})`,
+      "--row-hover-grad": `linear-gradient(90deg, ${soft}, ${button})`,
+      "--input-grad": `linear-gradient(145deg, ${panel}, ${soft})`,
+      "--range-grad": `linear-gradient(90deg, ${soft}, ${accent})`,
+      "--scrollbar-track": bg, "--scrollbar-thumb": `linear-gradient(${accent}, ${button})`
+    };
+    THEMES.push({ id, label, swatch: [bg, soft, accent], vars });
+  }
+  addBlueTheme("snow", "Blanc neige", ["#f5faff", "#e1efff", "#ffffff", "#142e49", "#365573", "#006da8", "#87abc8", "#d4e8fa", "#b8dcf5"]);
+  addBlueTheme("sky", "Bleu ciel", ["#d9f1ff", "#b9e2fa", "#eef9ff", "#102e49", "#28516d", "#005f96", "#6a9cbb", "#a9d8f3", "#8bc8ed"]);
+  addBlueTheme("navy", "Bleu nuit", ["#08152d", "#11294b", "#142f55", "#f0f7ff", "#b5d7f5", "#76c9ff", "#3975a8", "#193c69", "#23588f"]);
   const THEMES_BY_ID = new Map(THEMES.map((theme) => [theme.id, theme]));
 
   function themeById(id) {

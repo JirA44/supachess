@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Cavalier blanc">
+  <defs><linearGradient id="body" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#f0f8ff"/><stop offset="1" stop-color="#aec7e1"/></linearGradient></defs>
+  <g stroke="#233b5d" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="url(#body)">
+    <path d="M27 73 L34 57 L46 46 L32 50 L22 45 L23 37 L38 28 L42 16 L49 20 L57 10 L63 19 L71 23 L78 41 L75 56 L66 73 Z"/><path d="M29 72 H71 L75 78 H79 L82 85 L78 90 H22 L18 85 L21 78 H25 Z"/>
+    <path d="M27 82 H73" fill="none" stroke="#46688f" stroke-width="2"/>
+    <path d="M55 23 L68 39 L62 57 M49 53 L58 48 L54 65" fill="none" stroke="#46688f" stroke-width="2.4"/><path d="M33 35 L42 32 L38 38 Z" fill="#46688f" stroke="none"/>
+  </g>
+</svg>

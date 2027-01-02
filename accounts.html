@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comptes externes · SupaChess</title>
+  <meta name="description" content="Associe tes profils publics Lichess et Chess.com dans SupaChess, retrouve tes parties récentes et ouvre-les dans l’analyse de l’échiquier.">
+  <link rel="canonical" href="https://jira44.github.io/supachess/accounts.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SupaChess">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:url" content="https://jira44.github.io/supachess/accounts.html">
+  <meta property="og:title" content="Comptes externes · SupaChess">
+  <meta property="og:description" content="Associe tes profils publics Lichess et Chess.com dans SupaChess, retrouve tes parties récentes et ouvre-les dans l’analyse de l’échiquier.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Comptes externes · SupaChess">
+  <meta name="twitter:description" content="Associe tes profils publics Lichess et Chess.com dans SupaChess, retrouve tes parties récentes et ouvre-les dans l’analyse de l’échiquier.">
+  <link rel="stylesheet" href="css/external-accounts.css?v=1">
+  <script defer src="js/external-accounts.js?v=1"></script>
+  <script defer src="js/external-accounts-page.js?v=1"></script>
+</head>
+<body>
+  <main>
+    <a class="back" href="index.html">← Retour à SupaChess</a>
+    <h1>Comptes externes</h1>
+    <p>Associe tes profils publics pour retrouver tes parties et les ouvrir dans l’analyse SupaChess.</p>
+    <p class="notice">Les pseudos sont conservés dans ce navigateur. La présence d’un profil public est vérifiée lors de l’association. Son propriétaire n’est pas authentifié. Aucun mot de passe n’est demandé.</p>
+    <div id="account-cards" class="cards"></div>
+    <p id="account-status" role="status" aria-live="polite"></p>
+    <section id="account-games" hidden aria-labelledby="account-games-title">
+      <h2 id="account-games-title">Parties récentes</h2>
+      <p>Jusqu’à dix parties classiques publiques. Pour Chess.com, la liste couvre le dernier mois disponible.</p>
+      <div id="account-games-list"></div>
+    </section>
+  </main>
+</body>
+</html>

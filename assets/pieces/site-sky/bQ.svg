@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Dame noir">
+  <defs><linearGradient id="body" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#a2e3ff"/><stop offset="1" stop-color="#279bd3"/></linearGradient></defs>
+  <g stroke="#154a70" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" fill="url(#body)">
+    <path d="M28 74 L34 50 L23 27 L39 36 L43 18 L50 32 L57 18 L61 36 L77 27 L66 50 L72 74 Z"/><path d="M27 73 H73 L82 82 L78 89 H22 L18 82 Z"/>
+    <path d="M27 82 H73" fill="none" stroke="#e5f8ff" stroke-width="2"/>
+    <path d="M34 48 L50 53 L66 48" fill="none" stroke="#e5f8ff" stroke-width="2.4"/>
+  </g>
+</svg>

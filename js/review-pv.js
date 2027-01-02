@@ -523,8 +523,7 @@
       const current = positions[index];
       const chess = new ChessCtor(current.fen);
       const theme = doc.documentElement.dataset.pieceTheme || "classic";
-      const allowed = ["tournament", "club", "ivory", "classic", "bold", "outline", "flat", "carved"];
-      const folder = allowed.includes(theme) && theme !== "classic" ? theme + "/" : "";
+      const allowed = ["tournament", "club", "ivory", "classic", "bold", "outline", "flat", "carved", "site-white", "site-sky", "site-night"];
       const cells = doc.createDocumentFragment();
       const occupied = [];
       const playing = Boolean(practice && !practiceFinished());
@@ -548,6 +547,8 @@
         }
         if (piece) {
           const img = doc.createElement("img");
+          const chosen = win.SupaPieceCustomization?.themeFor(piece.type, theme) || theme;
+          const folder = allowed.includes(chosen) && chosen !== "classic" ? chosen + "/" : "";
           img.src = "assets/pieces/" + folder + piece.color + piece.type.toUpperCase() + ".svg?v=3";
           img.alt = "";
           cell.appendChild(img);
@@ -635,7 +636,7 @@
       go(event.key === "Home" ? 0 : event.key === "End" ? positions.length - 1 : index + (event.key === "ArrowRight" ? 1 : -1));
     });
     const observer = new win.MutationObserver(() => { if (!panel.hidden) render(); });
-    observer.observe(doc.documentElement, { attributes: true, attributeFilter: ["data-piece-theme"] });
+    observer.observe(doc.documentElement, { attributes: true, attributeFilter: ["data-piece-theme", "data-custom-p", "data-custom-n", "data-custom-b", "data-custom-r", "data-custom-q", "data-custom-k"] });
     win.addEventListener("storage", event => {
       if (event.key === "supachess-review-practice-v1" || event.key === null) {
         if (!practice && lineKey) updateSummary();

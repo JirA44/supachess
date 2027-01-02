@@ -54,7 +54,7 @@
     overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.76);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;overflow:auto";
     const box = document.createElement("section");
     box.style.cssText = "background:#1a1f2e;color:#f5f7fa;border:1px solid #4facfe;border-radius:16px;padding:24px;width:min(680px,100%);max-height:90vh;overflow:auto;position:relative;box-shadow:0 18px 60px rgba(0,0,0,.55)";
-    box.innerHTML = '<button type="button" data-profile-close aria-label="Fermer le profil" style="position:absolute;top:8px;right:12px;background:none;border:none;color:#bbb;font-size:26px;cursor:pointer">×</button><div data-profile-dialog-content></div>';
+    box.innerHTML = '<button type="button" data-profile-close aria-label="Fermer le profil" style="position:absolute;top:8px;right:12px;background:none;border:none;color:#bbb;font-size:26px;cursor:pointer">×</button><div data-profile-dialog-content></div><p><a href="accounts.html" style="color:#92d7ff">Comptes Lichess et Chess.com</a></p>';
     box.querySelector("[data-profile-dialog-content]").append(body);
     overlay.appendChild(box);
     overlay.addEventListener("click", (event) => {

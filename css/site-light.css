@@ -1,0 +1,31 @@
+/* Contraste des interfaces claires de SupaChess. Les échiquiers gardent leurs couleurs. */
+html:is([data-site-theme="snow"], [data-site-theme="sky"]) { color-scheme: light; }
+html:is([data-site-theme="snow"], [data-site-theme="sky"]) body {
+  background: var(--grad-fond-global) !important;
+  color: var(--text-main) !important;
+}
+html:is([data-site-theme="snow"], [data-site-theme="sky"]) :is(.sc-topbar, .sc-sidebar, .sc-board-stage, .site-footer) {
+  background: var(--bg-app) !important;
+  color: var(--text-main) !important;
+  border-color: var(--border-subtle) !important;
+}
+html:is([data-site-theme="snow"], [data-site-theme="sky"]) :is(.panel, .sc-tab-panel, .pgn-modal-box, .appearance-choice) {
+  background: var(--grad-carte) !important;
+  color: var(--text-main) !important;
+  border-color: var(--border-subtle) !important;
+}
+html:is([data-site-theme="snow"], [data-site-theme="sky"]) :is(.panel, .sc-topbar, .sc-sidebar, .site-footer, .pgn-modal-box) :is(h1, h2, h3, h4, p, label, small, summary, a) {
+  color: var(--text-main) !important;
+}
+html:is([data-site-theme="snow"], [data-site-theme="sky"]) :is(.btn, .sc-tab-btn, .appearance-choice, input:not([type="checkbox"]), select, textarea) {
+  color: var(--text-main) !important;
+  background: var(--grad-btn) !important;
+  border-color: var(--border-subtle) !important;
+}
+html:is([data-site-theme="snow"], [data-site-theme="sky"]) :is(.btn, .sc-tab-btn, .appearance-choice):is(:hover, [aria-selected="true"], [aria-pressed="true"]) {
+  background: var(--grad-btn-hover) !important;
+  color: var(--text-main) !important;
+}
+html:is([data-site-theme="snow"], [data-site-theme="sky"]) :is(.setting-hint, .muted, .text-muted) {
+  color: var(--text-muted) !important;
+}
