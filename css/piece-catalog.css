@@ -66,3 +66,23 @@
 @media (max-width: 480px) {
   .piece-catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+.piece-presets {
+  margin: .8rem 0;
+  padding: .65rem;
+  border: 1px solid #6797bb;
+  border-radius: .55rem;
+}
+.piece-presets summary { cursor: pointer; font-weight: 650; }
+.piece-presets label { display: grid; gap: .3rem; margin: .6rem 0; }
+.piece-presets input, .piece-presets select, .piece-presets textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: .45rem;
+  border: 1px solid #6797bb;
+  border-radius: .35rem;
+}
+.piece-presets textarea { resize: vertical; font: .85rem monospace; }
+.piece-presets-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+.piece-presets .btn { white-space: normal; }
+.piece-presets [role="status"]:empty { display: none; }

@@ -16,7 +16,7 @@ test("site palettes and individual piece drawings persist and appear on the boar
     await expect.poll(() => page.locator('#board .sq[data-figure="wn"] .piece').first().evaluate(el => getComputedStyle(el).backgroundImage))
       .toContain(theme + "/wN.svg");
   }
-  await page.locator(".piece-customizer summary").click();
+  await page.locator(".piece-customizer > summary").click();
   await page.locator('.piece-catalog-categories [data-piece="n"]').click();
   await page.locator(".piece-catalog-item").getByText("Site · Bleu ciel", { exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-custom-wn", "site-sky");
@@ -42,7 +42,7 @@ test("site palettes and individual piece drawings persist and appear on the boar
   await page.setViewportSize({ width: 375, height: 812 });
   await page.locator("#sc-tab-settings-btn").click();
   await page.locator("#appearance-panel > summary").click();
-  await page.locator(".piece-customizer summary").click();
+  await page.locator(".piece-customizer > summary").click();
   await page.locator('.piece-catalog-categories [data-mode="b"]').click();
   await page.locator('.piece-catalog-categories [data-piece="q"]').click();
   await page.locator(".piece-catalog-item").getByText("Art déco", { exact: true }).click();

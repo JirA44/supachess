@@ -44,6 +44,17 @@
     }
     function themeFor(piece, base, side) { return choices[side + piece] || base; }
     api.themeFor = themeFor;
+    api.snapshot = () => {
+      const base = themes.some(([id]) => id === root.dataset.pieceTheme) ? root.dataset.pieceTheme : "classic";
+      const result = {};
+      for (const [piece] of pieces) for (const side of ["w", "b"]) result[side + piece] = themeFor(piece, base, side);
+      return result;
+    };
+    api.replace = value => {
+      choices = normalize(value);
+      save();
+      refreshCatalog();
+    };
     apply();
     win.addEventListener("storage", event => {
       if (event.key !== KEY && event.key !== null) return;
