@@ -83,7 +83,7 @@ test("Larsen lesson starts from the cited position, can flip, and accepts the ce
   await page.locator('.sq[data-square="d7"]').click();
   await page.locator('.sq[data-square="d5"]').click();
   await expect(page.locator("#lesson-move-list")).toContainText(/Toi(?: · ligne Stockfish)? : d5/);
-  await expect(page.locator("#lesson-move-list")).toContainText(/Réponse Stockfish|Ligne pédagogique de secours|e5/);
+  await expect(page.locator("#lesson-move-list")).toContainText(/Stockfish :|Ligne pédagogique de secours|e5/);
   await page.setViewportSize({ width: 375, height: 812 });
   await expect(page.locator("#lesson-board")).toBeVisible();
   const boardBox = await page.locator("#lesson-board").boundingBox();

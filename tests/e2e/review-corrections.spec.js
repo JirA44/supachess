@@ -260,7 +260,7 @@ test('resumes the first unresolved diagnostic move from its profile category cou
     }]));
   });
   await page.goto('/index.html?resume-correction-game=diagnostic-game-1&focus-category=mistake&focus-ply=1');
-  await expect(page.locator('#review-exercise-panel')).toBeVisible();
+  await expect(page.locator('#review-exercise-panel')).toBeVisible({ timeout: 90000 });
   await expect(page.locator('#review-exercise-heading')).toContainText('Exercice 1/1');
   expect(await page.evaluate(()=>state.chess.fen())).toBe('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
 });

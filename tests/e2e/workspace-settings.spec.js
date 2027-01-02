@@ -15,8 +15,17 @@ test("les dimensions et le verrouillage sont conservés", async ({ page }) => {
 
 test("la double touche ouvre les raccourcis", async ({ page }) => {
   await page.goto("/index.html");
-  await page.keyboard.press("F2");
-  await page.keyboard.press("F2");
+  await page.waitForFunction(() => Boolean(window.SupaKeyboardShortcuts));
+  await page.evaluate(() => {
+    const input = document.createElement("input");
+    input.id = "shortcut-test-input";
+    document.body.appendChild(input);
+    input.focus();
+  });
+  await page.evaluate(() => {
+    const target = document.activeElement;
+    for (let i = 0; i < 2; i++) target.dispatchEvent(new KeyboardEvent("keydown", { key: "F2", code: "F2", bubbles: true }));
+  });
   await expect(page.locator("[data-shortcut-window]")).toBeVisible();
 });
 

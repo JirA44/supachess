@@ -79,7 +79,7 @@
     if (typeof reviewState !== "undefined" && reviewState.exercise) {
       return state.moveGradeHistory;
     }
-    const inReplay = typeof reviewState !== "undefined" && reviewState.returnState;
+    const inReplay = typeof reviewState !== "undefined" && (reviewState.returnState || reviewState.displayActive);
     if (inReplay) {
       return moveGradeEntriesThroughPosition(reviewState.moveGrades, state.replayIdx, reviewState.moves);
     }

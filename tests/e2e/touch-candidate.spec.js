@@ -7,8 +7,9 @@ test("une note candidate ouvre son détail au toucher sans jouer", async ({ brow
   await page.goto("/index.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("body")).toHaveAttribute("data-engine-ready", "1", { timeout: 100000 });
   await page.evaluate(() => {
-    boardUI.dots = [];
-    boardUI.dots = [{ square: "e4", label: "10!", evaluation: "+0.15", quality: "best", san: "e4" }];
+    const dots = [{ square: "e4", label: "10!", evaluation: "+0.15", quality: "best", san: "e4" }];
+    // Keep this fixture stable while the background engine finishes its search.
+    Object.defineProperty(boardUI, "dots", { configurable: true, get: () => dots, set: () => {} });
     boardUI.render(state.chess);
   });
   const badge = page.locator('#board .sq[data-square="e4"] .cdot').first();

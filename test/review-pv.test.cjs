@@ -4,9 +4,18 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const path = require("node:path");
-const { buildPositions, checkAttempt, practiceKey, restorePositions, createPracticeStore, selectLibraryEntries } = require("../js/review-pv.js");
+const { mateDescription, buildPositions, checkAttempt, practiceKey, restorePositions, createPracticeStore, selectLibraryEntries } = require("../js/review-pv.js");
 const source = fs.readFileSync(path.join(__dirname, "../vendor/chess.js"), "utf8");
 const Chess = vm.runInNewContext(source + "\nChess");
+
+test("describes mate from the side to move for either color", () => {
+  assert.equal(mateDescription({ mate: 1 }, false), "Mat annoncé pour les Noirs en 1 coup");
+  assert.equal(mateDescription({ mate: -3 }, false), "Mat annoncé pour les Blancs en 3 coups");
+  assert.equal(mateDescription({ mate: 2 }, true), "Mat annoncé pour les Blancs en 2 coups");
+  assert.equal(mateDescription({ mate: -1 }, true), "Mat annoncé pour les Noirs en 1 coup");
+  assert.equal(mateDescription({ mate: 0 }, true), "Échec et mat");
+  assert.equal(mateDescription({ mate: null, scoreCp: 20 }, true), "");
+});
 
 test("replays legal UCI moves with correct notation and independent FENs", () => {
   const start = new Chess().fen();

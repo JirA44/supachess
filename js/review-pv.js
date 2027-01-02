@@ -6,6 +6,14 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
+  function mateDescription(line, sideIsWhite) {
+    if (!line || !Number.isFinite(line.mate)) return "";
+    if (line.mate === 0) return "Échec et mat";
+    const whiteWins = (line.mate > 0) === Boolean(sideIsWhite);
+    const moves = Math.abs(line.mate);
+    return "Mat annoncé pour les " + (whiteWins ? "Blancs" : "Noirs") + " en " + moves + (moves === 1 ? " coup" : " coups");
+  }
+
   function buildPositions(fen, pv, ChessCtor, limit = 12) {
     if (typeof fen !== "string" || !Array.isArray(pv)) return [];
     let chess;
@@ -661,7 +669,9 @@
         index = line.saved ? 0 : 1;
         const details = [];
         if (Number.isFinite(line.depth) && line.depth > 0) details.push("Profondeur " + line.depth);
-        if (typeof win.formatScore === "function" && (Number.isFinite(line.scoreCp) || Number.isFinite(line.mate))) {
+        const mate = mateDescription(line, sideIsWhite);
+        if (mate) details.push(mate);
+        else if (typeof win.formatScore === "function" && Number.isFinite(line.scoreCp)) {
           details.push("Évaluation pour les Blancs " + win.formatScore(line, sideIsWhite));
         }
         meta.textContent = line.saved ? "Variante enregistrée · échiquier indépendant" : details.join(" · ") || "Variante calculée par Stockfish";
@@ -693,5 +703,5 @@
     updateLibrary();
     return viewer;
   }
-  return { buildPositions, checkAttempt, practiceKey, restorePositions, createPracticeStore, selectLibraryEntries, createViewer };
+  return { mateDescription, buildPositions, checkAttempt, practiceKey, restorePositions, createPracticeStore, selectLibraryEntries, createViewer };
 });

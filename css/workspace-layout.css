@@ -26,6 +26,7 @@ body.supachess-pro-layout {
   width: min(100%, calc(var(--sc-board-max) + var(--sc-board-rail) + var(--sc-board-eval)),
     calc(var(--sc-board-fit, 70vh) + var(--sc-board-rail) + var(--sc-board-eval)));
 }
+.sc-board-area { max-width: min(var(--sc-board-max), var(--sc-board-fit, 70vh)); }
 @media (min-width: 961px) {
   .sc-sidebar { max-height: 100dvh; overflow-y: auto; }
 }

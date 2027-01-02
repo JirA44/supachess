@@ -269,7 +269,7 @@
 
     const groups = box.querySelector("[data-shortcut-groups]");
     const opener = document.createElement("section");
-    opener.innerHTML = '<h3>Ouvrir cette fenêtre au clavier</h3><p>Appuie sur les deux touches dans l’ordre, à moins de 600 ms d’intervalle.</p><div data-opener-buttons></div>';
+    opener.innerHTML = '<h3>Ouvrir cette fenêtre au clavier</h3><p>Appuie sur les deux touches dans l’ordre, à moins d’une seconde d’intervalle.</p><div data-opener-buttons></div>';
     groups.before(opener);
     const openerButtons = opener.querySelector("[data-opener-buttons]");
     readOpener().forEach((token, index) => {
@@ -434,9 +434,9 @@
   document.addEventListener("keydown", event => {
     if (event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
         document.querySelector("[data-shortcut-window]") ||
-        event.target?.closest?.("input,textarea,select,[contenteditable=true]")) return;
+        (event.target?.closest?.("input,textarea,select,[contenteditable=true]") && !/^F([1-9]|1[0-2])$/.test(event.code))) return;
     const pair = readOpener(), now = Date.now();
-    if (firstPress !== null && now - firstPress <= 600 && matchesEvent(event, pair[1])) {
+    if (firstPress !== null && now - firstPress <= 1000 && matchesEvent(event, pair[1])) {
       firstPress = null;
       event.preventDefault();
       event.stopImmediatePropagation();

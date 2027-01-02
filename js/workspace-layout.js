@@ -27,14 +27,22 @@
   const boardWrapper = document.querySelector(".sc-board-wrapper");
   function fitBoardToViewport() {
     if (!boardWrapper) return;
-    const top = boardWrapper.getBoundingClientRect().top + window.scrollY;
+    const board = boardWrapper.querySelector("#board");
+    const top = (board || boardWrapper).getBoundingClientRect().top + window.scrollY;
     const viewport = window.visualViewport?.height || window.innerHeight;
-    root.style.setProperty("--sc-board-fit", Math.max(240, viewport - Math.max(0, top) - 36) + "px");
+    const fit = Math.max(160, viewport - Math.max(0, top) - 20) + "px";
+    if (root.style.getPropertyValue("--sc-board-fit") !== fit) root.style.setProperty("--sc-board-fit", fit);
   }
   window.addEventListener("resize", fitBoardToViewport);
   window.visualViewport?.addEventListener("resize", fitBoardToViewport);
   requestAnimationFrame(fitBoardToViewport);
   document.fonts?.ready.then(fitBoardToViewport);
+  window.addEventListener("load", fitBoardToViewport);
+  document.addEventListener("supachess:engine-ready", fitBoardToViewport);
+  if (typeof ResizeObserver !== "undefined") {
+    const header = document.querySelector("header");
+    if (header) new ResizeObserver(() => requestAnimationFrame(fitBoardToViewport)).observe(header);
+  }
   if (!board || !sidebar || !locked || !select || !width || !height) return;
   for (const [id, name] of names) select.add(new Option(name, id));
   function apply(save = true) {

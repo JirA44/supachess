@@ -719,7 +719,9 @@ function showCandidateMoveTooltip(anchor, moveSan, touch = false) {
   if (activeCandidateTooltipAnchor && activeCandidateTooltipAnchor !== anchor) activeCandidateTooltipAnchor.removeAttribute("aria-describedby");
   activeCandidateTooltipAnchor = anchor;
   tooltip.classList.toggle("touch-detail", touch);
-  tooltip.textContent = touch ? "Coup " + moveSan + " · " + anchor.textContent + " · Appuyer pour fermer" : "À jouer : " + moveSan;
+  const grade = anchor.querySelector(".board-bubble-grade")?.textContent;
+  const evaluation = anchor.querySelector(".board-bubble-eval")?.textContent;
+  tooltip.textContent = touch ? ["Coup " + moveSan, grade, evaluation, "Appuyer pour fermer"].filter(Boolean).join(" · ") : "À jouer : " + moveSan;
   tooltip.hidden = false;
   tooltip.setAttribute("aria-hidden", "false");
   if (touch) {

@@ -60,7 +60,8 @@ test("places the Syzygy panel below the board and keeps live move quality first 
     return {
       tablebaseInsideBoardColumn: tablebase.parentElement === boardCol && boardZone.contains(tablebase),
       tablebaseBelowBoard: tablebase.getBoundingClientRect().top > board.getBoundingClientRect().top,
-      rightColumnStartsWithLiveQuality: sideZone.querySelector("#sc-panel-analysis")?.firstElementChild?.id === "move-grade-panel",
+      rightColumnStartsWithLiveQuality: Array.from(sideZone.querySelector("#sc-panel-analysis")?.children || [])
+        .find(element => !element.hidden && getComputedStyle(element).display !== "none")?.id === "move-grade-panel",
     };
   });
   expect(placement).toEqual({
@@ -73,5 +74,7 @@ test("places the Syzygy panel below the board and keeps live move quality first 
   await page.locator("#sc-tab-analysis-btn").click();
   await expect(page.locator("#tablebase-panel")).toBeVisible();
   await expect(page.locator("#move-grade-panel")).toBeVisible();
-  await expect(page.locator("#sc-panel-analysis").locator(":scope > :first-child")).toHaveAttribute("id", "move-grade-panel");
+  expect(await page.locator("#sc-panel-analysis").evaluate(panel =>
+    Array.from(panel.children).find(element => !element.hidden && getComputedStyle(element).display !== "none")?.id
+  )).toBe("move-grade-panel");
 });

@@ -13,7 +13,7 @@ test('contours des notes et pièces sur cases claires et foncées',async({page})
     document.documentElement.dataset.pieceTheme=theme;
     return ['w','b'].map(c=>{
      const s=getComputedStyle(document.querySelector('#board .piece.'+c));
-     return ['club','ivory'].includes(theme)?s.filter.includes('drop-shadow')&&s.backgroundImage!=='none':s.webkitTextStrokeColor==='rgb(0, 0, 0)'&&parseFloat(s.webkitTextStrokeWidth)>0;
+     return s.filter.includes('drop-shadow') && s.backgroundImage.startsWith('url(');
     });
   });
   return {marks,pieces};
